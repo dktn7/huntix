@@ -9,6 +9,8 @@ const RECHARGE = 0.85
 var cooldown := 0.0
 var blink_time := 0.0
 var direction := Vector3.RIGHT
+enum Facing { SIDE, FRONT, BACK }
+var facing := Facing.SIDE
 var clock := 0.0
 var airborne := 0.0
 var using_pad := false
@@ -62,7 +64,12 @@ func _physics_process(dt: float):
 	blink_time = maxf(0, blink_time - dt)
 	if blink_time <= 0 and wish.length() > 0.01:
 		direction = wish.normalized()
-		if absf(input.x) > 0.01:
+		# Hysteresis keeps diagonal stick noise from alternating poses.
+		if absf(input.y) > absf(input.x) * 1.15:
+			facing = Facing.BACK if input.y < 0 else Facing.FRONT
+		elif absf(input.x) > absf(input.y) * 1.15:
+			facing = Facing.SIDE
+		if facing == Facing.SIDE and absf(input.x) > 0.15:
 			sprite.flip_h = input.x < 0
 	if Input.is_action_just_pressed("blink") and cooldown <= 0 and is_on_floor():
 		blink_time = 0.14
@@ -118,6 +125,11 @@ func _physics_process(dt: float):
 			sprite.frame = 23 if landing_time > 0.06 else 22
 		else:
 			sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
+	# Preserve front/back orientation at rest and in the air. These are original
+	# directional poses. Dedicated depth walk and jump cycles still need artwork.
+	if facing != Facing.SIDE:
+		sprite.frame = 26 if facing == Facing.BACK else 25
+		sprite.flip_h = false
 	# Match hair width across sheets while keeping the boots at local Y zero.
 	sprite.pixel_size = 0.00725 if sprite.frame < 12 else 0.0078
 

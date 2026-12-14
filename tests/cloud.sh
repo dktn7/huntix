@@ -11,6 +11,9 @@ echo "Saving results under $run"
 timeout 60 godot --headless --fixed-fps 60 --script tests/route.gd 2>&1 | tee "$run/route.log"
 test "$(grep -c ' PASS ' "$run/route.log")" = 18
 if grep -q 'ERROR:' "$run/route.log"; then exit 1; fi
+timeout 60 godot --headless --fixed-fps 60 --script tests/facing.gd 2>&1 | tee "$run/facing.log"
+test "$(grep -c '^PASS ' "$run/facing.log")" = 8
+if grep -q 'ERROR:' "$run/facing.log"; then exit 1; fi
 # Whitelist game resources only. QA autoload and session files stay outside exports.
 mkdir "$run/source"
 cp -r art *.gd *.tscn *.gdshader project.godot "$run/source/"

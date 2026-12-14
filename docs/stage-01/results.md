@@ -55,3 +55,28 @@ The pose comparison uses unscaled 320 × 320 crops of frames 7, 21 and 36. The r
 Jump frames now follow ascent, apex and descent. Landing holds a crouch for 120 ms. Footfall dust follows distance travelled, and landing dust uses downward impact speed. The route verifies a single landing reaction and repeated foot contacts. The cloud suite, Godot QA profile and MCP live inspection passed again.
 
 [Jump and landing detail](jump-reactions.png). The original weapon-swap sheet still holds daggers in each pose. A relaxed stance remains pending suitable original artwork.
+
+## Front and back facing
+
+The original directional sheet supplies front and back poses. Movement into the street selects back, movement toward the camera selects front, and idle preserves the last facing. A 15% axis preference keeps diagonal input from flickering between poses. Eight direction checks passed both headlessly and graphically, including left/right running, diagonal speed and back-facing jumps. The 18-check route, Godot QA profile and MCP suite also passed. Front/back remain single poses pending dedicated walking and jumping artwork.
+
+[Comparison](front-back.png) · [Recorded directional test](directions.mp4)
+
+```
+PASS away uses original back pose
+
+PASS back facing persists at rest
+
+PASS forward uses original front pose
+
+PASS left uses mirrored run
+
+PASS right uses forward run
+
+PASS diagonal retains depth facing without flicker
+
+PASS diagonal speed normalized
+
+PASS jump retains back facing
+
+```
