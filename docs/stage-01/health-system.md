@@ -138,6 +138,6 @@ Visual check: `docs/stage-01/hud-health-full.png`, `-damaged.png` and
 
 - No physical gamepad was used. The controller path is exercised with injected
   events only.
-- Death and respawn have no animation yet. That work belongs to the art task.
+- Death and respawn have no animation yet. The available sprites and the steps to use them are in [death-respawn-art-task.md](death-respawn-art-task.md).
 - `tests/cloud.sh` was not run because `/workspace/huntix-tools` does not exist
   in this environment.
