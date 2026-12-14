@@ -88,7 +88,8 @@ clears velocity, facing, turn amount, blink time and cooldown.
 `hud.gd` connects to `health_changed` once and caches the ratio and the text.
 `_draw` draws a dark plate with a violet edge under the nameplate, a warm fill
 that turns red below half health, and the numbers. The blink bar keeps its
-place and colour.
+place and colour. Death now shows a `DOWNED` overlay with the respawn
+countdown. See [game-flow.md](game-flow.md).
 
 ## Integration for the art and audio developer
 

@@ -7,6 +7,7 @@
 [ext_resource type="Shader" path="res://hunter.gdshader" id="5"]
 [ext_resource type="Script" path="res://health.gd" id="6"]
 [ext_resource type="Script" path="res://respawn.gd" id="7"]
+[ext_resource type="Script" path="res://game_state.gd" id="8"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -75,3 +76,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("3")
+process_mode = 3
+
+[node name="GameState" type="Node" parent="."]
+script = ExtResource("8")
+process_mode = 3
