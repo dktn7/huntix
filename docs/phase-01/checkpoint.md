@@ -43,10 +43,13 @@ The repository is public, so generation could use the real art as a reference. T
 
 | Proposal | Good | Off |
 |---|---|---|
-| A | coat length close to the original, hip gear reads as a pouch | head a little small, holster on the hip, boots too tall |
-| B | hair spikes closest to the original | coat reaches the knee, body too slim, reads taller |
+| A | reads as Dabik at a glance | long coat, holster, big head, tall boots |
+| B | hair spikes | long coat, slim body, tall boots |
+| C | fitted armour, no coat, ankle boots with purple soles, shoulder rune, gloves, belt and pouch | body and arms a little slim, head slightly small, fewer plate seams |
 
-Both are keyed with no magenta fringe, on the 320 x 384 canvas, boots on y 373. [pose-preview-rear-3q.png](pose-preview-rear-3q.png) shows proposal A in the real scene with the other four poses.
+A and B used a wrong reference: three small atlas poses, which read as a coat. The full-size legacy sheet shows a fitted suit, so C is the first proposal built on the right reference and is the closest.
+
+All three are keyed with no magenta fringe, on the 320 x 384 canvas, boots on y 373. [pose-preview-rear-3q.png](pose-preview-rear-3q.png) shows proposal C in the real scene with the other four poses.
 
 These are proposals. They are not in `art/`, and the game does not use them.
 
@@ -54,8 +57,8 @@ These are proposals. They are not in `art/`, and the game does not use them.
 
 Step 5 stops here. Choose one:
 
-1. **Approve A or B** as the rear three-quarter direction. I then refine that one pose until it matches, and only then start the idle cycle.
-2. **Send corrections** to A or B, such as the coat length, boot height, head size or hip gear, and I regenerate from the same art.
+1. **Approve C** as the rear three-quarter direction, and I start the idle cycle from it.
+2. **Send corrections** to C, such as arm thickness, body width, head size or more plate seams, and I regenerate from the same sheet. A 1 to 1 pixel match cannot be guaranteed by generation; hand art or a 3D model remain the exact routes.
 3. **Approve the four original poses only** and drop pose 04 for now, so the idle cycle can start on four views.
 4. **Send hand-drawn or commissioned files** for pose 04, and I key, normalise, anchor and validate them the same way.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Phase 01 rear three-quarter proposal sheet.
-# Left panel is the original back view. The other two are generation proposals.
+# Left panel is the original back view, then the three generation proposals.
 set -e
 cd "$(dirname "$0")/.."
 FF=${FF:-ffmpeg}
@@ -16,34 +16,33 @@ cd "$WORK"
 "$FF" -y -loglevel error -i ../../art/dabik.png -vf "crop=320:384:640:1536" -frames:v 1 -update 1 orig_back.png
 
 "$FF" -y -loglevel error -f lavfi -i "color=c=0x141018:s=1920x1000" \
-  -i orig_back.png -i ../../$OUT/proposals/pose-04-rear-3q-a.png -i ../../$OUT/proposals/pose-04-rear-3q-b.png \
+  -i orig_back.png -i ../../$OUT/proposals/pose-04-rear-3q-a.png \
+  -i ../../$OUT/proposals/pose-04-rear-3q-b.png -i ../../$OUT/proposals/pose-04-rear-3q-c.png \
   -filter_complex "\
-[1]scale=300:360[a];[2]scale=300:360[b];[3]scale=300:360[c];\
-[0]drawbox=x=100:y=190:w=320:h=400:color=0x1e1a2a:t=fill,\
-drawbox=x=460:y=190:w=320:h=400:color=0x1e1a2a:t=fill,\
-drawbox=x=820:y=190:w=320:h=400:color=0x1e1a2a:t=fill[bg];\
-[bg][a]overlay=110:210[m1];[m1][b]overlay=470:210[m2];[m2][c]overlay=830:210[m3];\
-[m3]drawtext=fontfile='$FONT':text='REAR THREE-QUARTER  -  PROPOSALS':fontcolor=0xf2eef7:fontsize=50:x=100:y=60,\
-drawtext=fontfile='$REG':text='Generated with the real art as a reference. Keyed, scaled evenly, anchored on the game canvas.':fontcolor=0xa79fb8:fontsize=24:x=102:y=126,\
-drawtext=fontfile='$FONT':text='ORIGINAL BACK':fontcolor=0xf2eef7:fontsize=32:x=100:y=620,\
-drawtext=fontfile='$REG':text='atlas frame 26, the only rear view':fontcolor=0xa79fb8:fontsize=23:x=100:y=664,\
-drawtext=fontfile='$FONT':text='PROPOSAL A':fontcolor=0xf2eef7:fontsize=32:x=460:y=620,\
-drawtext=fontfile='$REG':text='short coat, hip rig, taller body':fontcolor=0xa79fb8:fontsize=23:x=460:y=664,\
-drawtext=fontfile='$FONT':text='PROPOSAL B':fontcolor=0xf2eef7:fontsize=32:x=820:y=620,\
-drawtext=fontfile='$REG':text='taller hair, long coat, slimmer body':fontcolor=0xa79fb8:fontsize=23:x=820:y=664,\
-drawtext=fontfile='$FONT':text='DEVIATIONS FROM THE ORIGINAL':fontcolor=0xf2eef7:fontsize=30:x=1180:y=200,\
-drawtext=fontfile='$REG':text='A  -  head a little small, coat hem above the knee,'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=256,\
-drawtext=fontfile='$REG':text='        a holster on the hip that Dabik does not own,'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=290,\
-drawtext=fontfile='$REG':text='        boots taller than the original laced boot.':fontcolor=0xa79fb8:fontsize=23:x=1180:y=324,\
-drawtext=fontfile='$REG':text='B  -  hair matches the original spikes best,'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=390,\
-drawtext=fontfile='$REG':text='        but the coat reaches the knee and the body'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=424,\
-drawtext=fontfile='$REG':text='        is too slim, so he reads taller than he is.':fontcolor=0xa79fb8:fontsize=23:x=1180:y=458,\
-drawtext=fontfile='$REG':text='Both keep the palette, the shoulder mark, the dark'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=524,\
-drawtext=fontfile='$REG':text='skin, the gloves and the hood-down collar.':fontcolor=0xa79fb8:fontsize=23:x=1180:y=558,\
-drawtext=fontfile='$FONT':text='NEXT CHOICE':fontcolor=0xf2eef7:fontsize=30:x=1180:y=650,\
-drawtext=fontfile='$REG':text='Approve A or B as the direction, or send the'\\:fontcolor=0xa79fb8:fontsize=23:x=1180:y=706,\
-drawtext=fontfile='$REG':text='corrections and I regenerate from the same art.':fontcolor=0xa79fb8:fontsize=23:x=1180:y=740,\
-drawtext=fontfile='$REG':text='Nothing is wired into the game until you approve.':fontcolor=0xa79fb8:fontsize=23:x=1180:y=774" \
+[1]scale=280:336[a];[2]scale=280:336[b];[3]scale=280:336[c];[4]scale=280:336[d];\
+[0]drawbox=x=70:y=180:w=300:h=380:color=0x1e1a2a:t=fill,\
+drawbox=x=410:y=180:w=300:h=380:color=0x1e1a2a:t=fill,\
+drawbox=x=750:y=180:w=300:h=380:color=0x1e1a2a:t=fill,\
+drawbox=x=1090:y=180:w=300:h=380:color=0x1e1a2a:t=fill,\
+drawbox=x=1090:y=180:w=300:h=380:color=0x6b6280:t=2[bg];\
+[bg][a]overlay=80:202[m1];[m1][b]overlay=420:202[m2];[m2][c]overlay=760:202[m3];\
+[m3][d]overlay=1100:202[m4];\
+[m4]drawtext=fontfile='$FONT':text='REAR THREE-QUARTER  -  PROPOSALS':fontcolor=0xf2eef7:fontsize=48:x=70:y=50,\
+drawtext=fontfile='$REG':text='Reference is now the full-size four-view sheet. Keyed, scaled evenly, boots on y 373. Nothing is in art/.':fontcolor=0xa79fb8:fontsize=23:x=72:y=116,\
+drawtext=fontfile='$FONT':text='ORIGINAL BACK':fontcolor=0xf2eef7:fontsize=30:x=70:y=590,\
+drawtext=fontfile='$REG':text='atlas frame 26, armed':fontcolor=0xa79fb8:fontsize=22:x=70:y=630,\
+drawtext=fontfile='$FONT':text='A':fontcolor=0xf2eef7:fontsize=30:x=410:y=590,\
+drawtext=fontfile='$REG':text='long coat, holster, big head':fontcolor=0xa79fb8:fontsize=22:x=410:y=630,\
+drawtext=fontfile='$FONT':text='B':fontcolor=0xf2eef7:fontsize=30:x=750:y=590,\
+drawtext=fontfile='$REG':text='long coat, slim, tall boots':fontcolor=0xa79fb8:fontsize=22:x=750:y=630,\
+drawtext=fontfile='$FONT':text='C  -  CLOSEST':fontcolor=0x9be49b:fontsize=30:x=1090:y=590,\
+drawtext=fontfile='$REG':text='fitted suit, ankle boots, purple trim':fontcolor=0xa79fb8:fontsize=22:x=1090:y=630,\
+drawtext=fontfile='$FONT':text='C, AFTER THE FULL-SIZE REFERENCE':fontcolor=0xf2eef7:fontsize=30:x=70:y=720,\
+drawtext=fontfile='$REG':text='Matches  -  fitted armour with no coat, hood resting on the shoulders, shoulder rune mark, purple gauntlets and gloves,':fontcolor=0xa79fb8:fontsize=23:x=70:y=770,\
+drawtext=fontfile='$REG':text='belt with square buckle and a pouch on the left, thigh straps, knee guards, short lace-up ankle boots with purple soles.':fontcolor=0xa79fb8:fontsize=23:x=70:y=804,\
+drawtext=fontfile='$REG':text='Still off  -  body and arms a little slim, head slightly small, fewer plate seams on the back than the original.':fontcolor=0xd07aa8:fontsize=23:x=70:y=850,\
+drawtext=fontfile='$REG':text='Unarmed on purpose, as the brief asks for the exploration idle. The original holds two daggers in every pose.':fontcolor=0xa79fb8:fontsize=23:x=70:y=896,\
+drawtext=fontfile='$REG':text='Say which of the three notes above to correct and I regenerate from the same sheet.':fontcolor=0xa79fb8:fontsize=23:x=70:y=942" \
   -frames:v 1 -update 1 "../../$OUT/rear-3q-proposal.png"
 
 cd ../..

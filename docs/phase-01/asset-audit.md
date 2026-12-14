@@ -38,8 +38,11 @@ All numbers below come from `tools/audit_art.gd`, which measures the art without
 
 - Spiky white hair, swept up and back, with a widow's peak at the brow.
 - Dark brown skin. Eyes are narrow and level, with a small bright pupil.
-- Black high-collar coat with a hood down at the neck. Shoulder plate on his right side carries a small white mark.
-- Grey chest plates over a black undersuit. Wide belt with a square buckle.
+- Fitted dark grey armour suit, not a coat. Hooded high collar folded on the shoulders. The right shoulder plate carries a small dark rune mark.
+- Layered chest and abdomen plates over a black undersuit, segmented arm guards, purple gauntlets and gloves. Wide belt with a square buckle, thigh straps and a pouch on the left.
+- Short lace-up ankle boots with a purple sole trim. Knee guards.
+
+The 320 px atlas hides these details. The full-size legacy sheet at 730 px shows them, so the audit was corrected against it. See [refs/reference-full.png](refs/reference-full.png).
 - Dark trousers with knee guards. Tall boots with a hard toe cap.
 - Two curved daggers with purple glow near the grip. One reversed in the left hand.
 - Rim light from the upper left. Fill is cool, shadow is near black.
