@@ -5,6 +5,8 @@
 [ext_resource type="Texture2D" path="res://art/dabik.png" id="4"]
 [ext_resource type="Script" path="res://hud.gd" id="3"]
 [ext_resource type="Shader" path="res://hunter.gdshader" id="5"]
+[ext_resource type="Script" path="res://health.gd" id="6"]
+[ext_resource type="Script" path="res://respawn.gd" id="7"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -30,6 +32,15 @@ metadata/qa_id = "hunter"
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Dabik"]
 position = Vector3(0, 1.05, 0)
 shape = SubResource("Body")
+
+[node name="Health" type="Node" parent="Dabik"]
+script = ExtResource("6")
+max_health = 100.0
+invulnerability_time = 0.55
+
+[node name="Respawn" type="Node" parent="Dabik"]
+script = ExtResource("7")
+respawn_delay = 2.0
 
 [node name="Hunter" type="Sprite3D" parent="Dabik"]
 texture = ExtResource("4")

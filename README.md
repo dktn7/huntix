@@ -70,6 +70,7 @@ Press F5 or run `godot --path .`. On the cloud display use `godot --audio-driver
 godot --headless --fixed-fps 60 --script tests/route.gd
 godot --headless --fixed-fps 60 --script tests/facing.gd
 godot --headless --fixed-fps 60 --script tests/depth.gd
+godot --headless --fixed-fps 60 --script tests/health.gd
 tests/cloud.sh
 mkdir -p .godot/capture
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 30 --script tests/route.gd --write-movie "$PWD/.godot/capture/f.png"

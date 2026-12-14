@@ -26,6 +26,9 @@ var using_pad := false
 var step_distance := 0.0
 var landing_time := 0.0
 @onready var sprite: Sprite3D = $Hunter
+@onready var health: Health = $Health
+# Gameplay input stops while this is false. Death and respawn drive it.
+var alive := true
 
 func _ready():
 	var bindings := {
@@ -57,6 +60,8 @@ func _ready():
 			InputMap.action_add_event(action, stick)
 	# Sprite origin is at the bottom of the source boots, including mirrored poses.
 	sprite.offset.y = 182
+	health.died.connect(_on_health_died)
+	health.damaged.connect(_on_health_damaged)
 
 func _input(event):
 	if event is InputEventKey:
@@ -65,6 +70,9 @@ func _input(event):
 		using_pad = true
 
 func _physics_process(dt: float):
+	if not alive:
+		velocity = Vector3.ZERO
+		return
 	var grounded := is_on_floor()
 	landing_time = maxf(0, landing_time - dt)
 	var input := Input.get_vector("left", "right", "up", "down")
@@ -170,6 +178,33 @@ func _physics_process(dt: float):
 	if material:
 		material.set_shader_parameter("yaw", yaw)
 		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
+
+func reset_state():
+	# Clears combat and movement state after a respawn. Art and animation stay put.
+	alive = true
+	velocity = Vector3.ZERO
+	clock = 0.0
+	airborne = 0.0
+	landing_time = 0.0
+	step_distance = 0.0
+	turn_time = 0.0
+	blink_time = 0.0
+	cooldown = 0.0
+	yaw = 0.0
+	facing = Facing.SIDE
+	sprite.flip_h = false
+	use_depth_sheet(false)
+	sprite.modulate = Color.WHITE
+
+func _on_health_died(_source: Node):
+	alive = false
+	velocity = Vector3.ZERO
+
+func _on_health_damaged(_amount: float, _source: Node, knockback: Vector3):
+	# The knockback vector length is the push speed.
+	if knockback != Vector3.ZERO and alive:
+		velocity.x = knockback.x
+		velocity.z = knockback.z
 
 func use_depth_sheet(on: bool):
 	depth = on
