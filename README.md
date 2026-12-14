@@ -68,6 +68,8 @@ Press F5 or run `godot --path .`. On the cloud display use `godot --audio-driver
 
 ```sh
 godot --headless --fixed-fps 60 --script tests/route.gd
+godot --headless --fixed-fps 60 --script tests/facing.gd
+godot --headless --fixed-fps 60 --script tests/depth.gd
 tests/cloud.sh
 mkdir -p .godot/capture
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 30 --script tests/route.gd --write-movie "$PWD/.godot/capture/f.png"
@@ -82,6 +84,8 @@ Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976
 
 Weapon sheathing needs matching original artwork. The reference weapon-swap sheet keeps daggers drawn, so the current prototype retains the armed stance.
 
-Front and back currently use the original directional poses. Dedicated depth walking and jumping animation cycles remain artwork work. Side movement retains the existing run and jump animations.
+Front and back now use walk cycles derived from the same original poses. [tools/derive_depth_sheet.gd](tools/derive_depth_sheet.gd) rebuilds `art/dabik-depth.png` from frames 25 and 26 of the sheet, so every pixel still comes from the original artwork. Movement into and out of the street uses those cycles and a 100 ms pivot; lateral movement keeps the existing run and jump animations.
 
-[Front and back movement comparison](docs/stage-01/front-back.png) · [Directional gameplay replay](docs/stage-01/directions.mp4)
+These are derived frames, not new drawings. The legs lift and scissor, the body bobs and the card turns toward a diagonal. Arms do not swing, and dedicated depth artwork remains the better long-term answer.
+
+[Eight directions](docs/stage-01/directional/eight-directions.png) · [Directional gameplay replay](docs/stage-01/directional/directions.mp4) · [Derived cycles](docs/stage-01/directional/depth-cycle.png) · [Front and back comparison](docs/stage-01/front-back.png)

@@ -6,11 +6,20 @@ const LIMIT = Vector2(15.5, 4.1)
 const STRIDE = [0, 3, 10, 8, 9, 7, 4, 5]
 const SPEED = 7.5
 const RECHARGE = 0.85
+const SIDE_SHEET = preload("res://art/dabik.png")
+# Row 0 is the back cycle, row 1 is the front cycle. Columns 0-5 walk, 6 air, 7 landing.
+const DEPTH_SHEET = preload("res://art/dabik-depth.png")
+const DEPTH_FRAMES = 8
+const DEPTH_WALK = 6
+const PIVOT = 0.1
 var cooldown := 0.0
 var blink_time := 0.0
 var direction := Vector3.RIGHT
 enum Facing { SIDE, FRONT, BACK }
 var facing := Facing.SIDE
+var depth := false
+var turn_time := 0.0
+var yaw := 0.0
 var clock := 0.0
 var airborne := 0.0
 var using_pad := false
@@ -64,11 +73,14 @@ func _physics_process(dt: float):
 	blink_time = maxf(0, blink_time - dt)
 	if blink_time <= 0 and wish.length() > 0.01:
 		direction = wish.normalized()
+		var before := facing
 		# Hysteresis keeps diagonal stick noise from alternating poses.
 		if absf(input.y) > absf(input.x) * 1.15:
 			facing = Facing.BACK if input.y < 0 else Facing.FRONT
 		elif absf(input.x) > absf(input.y) * 1.15:
 			facing = Facing.SIDE
+		if facing != before:
+			turn_time = PIVOT
 		if facing == Facing.SIDE and absf(input.x) > 0.15:
 			sprite.flip_h = input.x < 0
 	if Input.is_action_just_pressed("blink") and cooldown <= 0 and is_on_floor():
@@ -87,11 +99,11 @@ func _physics_process(dt: float):
 			velocity.y = 9
 		velocity.y -= 24 * dt
 	var impact_speed := maxf(0, -velocity.y)
-	var before := position
+	var before_position := position
 	move_and_slide()
 	position.x = clampf(position.x, -LIMIT.x, LIMIT.x)
 	position.z = clampf(position.z, -LIMIT.y, LIMIT.y)
-	var travel := position - before
+	var travel := position - before_position
 	if is_zero_approx(travel.x):
 		velocity.x = 0
 	if is_zero_approx(travel.z):
@@ -110,28 +122,63 @@ func _physics_process(dt: float):
 	else:
 		step_distance = 0
 	sprite.modulate = Color("bd8aff") if blink_time > 0 else Color.WHITE
-	if not is_on_floor():
-		airborne += dt
-		# Keep the tucked pose at the apex, then extend boots for landing.
-		if velocity.y > 2:
-			sprite.frame = 12 + mini(3, int(airborne * 24))
-		elif velocity.y > -2:
-			sprite.frame = 16
-		else:
-			sprite.frame = 18 + mini(5, int((-velocity.y - 2) / 1.2))
-	else:
-		airborne = 0
-		if landing_time > 0:
-			sprite.frame = 23 if landing_time > 0.06 else 22
-		else:
-			sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
-	# Preserve front/back orientation at rest and in the air. These are original
-	# directional poses. Dedicated depth walk and jump cycles still need artwork.
-	if facing != Facing.SIDE:
-		sprite.frame = 26 if facing == Facing.BACK else 25
+	var want_depth := facing != Facing.SIDE
+	if want_depth != depth:
+		use_depth_sheet(want_depth)
+	if depth:
+		# Front and back use the derived cycles. Dedicated depth art remains pending.
 		sprite.flip_h = false
-	# Match hair width across sheets while keeping the boots at local Y zero.
-	sprite.pixel_size = 0.00725 if sprite.frame < 12 else 0.0078
+		if not is_on_floor():
+			sprite.frame = DEPTH_WALK
+		elif landing_time > 0:
+			sprite.frame = DEPTH_WALK + 1
+		elif pace > 0.2:
+			sprite.frame = int(clock * 1.5) % DEPTH_WALK
+		else:
+			sprite.frame = 0
+		sprite.pixel_size = 0.0078
+	else:
+		if not is_on_floor():
+			airborne += dt
+			# Keep the tucked pose at the apex, then extend boots for landing.
+			if velocity.y > 2:
+				sprite.frame = 12 + mini(3, int(airborne * 24))
+			elif velocity.y > -2:
+				sprite.frame = 16
+			else:
+				sprite.frame = 18 + mini(5, int((-velocity.y - 2) / 1.2))
+		else:
+			airborne = 0
+			if landing_time > 0:
+				sprite.frame = 23 if landing_time > 0.06 else 22
+			else:
+				sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
+		# Match hair width across sheets while keeping the boots at local Y zero.
+		sprite.pixel_size = 0.00725 if sprite.frame < 12 else 0.0078
+	# Turn the card toward the movement direction and narrow it during a pivot,
+	# so a facing change reads as a step instead of a swap.
+	turn_time = maxf(0, turn_time - dt)
+	var target_yaw := 0.0
+	if depth:
+		target_yaw = clampf(-input.x * 0.75, -0.7, 0.7)
+	elif absf(input.y) > 0.15:
+		target_yaw = clampf(-input.y * 0.45, -0.45, 0.45)
+	yaw = lerpf(yaw, target_yaw, 1 - exp(-14 * dt))
+	var material := sprite.material_override as ShaderMaterial
+	if material:
+		material.set_shader_parameter("yaw", yaw)
+		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
+
+func use_depth_sheet(on: bool):
+	depth = on
+	sprite.texture = DEPTH_SHEET if on else SIDE_SHEET
+	sprite.hframes = DEPTH_FRAMES if on else 6
+	sprite.vframes = 2 if on else 5
+	sprite.frame = 0 if on else 24
+	# The cutout shader samples its own sheet, so keep it on the same atlas.
+	var material := sprite.material_override as ShaderMaterial
+	if material:
+		material.set_shader_parameter("sheet", sprite.texture)
 
 func leave_echo():
 	var echo := Sprite3D.new()

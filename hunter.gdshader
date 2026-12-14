@@ -3,10 +3,22 @@ render_mode unshaded, cull_disabled;
 
 // Keep the same cutout in the main view and the directional shadow pass.
 uniform sampler2D sheet : source_color, filter_linear, repeat_disable;
+// Turn the billboard about the world up axis so diagonals read in depth.
+uniform float yaw = 0.0;
+// Narrow the card during a pivot so a facing change reads as a step, not a snap.
+uniform float squash : hint_range(0.2, 1.0) = 1.0;
 
 void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(MAIN_CAM_INV_VIEW_MATRIX[0],
-		MAIN_CAM_INV_VIEW_MATRIX[1], MAIN_CAM_INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	vec3 right = MAIN_CAM_INV_VIEW_MATRIX[0].xyz;
+	vec3 up = MAIN_CAM_INV_VIEW_MATRIX[1].xyz;
+	vec3 back = MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	float c = cos(yaw);
+	float s = sin(yaw);
+	right = vec3(right.x * c + right.z * s, right.y, -right.x * s + right.z * c);
+	back = vec3(back.x * c + back.z * s, back.y, -back.x * s + back.z * c);
+	right *= squash;
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right, 0.0), vec4(up, 0.0),
+		vec4(back, 0.0), MODEL_MATRIX[3]);
 }
 
 void fragment() {
