@@ -37,12 +37,26 @@ The side profile scaled down from the legacy sheet matches the height and boot l
 - **Walk and run cycles for front, back and the three-quarters.** Only the side run exists.
 - **A mirrored side profile.** The legacy sheet has one profile, facing left. Mirroring is a flip, not new art, but it is a decision you should approve.
 
+## Proposals for pose 04
+
+The repository is public, so generation could use the real art as a reference. Two proposals are in [proposals/](proposals/) and compared in [rear-3q-proposal.png](rear-3q-proposal.png):
+
+| Proposal | Good | Off |
+|---|---|---|
+| A | coat length close to the original, hip gear reads as a pouch | head a little small, holster on the hip, boots too tall |
+| B | hair spikes closest to the original | coat reaches the knee, body too slim, reads taller |
+
+Both are keyed with no magenta fringe, on the 320 x 384 canvas, boots on y 373. [pose-preview-rear-3q.png](pose-preview-rear-3q.png) shows proposal A in the real scene with the other four poses.
+
+These are proposals. They are not in `art/`, and the game does not use them.
+
 ## Decision needed
 
 Step 5 stops here. Choose one:
 
-1. **Approve the four ready poses** as the base for the idle cycle, and I proceed with the idle animation on these four.
-2. **Unblock new art** by giving me a public reference link, or making the repository public for a short time, so generation can see the real Dabik. I would then attempt pose 04 only, show it against the original, and stop again.
-3. **Send hand-drawn or commissioned files** for pose 04, and I will key, normalise, anchor and validate them the same way.
+1. **Approve A or B** as the rear three-quarter direction. I then refine that one pose until it matches, and only then start the idle cycle.
+2. **Send corrections** to A or B, such as the coat length, boot height, head size or hip gear, and I regenerate from the same art.
+3. **Approve the four original poses only** and drop pose 04 for now, so the idle cycle can start on four views.
+4. **Send hand-drawn or commissioned files** for pose 04, and I key, normalise, anchor and validate them the same way.
 
 No animation cycles were generated, as the brief asks.

@@ -28,10 +28,15 @@ func _physics_process(_dt):
 		if hunter:
 			hunter.visible = false
 		for i in FILES.size():
+			# An optional override shows a proposal in slot 04 without touching docs/.
+			var path: String = DIR + FILES[i]
+			var args := OS.get_cmdline_user_args()
+			if i == 3 and args.size() > 0:
+				path = args[0]
 			# docs/ is not imported, so build the texture from the file itself.
-			var img := Image.load_from_file(ProjectSettings.globalize_path(DIR + FILES[i]))
+			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 			if img == null:
-				push_error("cannot open " + DIR + FILES[i])
+				push_error("cannot open " + path)
 				continue
 			var sprite := Sprite3D.new()
 			sprite.texture = ImageTexture.create_from_image(img)

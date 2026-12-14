@@ -40,6 +40,12 @@ Blender is not installed. A portable copy could be downloaded, but a rigged, tex
 - Labelled comparison sheets and in-game previews. Done, see `directional-poses.png` and `pose-preview-gameplay.png`.
 - Checking that a pose sits on the road at the game's real size and shadow. Done.
 
+## Update: the repository became public
+
+With the repository public, the image tool could read `docs/phase-01/refs/identity-ref.png` directly through a raw link. Reference-guided generation then worked. Two rear three-quarter proposals came back, both keyed and on the game canvas with `tools/key_generated.gd`. See `proposals/` and `rear-3q-proposal.png`.
+
+Limits that remain: the output is a JPEG or PNG of about 1 megapixel with no alpha, so the backdrop must be keyed. The frame size and boot line are not controlled by the tool; the key tool puts them right afterwards. Identity holds well but not exactly: hair, coat length, boots and body width still drift a little between attempts.
+
 ## Conclusion
 
 This machine can audit, key, normalise, document and preview original art at a professional standard. It cannot draw new original frames of Dabik. The rear three-quarter view and an unarmed idle pose need one of these:
