@@ -24,6 +24,7 @@ func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	return obj
 
 func _ready():
+	hunter.ground_contact.connect(surface_contact)
 	rng.seed = 17
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -155,3 +156,45 @@ func atmosphere():
 	sparks.mesh = ember
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
+
+func surface_contact(at: Vector3, strength: float):
+	# Asphalt dust stays low. Landing strength comes from actual downward speed.
+	var dust := CPUParticles3D.new()
+	dust.amount = 6 if strength < 0.3 else 18
+	dust.lifetime = 0.38
+	dust.one_shot = true
+	dust.explosiveness = 1.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	dust.emission_sphere_radius = 0.12 + strength * 0.2
+	dust.direction = Vector3.UP
+	dust.spread = 75
+	dust.gravity = Vector3(0, -1.3, 0)
+	dust.initial_velocity_min = 0.15
+	dust.initial_velocity_max = 0.3 + strength
+	dust.scale_amount_min = 0.2
+	dust.scale_amount_max = 0.5 + strength
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.6,0.52,0.48,0.32), Color(0.6,0.52,0.48,0)])
+	dust.color_ramp = fade
+	var puff := QuadMesh.new()
+	puff.size = Vector2(0.18,0.12)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color.WHITE, Color(1,1,1,0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5,0.5)
+	texture.fill_to = Vector2(1,0.5)
+	mat.albedo_texture = texture
+	mat.vertex_color_use_as_albedo = true
+	puff.material = mat
+	dust.mesh = puff
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dust)
+	dust.position = at + Vector3.UP * 0.05
+	dust.finished.connect(dust.queue_free)
+	dust.restart()

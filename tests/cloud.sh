@@ -9,7 +9,7 @@ test "$(cat "$T/data/godot/export_templates/4.8.stable/version.txt")" = 4.8.stab
 run=$(mktemp -d "$root/.godot/stage01-XXXXXXXX")
 echo "Saving results under $run"
 timeout 60 godot --headless --fixed-fps 60 --script tests/route.gd 2>&1 | tee "$run/route.log"
-test "$(grep -c ' PASS ' "$run/route.log")" = 16
+test "$(grep -c ' PASS ' "$run/route.log")" = 18
 if grep -q 'ERROR:' "$run/route.log"; then exit 1; fi
 # Whitelist game resources only. QA autoload and session files stay outside exports.
 mkdir "$run/source"

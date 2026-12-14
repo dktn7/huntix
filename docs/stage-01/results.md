@@ -1,10 +1,10 @@
 # Stage 01 verification
 
-Godot 4.8.stable.official.6b1d9928d ran City Breach on Mesa llvmpipe with Compatibility rendering. The editor and standalone game opened on the cloud desktop. The editor reported unavailable audio output and unsupported V-sync. The capture uses dummy audio. The fixed 30 fps recording took 111 seconds to render 184 frames at 1280 × 720. Timing on hardware and physical gamepads remains unverified.
+Godot 4.8.stable.official.6b1d9928d ran City Breach on Mesa llvmpipe with Compatibility rendering. The editor and standalone game opened on the cloud desktop. The editor reported unavailable audio output and unsupported V-sync. The capture uses dummy audio. The fixed 30 fps recording took 98 seconds to render 184 frames at 1280 × 720. Timing on hardware and physical gamepads remains unverified.
 
 ## Route
 
-Both headless and rendered replays produced the same 16 sampled positions. Each line gives the physics tick, check and world position in metres.
+Both headless and rendered replays produced the same 18 gameplay checks. Each line gives the physics tick, check and world position in metres.
 
 ```
 10 PASS grounded spawn (0.0, 0.0, 0.0)
@@ -12,6 +12,7 @@ Both headless and rendered replays produced the same 16 sampled positions. Each 
 54 PASS controller run (3.879166, 0.000834, 0.0)
 75 PASS controller jump (6.504224, 1.600882, 0.0)
 75 PASS camera follows (6.504224, 1.600882, 0.0)
+108 PASS single landing reaction (10.62922, 0.000834, 0.0)
 108 PASS landing (10.62922, 0.000834, 0.0)
 114 PASS blink (12.67089, 0.000833, 0.0)
 119 PASS cooldown (14.32922, 0.000834, 0.0)
@@ -23,6 +24,7 @@ Both headless and rendered replays produced the same 16 sampled positions. Each 
 260 PASS stop and idle (6.219225, 0.000838, 0.143473)
 300 PASS front boundary (6.219225, 0.000838, 4.1)
 300 PASS front lane skyline (6.219225, 0.000838, 4.1)
+365 PASS distance based foot contacts (6.219225, 0.000834, -0.274999)
 ```
 
 ## Godot QA and MCP
@@ -47,3 +49,9 @@ stop PASS
 [Street](street.png) · [Blink](blink.png) · [Same-scale pose crops](poses.png) · [Gameplay](city-breach.mp4)
 
 The pose comparison uses unscaled 320 × 320 crops of frames 7, 21 and 36. The revised camera keeps the skyline above the viewport at both lane limits. Review stride transitions and the static idle before approving final animation.
+
+## Movement response pass
+
+Jump frames now follow ascent, apex and descent. Landing holds a crouch for 120 ms. Footfall dust follows distance travelled, and landing dust uses downward impact speed. The route verifies a single landing reaction and repeated foot contacts. The cloud suite, Godot QA profile and MCP live inspection passed again.
+
+[Jump and landing detail](jump-reactions.png). The original weapon-swap sheet still holds daggers in each pose. A relaxed stance remains pending suitable original artwork.

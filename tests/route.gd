@@ -3,6 +3,9 @@ extends SceneTree
 var tick := 0
 var actor
 var misses := 0
+var steps := 0
+var landings := 0
+var contacts_connected := false
 
 func _initialize():
 	if not OS.is_debug_build():
@@ -38,6 +41,9 @@ func _physics_process(_delta):
 	if not current_scene:
 		return false
 	actor = current_scene.get_node("Dabik")
+	if not contacts_connected:
+		actor.ground_contact.connect(contact)
+		contacts_connected = true
 	tick += 1
 	match tick:
 		10:
@@ -54,6 +60,7 @@ func _physics_process(_delta):
 			check(actor.position.y>1 and actor.sprite.frame>=12,"controller jump")
 			check(current_scene.camera.position.x>2,"camera follows")
 		108:
+			check(landings == 1, "single landing reaction")
 			check(actor.is_on_floor(),"landing")
 			button(JOY_BUTTON_B,true)
 		110: button(JOY_BUTTON_B,false)
@@ -88,6 +95,7 @@ func _physics_process(_delta):
 			key(KEY_W,true)
 		335: key(KEY_W,false)
 		365:
+			check(steps > 8, "distance based foot contacts")
 			quit(1 if misses else 0)
 	Input.flush_buffered_events()
 	return false
@@ -97,3 +105,9 @@ func check_skyline(description):
 	var sky: Sprite3D = current_scene.skyline
 	var top := sky.position + camera.basis.y * sky.pixel_size * sky.texture.get_height() / 2.0
 	check(camera.unproject_position(top).y <= 0,description)
+
+func contact(_at: Vector3, strength: float):
+	if strength > 0.3:
+		landings += 1
+	else:
+		steps += 1

@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+signal ground_contact(at: Vector3, strength: float)
+
 const LIMIT = Vector2(15.5, 4.1)
 const STRIDE = [0, 3, 10, 8, 9, 7, 4, 5]
 const SPEED = 7.5
@@ -10,6 +12,8 @@ var direction := Vector3.RIGHT
 var clock := 0.0
 var airborne := 0.0
 var using_pad := false
+var step_distance := 0.0
+var landing_time := 0.0
 @onready var sprite: Sprite3D = $Hunter
 
 func _ready():
@@ -50,6 +54,8 @@ func _input(event):
 		using_pad = true
 
 func _physics_process(dt: float):
+	var grounded := is_on_floor()
+	landing_time = maxf(0, landing_time - dt)
 	var input := Input.get_vector("left", "right", "up", "down")
 	var wish := Vector3(input.x, 0, input.y)
 	cooldown = maxf(0, cooldown - dt)
@@ -73,6 +79,7 @@ func _physics_process(dt: float):
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = 9
 		velocity.y -= 24 * dt
+	var impact_speed := maxf(0, -velocity.y)
 	var before := position
 	move_and_slide()
 	position.x = clampf(position.x, -LIMIT.x, LIMIT.x)
@@ -84,13 +91,33 @@ func _physics_process(dt: float):
 		velocity.z = 0
 	var pace := Vector2(travel.x, travel.z).length() / dt
 	clock += dt * pace
+	if is_on_floor() and not grounded and impact_speed > 1:
+		landing_time = 0.12
+		step_distance = 0
+		ground_contact.emit(position, clampf(impact_speed / 9.0, 0.3, 1.0))
+	elif grounded and is_on_floor() and blink_time <= 0:
+		step_distance += Vector2(travel.x, travel.z).length()
+		if step_distance >= 1.65:
+			step_distance = fmod(step_distance, 1.65)
+			ground_contact.emit(position, 0.18)
+	else:
+		step_distance = 0
 	sprite.modulate = Color("bd8aff") if blink_time > 0 else Color.WHITE
 	if not is_on_floor():
 		airborne += dt
-		sprite.frame = 12 + mini(11, int(airborne * 16))
+		# Keep the tucked pose at the apex, then extend boots for landing.
+		if velocity.y > 2:
+			sprite.frame = 12 + mini(3, int(airborne * 24))
+		elif velocity.y > -2:
+			sprite.frame = 16
+		else:
+			sprite.frame = 18 + mini(5, int((-velocity.y - 2) / 1.2))
 	else:
 		airborne = 0
-		sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
+		if landing_time > 0:
+			sprite.frame = 23 if landing_time > 0.06 else 22
+		else:
+			sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
 	# Match hair width across sheets while keeping the boots at local Y zero.
 	sprite.pixel_size = 0.00725 if sprite.frame < 12 else 0.0078
 

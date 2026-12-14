@@ -25,9 +25,9 @@ A containment experiment failed in the industrial district. Gate energy spread t
 
 ![Dabik on the City Breach overpass](docs/stage-01/street.png)
 
-[Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png)
+[Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png) · [Jump and landing](docs/stage-01/jump-reactions.png)
 
-Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. The purple meter shows when Blink is ready again.
+Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. The purple meter shows when Blink is ready again. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
 
 The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.js. This Godot build focuses on single-player movement and presentation. Combat, co-op, other hunters and the full portal loop remain future work.
 
@@ -79,3 +79,5 @@ The first command runs the real scene with injected keyboard and virtual control
 ### Original artwork
 
 Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976b073a5136de0072de5d4c1bb86c49f) supplies both logos, the City Breach skyline, Road007 and the original Dabik idle, run and jump sheets from `assets/flow-output/dabik`. The atlas uses keyed transparency, uniform scaling and boot alignment. The run cycle is a selection of existing poses. The static idle, stride timing and environment dressing are prototype work.
+
+Weapon sheathing needs matching original artwork. The reference weapon-swap sheet keeps daggers drawn, so the current prototype retains the armed stance.
