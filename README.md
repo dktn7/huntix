@@ -1,2 +1,81 @@
-# huntix
-A stylised 2.5D action game built with Godot.
+<div align="center">
+
+<img width="400" alt="HUNTIX" src="art/huntix-logo-hd.png" />
+
+# HUNTIX
+
+### *Hunt. Enter. Survive.*
+
+> A 2.5D action brawler reborn in Godot. One hunter. One burning district.
+
+[![Vibe Jam 2026](https://img.shields.io/badge/Vibe%20Jam-2026-blueviolet?style=for-the-badge)](https://vibej.am/2026/)
+[![Engine](https://img.shields.io/badge/Godot-4.8-478cbf?style=for-the-badge&logo=godotengine)](https://godotengine.org/)
+![Style](https://img.shields.io/badge/Style-2.5D%20Brawler-ff69b4?style=for-the-badge)
+![Status](https://img.shields.io/badge/Stage%2001-Playable%20prototype-orange?style=for-the-badge)
+
+</div>
+
+---
+
+## 🎮 City Breach
+
+Gates have opened. Elite hunters are the only answer.
+
+A containment experiment failed in the industrial district. Gate energy spread through the pipes and ventilation shafts. The city sealed the streets months ago. The fire still burns.
+
+![Dabik on the City Breach overpass](docs/stage-01/street.png)
+
+[Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png)
+
+Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. The purple meter shows when Blink is ready again.
+
+The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.js. This Godot build focuses on single-player movement and presentation. Combat, co-op, other hunters and the full portal loop remain future work.
+
+## 🛡️ Meet the hunters
+
+| Hunter | Class | Affinity | Godot status |
+|---|---|---|---|
+| 🌑 **Dabik** | Shadow Striker | Shadow | Playable |
+| 🔥 Vesol | Ember Mage | Flame | Legacy roster |
+| 🔴 Benzu | Iron Breaker | Thunder / Earth | Legacy roster |
+| ⚡ Sereisa | Storm Chaser | Lightning | Legacy roster |
+
+> *“Silence is the last thing you hear.”* — Dabik
+
+## 🕹️ Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move across the street and in depth | WASD or arrows | Left stick or D-pad |
+| Jump | Space | A / south |
+| Blink in movement direction | Shift | B / east |
+
+## 🔧 Run the prototype
+
+Use the standard GDScript build of **Godot 4.8 stable**. The editor and runtime must report the build in [.godot-version](.godot-version). Use 4.8.stable templates for exports. In the prepared cloud shell, first run `source /workspace/huntix-tools/activate`.
+
+From the repository root run
+
+```sh
+test "$(godot --version)" = "$(cat .godot-version)"
+godot --headless --import
+godot --editor --path . city_breach.tscn
+```
+
+Press F5 or run `godot --path .`. On the cloud display use `godot --audio-driver Dummy --path .`. The scene combines an orthographic follow camera, a collision deck, billboard art, parallax, dynamic lights and a contact shadow.
+
+## 🧪 Replay and verify
+
+```sh
+godot --headless --fixed-fps 60 --script tests/route.gd
+tests/cloud.sh
+mkdir -p .godot/capture
+xvfb-run -a godot --audio-driver Dummy --fixed-fps 30 --script tests/route.gd --write-movie "$PWD/.godot/capture/f.png"
+ffmpeg -framerate 30 -i .godot/capture/f%08d.png -pix_fmt yuv420p -crf 17 .godot/capture/replay.mp4
+```
+
+The first command runs the real scene with injected keyboard and virtual controller events. The cloud suite adds Godot QA and MCP in a disposable project under `.godot`. The last two commands require Xvfb and FFmpeg. Use a fresh capture directory for each run. The test and review directories are excluded from Godot imports. Never export the instrumented copy.
+
+### Original artwork
+
+Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976b073a5136de0072de5d4c1bb86c49f) supplies both logos, the City Breach skyline, Road007 and the original Dabik idle, run and jump sheets from `assets/flow-output/dabik`. The atlas uses keyed transparency, uniform scaling and boot alignment. The run cycle is a selection of existing poses. The static idle, stride timing and environment dressing are prototype work.

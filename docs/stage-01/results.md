@@ -1,0 +1,49 @@
+# Stage 01 verification
+
+Godot 4.8.stable.official.6b1d9928d ran City Breach on Mesa llvmpipe with Compatibility rendering. The editor and standalone game opened on the cloud desktop. The editor reported unavailable audio output and unsupported V-sync. The capture uses dummy audio. The fixed 30 fps recording took 111 seconds to render 184 frames at 1280 × 720. Timing on hardware and physical gamepads remains unverified.
+
+## Route
+
+Both headless and rendered replays produced the same 16 sampled positions. Each line gives the physics tick, check and world position in metres.
+
+```
+10 PASS grounded spawn (0.0, 0.0, 0.0)
+20 PASS stick deadzone (0.0, 0.0, 0.0)
+54 PASS controller run (3.879166, 0.000834, 0.0)
+75 PASS controller jump (6.504224, 1.600882, 0.0)
+75 PASS camera follows (6.504224, 1.600882, 0.0)
+108 PASS landing (10.62922, 0.000834, 0.0)
+114 PASS blink (12.67089, 0.000833, 0.0)
+119 PASS cooldown (14.32922, 0.000834, 0.0)
+132 PASS no running at wall (15.5, 0.000829, 0.0)
+132 PASS right boundary (15.5, 0.000829, 0.0)
+190 PASS back lane skyline (10.6357, 0.000842, -4.1)
+190 PASS depth clamp (10.6357, 0.000842, -4.1)
+190 PASS turn left (10.6357, 0.000842, -4.1)
+260 PASS stop and idle (6.219225, 0.000838, 0.143473)
+300 PASS front boundary (6.219225, 0.000838, 4.1)
+300 PASS front lane skyline (6.219225, 0.000838, 4.1)
+```
+
+## Godot QA and MCP
+
+Godot QA 0.1.0 profiled the staged game with 57 headless samples, zero logged errors and exit code 0. MCP checked live tree membership, paused stepping and input delivery. Gameplay assertions above come from the route.
+
+```
+start PASS
+tree PASS
+pause PASS
+step PASS
+resume PASS
+key PASS
+right PASS
+button PASS
+tree PASS
+stop PASS
+```
+
+## Visual checks
+
+[Street](street.png) · [Blink](blink.png) · [Same-scale pose crops](poses.png) · [Gameplay](city-breach.mp4)
+
+The pose comparison uses unscaled 320 × 320 crops of frames 7, 21 and 36. The revised camera keeps the skyline above the viewport at both lane limits. Review stride transitions and the static idle before approving final animation.
