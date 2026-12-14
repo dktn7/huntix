@@ -1,6 +1,10 @@
 # Task note: death and revive art for Dabik
 
 Written 2026-12-14 on branch `feature/player-health`.
+
+Who does it: the art task. The owner asked the health developer to keep out of
+all sprite work, so this note is the hand-off. Do not paste these steps into the
+health branch as code.
 The health, damage, death and respawn code is done and tested. The one missing
 piece is the art: Dabik keeps his standing pose while he dies and comes back.
 This note lists what art exists, what is missing and the steps to connect it.
