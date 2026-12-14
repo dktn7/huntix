@@ -1,0 +1,38 @@
+# Huntix agent guide
+
+These instructions apply to everyone working in `dktn7/huntix`, including Codex and Freebuff.
+
+## Start safely
+
+- Check `git status -sb`, fetch the latest remote branches and read the relevant README, scenes and tests. Preserve uncommitted changes. Use a separate worktree when sharing a checkout with another agent.
+- Work on one task per branch. Never overwrite another agent's work, force-push shared history or merge without explicit owner approval.
+- Treat `dktn7/huntix-legacy` as read-only reference. Never commit credentials, weaken TLS verification or bypass access controls.
+
+## Branches and review
+
+- Keep `main` for stable, owner-approved builds. Integrate through pull requests to `dev` after relevant automated tests pass.
+- Start `feat/<topic>` and `fix/<topic>` from current `origin/dev`. If the task depends on an open feature, branch from that feature and target it in the PR. Record the dependency and recheck the base after integration.
+- While Stage 01 is pending, start directional work from `origin/feat/stage-01` on `feat/directional-movement`. Once Stage 01 lands in dev, use dev.
+- Cut `release/<version>` from dev when a milestone enters testing. Limit changes to fixes, optimisation and release preparation. Propose the tested release for main and carry fixes back to dev. Tag the approved main commit as `v<version>` with owner authorisation.
+- For urgent production fixes, branch `hotfix/<topic>` from main and propose the fix for main and dev.
+
+## Preserve the game
+
+Keep Huntix's characters, proportions, artwork, branding and lore intact. Identify temporary art and missing poses honestly. Never substitute new character designs. Seek owner approval for major creative changes and milestones. Handle routine playtesting autonomously.
+
+For City Breach, inspect Dabik's existing facing logic and art before changing them. Check movement toward and away from the camera, lateral movement, diagonal transitions, idle facing and stick drift. Watch foot contact, scale, lighting, shadows and camera tracking during movement and jumps.
+
+## Verify gameplay changes
+
+Use GDScript and the exact Godot build in `.godot-version` with matching export templates. Check local tools before assuming cloud paths exist. In Huntix Cloud, run `source /workspace/huntix-tools/activate` first. From the Stage 01 project root run these checks, stopping on failure.
+
+```bash
+test "$(godot --version)" = "$(cat .godot-version)"
+godot --headless --import
+godot --headless --fixed-fps 60 --script tests/route.gd
+godot --headless --fixed-fps 60 --script tests/facing.gd
+```
+
+Launch the actual scene with `godot --path .`. In the prepared cloud environment run `tests/cloud.sh` for graphical and runtime checks. Follow the README for recording. Keep MCP, Godot QA and agent controls confined to development builds. Never export an instrumented copy.
+
+Exercise keyboard and controller input, inspect rendered frames and runtime logs, fix defects and rerun the relevant checks. Headless tests cannot establish visual quality. Distinguish simulated input from physical hardware. Include the commit, engine version, reproduction steps, expected and observed results, evidence and any unverified checks in the PR.
