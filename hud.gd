@@ -80,8 +80,8 @@ func _draw():
 	label_at(Vector2(x+16,58),"01",19,GOLD)
 	draw_line(Vector2(x+55,38),Vector2(x+55,64),GOLD,2)
 	label_at(Vector2(x+72,58),"CITY BREACH",18,Color.WHITE)
-	var prompt := "L STICK   Move      A   Jump      B   Blink" if actor.using_pad else "WASD   Move      SPACE   Jump      SHIFT   Blink"
-	draw_rect(Rect2(30,size.y-66,390,36),INK)
+	var prompt := "L STICK   Move      A   Jump      B   Blink      X   Light      Y   Heavy" if actor.using_pad else "WASD   Move      SPACE   Jump      SHIFT   Blink      J   Light      K   Heavy"
+	draw_rect(Rect2(30,size.y-66,600,36),INK)
 	label_at(Vector2(44,size.y-42),prompt,15,Color.WHITE)
 	var hint := "ESC   PAUSE      R   RESTART"
 	var hint_width := ThemeDB.fallback_font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x

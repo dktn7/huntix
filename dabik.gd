@@ -27,6 +27,7 @@ var step_distance := 0.0
 var landing_time := 0.0
 @onready var sprite: Sprite3D = $Hunter
 @onready var health: Health = $Health
+@onready var attack: Attack = $Attack
 # Gameplay input stops while this is false. Death and respawn drive it.
 var alive := true
 
@@ -38,6 +39,8 @@ func _ready():
 		"down": [KEY_S, KEY_DOWN, JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1],
 		"jump": [KEY_SPACE, KEY_NONE, JOY_BUTTON_A],
 		"blink": [KEY_SHIFT, KEY_NONE, JOY_BUTTON_B],
+		"light": [KEY_J, KEY_NONE, JOY_BUTTON_X],
+		"heavy": [KEY_K, KEY_NONE, JOY_BUTTON_Y],
 	}
 	for action in bindings:
 		if InputMap.has_action(action):
@@ -106,6 +109,12 @@ func _physics_process(dt: float):
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = 9
 		velocity.y -= 24 * dt
+	# Attacks read the facing direction and the cooldown on their own. The pose
+	# stays standing until the attack frames exist.
+	if Input.is_action_just_pressed("light"):
+		attack.light()
+	elif Input.is_action_just_pressed("heavy"):
+		attack.heavy()
 	var impact_speed := maxf(0, -velocity.y)
 	var before_position := position
 	move_and_slide()
@@ -195,6 +204,7 @@ func reset_state():
 	sprite.flip_h = false
 	use_depth_sheet(false)
 	sprite.modulate = Color.WHITE
+	attack.clear_cooldown()
 
 func _on_health_died(_source: Node):
 	alive = false

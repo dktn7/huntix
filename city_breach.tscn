@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://health.gd" id="6"]
 [ext_resource type="Script" path="res://respawn.gd" id="7"]
 [ext_resource type="Script" path="res://game_state.gd" id="8"]
+[ext_resource type="Script" path="res://attack.gd" id="9"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -42,6 +43,9 @@ invulnerability_time = 0.55
 [node name="Respawn" type="Node" parent="Dabik"]
 script = ExtResource("7")
 respawn_delay = 2.0
+
+[node name="Attack" type="Node" parent="Dabik"]
+script = ExtResource("9")
 
 [node name="Hunter" type="Sprite3D" parent="Dabik"]
 texture = ExtResource("4")
