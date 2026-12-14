@@ -128,14 +128,16 @@ func _physics_process(dt: float):
 	if depth:
 		# Front and back use the derived cycles. Dedicated depth art remains pending.
 		sprite.flip_h = false
+		# Row 0 holds the back cycle and row 1 the front one, so pick the row first.
+		var row := DEPTH_FRAMES if facing == Facing.FRONT else 0
 		if not is_on_floor():
-			sprite.frame = DEPTH_WALK
+			sprite.frame = row + DEPTH_WALK
 		elif landing_time > 0:
-			sprite.frame = DEPTH_WALK + 1
+			sprite.frame = row + DEPTH_WALK + 1
 		elif pace > 0.2:
-			sprite.frame = int(clock * 1.5) % DEPTH_WALK
+			sprite.frame = row + int(clock * 1.5) % DEPTH_WALK
 		else:
-			sprite.frame = 0
+			sprite.frame = row
 		sprite.pixel_size = 0.0078
 	else:
 		if not is_on_floor():

@@ -15,7 +15,7 @@ timeout 60 godot --headless --fixed-fps 60 --script tests/facing.gd 2>&1 | tee "
 test "$(grep -c '^PASS ' "$run/facing.log")" = 8
 if grep -q 'ERROR:' "$run/facing.log"; then exit 1; fi
 timeout 60 godot --headless --fixed-fps 60 --script tests/depth.gd 2>&1 | tee "$run/depth.log"
-test "$(grep -c '^PASS ' "$run/depth.log")" = 40
+test "$(grep -c '^PASS ' "$run/depth.log")" = 44
 if grep -q 'ERROR:' "$run/depth.log"; then exit 1; fi
 # Whitelist game resources only. QA autoload and session files stay outside exports.
 mkdir "$run/source"

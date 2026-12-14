@@ -12,7 +12,7 @@ Dabik now shows depth. Moving up turns him away from the camera and plays a back
 - `dabik.gd`: `Facing` gains `BACK`. Front and back poses use `art/dabik-depth.png`. A 0.1 s pivot plays on each facing change. A 1.15 ratio keeps stick noise on the diagonals from flipping the pose.
 - `art/dabik-depth.png`: new sprite sheet, 8 columns by 2 rows. Tools make it from the original `art/dabik.png` poses. No new character design.
 - `tools/derive_depth_sheet.gd`: the generator. Run it with `--headless --script tools/derive_depth_sheet.gd`.
-- `tests/depth.gd`: new test, eight directions, 40 checks.
+- `tests/depth.gd`: new test, eight directions, 44 checks.
 - `tests/facing.gd`: updated for the new facing values.
 - `tests/cloud.sh`: adds the depth test.
 - `README.md`, `docs/stage-01/results.md`: describe the depth cycles.
@@ -35,7 +35,7 @@ All on `7dc94d5`:
 godot --headless --import                                  # 0 errors
 godot --headless --fixed-fps 60 --script tests/route.gd    # exit 0, 18 PASS, 0 FAIL
 godot --headless --fixed-fps 60 --script tests/facing.gd   # exit 0,  8 PASS, 0 FAIL
-godot --headless --fixed-fps 60 --script tests/depth.gd    # exit 0, 40 PASS, 0 FAIL
+godot --headless --fixed-fps 60 --script tests/depth.gd    # exit 0, 44 PASS, 0 FAIL
 ```
 
 No `ERROR:` lines in any run.
@@ -56,13 +56,15 @@ Pad: left stick or D-pad. Jump: `A`. Blink: `B`.
 
 Expected: the eight directions each show the right facing, the right sheet, a moving cycle and a turn on the diagonals. Speed stays at or below `SPEED`.
 
-Observed: `tests/depth.gd` passes all 40 checks on the eight directions. I also launched the game with a display and watched the poses. The stills and the clip below are from that run.
+Observed: `tests/depth.gd` passes all 44 checks on the eight directions. I also launched the game with a display and watched the poses. The stills and the clip below are from that run.
+
+Review found one defect after the first push. Walking toward the camera drew the back row, because the depth frames stayed in `0`-`7` and row 1 was never used. The test passed anyway, because it checked the sheet and the frame range but not the row. `dabik.gd` now adds the front row, and `tests/depth.gd` asserts `frame / hframes` for each depth direction, which is the 4 new checks.
 
 A real defect turned up in this cycle. The shader sampled its own `sheet` value, so the depth pose drew the wrong atlas frames. `use_depth_sheet()` now sets `sheet` too. The stills after the fix show the correct frames.
 
 ## Evidence
 
-- `docs/stage-01/directional/eight-directions.png`: all eight directions in one image.
+- `docs/stage-01/directional/eight-directions.png`: all eight directions in one image, captured after the row fix. Top row: away, away-right, right, right-down. Bottom row: toward, toward-left, left, left-up. Away shows his back, toward shows his face.
 - `docs/stage-01/directional/depth-cycle.png`: front and back walk cycles, air and landing.
 - `docs/stage-01/directional/directions.mp4`: 60 fps clip of the turns and the diagonals.
 

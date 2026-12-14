@@ -58,7 +58,10 @@ func _physics_process(_dt):
 		verify(actor.facing == segment.facing, segment.name + " facing")
 		verify(actor.depth == segment.depth, segment.name + " sheet")
 		if segment.depth:
-			verify(actor.sprite.frame < 6 or actor.sprite.frame > 7, segment.name + " cycle")
+			verify(actor.sprite.frame % actor.sprite.hframes < 6, segment.name + " cycle")
+			# Row 0 is the back cycle, row 1 the front one. Facing 1 is the front.
+			var want_row := 1 if segment.facing == 1 else 0
+			verify(actor.sprite.frame / actor.sprite.hframes == want_row, segment.name + " row")
 		else:
 			verify(actor.sprite.flip_h == segment.flip and actor.sprite.frame < 12, segment.name + " run")
 		verify(absf(actor.yaw) > 0.2 if segment.turn else absf(actor.yaw) < 0.1, segment.name + " turn")

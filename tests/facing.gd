@@ -36,7 +36,7 @@ func _physics_process(_dt):
 			verify(actor.facing==2 and actor.depth and actor.sprite.frame==0,"back facing persists at rest")
 			aim(0,1)
 		65:
-			verify(actor.velocity.z>0 and actor.facing==1 and actor.depth and actor.sprite.frame<6,"forward uses front cycle")
+			verify(actor.velocity.z>0 and actor.facing==1 and actor.depth and actor.sprite.frame>=8 and actor.sprite.frame<14,"forward uses front cycle")
 			aim(-1,0)
 		85:
 			verify(actor.velocity.x<0 and actor.facing==0 and not actor.depth and actor.sprite.frame<12 and actor.sprite.flip_h,"left uses mirrored run")

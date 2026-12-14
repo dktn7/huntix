@@ -83,11 +83,11 @@ PASS jump retains back facing
 
 ## Derived depth cycles
 
-The single front and back poses were the whole depth animation. `tools/derive_depth_sheet.gd` now builds `art/dabik-depth.png` from frames 25 and 26 of the original sheet. Every pixel comes from that sheet. The generator compresses each leg about the hip line, shears the boot into a short stride, bobs the body two pixels and sways it one pixel. Row 0 is the back cycle, row 1 is the front cycle. Columns 0-5 walk, column 6 is the air tuck, column 7 is the landing crouch.
+The single front and back poses were the whole depth animation. `tools/derive_depth_sheet.gd` now builds `art/dabik-depth.png` from frames 25 and 26 of the original sheet. Every pixel comes from that sheet. The generator compresses each leg about the hip line, shears the boot into a short stride and bobs the body two pixels. Row 0 is the back cycle, row 1 is the front cycle. Columns 0-5 walk, column 6 is the air tuck, column 7 is the landing crouch.
 
 `dabik.gd` swaps to that sheet when Dabik faces into or out of the street and returns to the side sheet for lateral movement. A facing change starts a 100 ms pivot that narrows the card, so the swap reads as a step instead of a snap. Diagonal input also turns the card toward the movement side.
 
-Checks on 4.8.stable.official.6b1d9928d: route 18/18, facing 8/8, depth 40/40. The depth test drives eight directions in order and checks facing, sheet, animation range, turn amount and normalised speed for each one.
+Checks on 4.8.stable.official.6b1d9928d: route 18/18, facing 8/8, depth 44/44. The depth test drives eight directions in order and checks facing, sheet, atlas row, animation range, turn amount and normalised speed for each one. The row check keeps the front and back cycles apart: without it, both facings used the back row and the test still passed.
 
 [Eight directions](directional/eight-directions.png) · [Recorded run](directional/directions.mp4) · [Derived cycles](directional/depth-cycle.png)
 
