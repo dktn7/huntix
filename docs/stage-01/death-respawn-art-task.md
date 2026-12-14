@@ -10,18 +10,22 @@ This note lists what art exists, what is missing and the steps to connect it.
 Source: `huntix-legacy`, revision `b02d573`, folder `assets/flow-output/dabik/`.
 Read that repo only, never write to it.
 
-| File | Size | What it shows |
-|---|---|---|
-| `dabik-dead_202604250050.jpeg` | 1376 × 768 | Dabik flat on the ground, eyes closed, right hand forward with dark energy |
-| `dabik-downed_202604250050.jpeg` | 1376 × 768 | The fall, on the way down |
-| `dabik-hurt_202604250050.jpeg` | 1376 × 768 | Hit reaction |
-| `dabik-revive_202604292130.jpeg` | 1536 × 1024 | A 6 × 3 grid of 18 poses: lying, push up, kneel, then stand |
+| File | Size | Grid | What it shows |
+|---|---|---|---|
+| `dabik-downed_202604250050.jpeg` | 1376 × 768 | 6 × 4, about 230 wide | The death: 24 numbered poses. Hit, buckle, kneel, then fall. A bottom row of 12 smaller lying poses shows the body settling |
+| `dabik-revive_202604292130.jpeg` | 1536 × 1024 | no gutters, cut 6 × 3 | The way back: 18 poses. Lying, push up, kneel, then stand |
+| `dabik-hurt_202604250050.jpeg` | 1376 × 768 | 5 × 2 | Ten hurt poses, for the hit reaction before a death |
+| `dabik-dead_202604250050.jpeg` | 1376 × 768 | one pose | Dabik flat on the ground, eyes closed, right hand forward with dark energy. About 1290 × 430 |
+
+The grid columns and rows came from a scan for green gutters. The `revive`
+file has no gutters, so cut it by even division: 256 × 341 per cell.
 
 Earlier revive files are `dabik-revive_202604251941.jpeg` and
 `dabik-revive_202604250050.jpeg`. The `202604292130` file is the newest, so
 use it.
 
-All four have a flat green background. The dead pose is a side view.
+All four have a flat green background. The death, revive and dead poses are a
+side view.
 
 ## Why the game does not show them yet
 
@@ -41,25 +45,26 @@ pose switch and connect the two signals. No new character design is needed.
 ## Steps
 
 1. **Key the green out.** Take the alpha from the green background of the four
-   source images. Keep soft edges and remove the green fringe.
+   source images. Keep soft edges and remove the green fringe. Some death poses
+   carry dust puffs; keep them, but check that no green edge stays.
    `tools/derive_depth_sheet.gd` shows the image handling used before.
 2. **Match the size.** Measure Dabik's head-to-boot height in cell 24 of
    `art/dabik.png` and scale each death pose to the same height. Keep the boots
    on the same bottom line as the other frames.
 3. **Cut on the 320 × 320 grid.** Put each pose in its own cell with the same
-   padding as the run and idle frames.
-4. **Build one sheet, `art/dabik-death.png`.** A fixed layout keeps the code
-   simple. For example 6 columns × 3 rows:
-   - row 0: hurt, downed, dead (the fall, 3 poses)
-   - row 1: dead hold (1 to 2 poses, or a slow breath)
-   - row 2: revive (6 poses, from the revive grid: lying to stand)
-   Write the real layout in a comment at the top of the generator.
-5. **Add `tools/build_death_sheet.gd`.** Build the sheet from the source files,
-   like `tools/derive_depth_sheet.gd` does for the depth sheet, so every pixel
-   comes from the original art. Run it with `--headless --script`.
-6. **Add `use_death_sheet()` to `dabik.gd`.** Copy the pattern of
-   `use_depth_sheet()`: set `sprite.texture`, `hframes`, `vframes`, `frame` and
-   `sheet`, and the same values on the echo sprite.
+   padding as the run and idle frames. The lying poses are wide, so they need
+   the full cell width.
+4. **Build two sheets, `art/dabik-death.png` and `art/dabik-revive.png`.**
+   Three rows of 6 fits the 24 death poses. Keep the lying row as the hold. The
+   revive sheet is 6 × 3 = 18 poses, or drop poses to fit a 2.0 s delay.
+   Write the real layout in a comment at the top of each generator.
+5. **Add `tools/build_death_sheet.gd` and `tools/build_revive_sheet.gd`.** Build
+   the sheets from the source files, like `tools/derive_depth_sheet.gd` does for
+   the depth sheet, so every pixel comes from the original art. Run them with
+   `--headless --script`.
+6. **Add `use_death_sheet()` and `use_revive_sheet()` to `dabik.gd`.** Copy the
+   pattern of `use_depth_sheet()`: set `sprite.texture`, `hframes`, `vframes`,
+   `frame` and `sheet`, and the same values on the echo sprite.
 7. **Connect the signals.** In `_ready()` of `dabik.gd`:
    - `Health.died` or `Respawn.death_started` → play the fall, then hold the
      dead pose.
