@@ -92,6 +92,13 @@ mouse_filter = 2
 script = ExtResource("3")
 process_mode = 3
 
+[node name="WaveBanner" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("18")
+
 [node name="PauseMenu" type="Control" parent="HUD"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -99,13 +106,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("19")
 process_mode = 3
-
-[node name="WaveBanner" type="Control" parent="HUD"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("18")
 
 [node name="Title" type="Control" parent="HUD"]
 anchors_preset = 15

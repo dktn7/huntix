@@ -368,7 +368,7 @@ func _draw_confirm(w: float, h: float, k: float) -> void:
 	var btn_h := 38.0 * k
 	var btn_y := card.end.y - 26.0 * k - btn_h
 	for i in 2:
-		var chosen := (i == 1) == confirm_yes
+		var chosen := (i == 0) == confirm_yes
 		var btn := Rect2(card.position.x + pad + i * (btn_w + btn_gap), btn_y, btn_w, btn_h)
 		draw_rect(btn, CONFIRM_SELECTED_BG if chosen else Color(0.035, 0.035, 0.078, 0.55))
 		draw_rect(btn, CONFIRM_SELECTED if chosen else Color(0.91, 0.85, 1.0, 0.24), false, 1.0 if not chosen else 2.0)

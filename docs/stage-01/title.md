@@ -110,16 +110,22 @@ paused and silent and pad A hides it, unpauses the game and starts wave 1; a
 third fresh title screen loads paused and pad Start hides it and starts the
 stage.
 
+## Visual check
+
+Rendered 1280x720 frames were captured with the Godot OpenGL compatibility
+renderer on the WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected:
+the title screen after the fade-in, wave 1 banner, Zone Clear splash and
+summary, Mission Failed screen, and the legacy pause screens. One fix came out
+of this check: the title floor glow was moved up to 64.5% of the screen height,
+between the subtitle and the two-row menu, so it no longer crosses the QUIT row.
+
 ## Unverified
 
-- The screens were not viewed. No display, Xvfb or screenshot tool was
-  available here, so the title layout, the logo size and position, the rift and
-  ember effects, the wave banner sizing, the result and game-over layout and
-  the pause background still need a look in the editor or a real run. The
-  headless checks prove the flow and the asset loading only.
 - Esc and pad B quitting were not pressed in the test, because quitting ends
   the process. Only the bindings were checked.
 - The menu Quit row was not confirmed in the test for the same reason.
+- The wave banners for waves 2 and 3 were not captured; only wave 1 was viewed.
+- Animations were checked as still frames, not watched in motion.
 - Gamepad input was injected; no physical controller was used.
 - The legacy web fonts (Rajdhani, Inter, Courier New) are not bundled in either
   repo, so the screens use the project fallback font.

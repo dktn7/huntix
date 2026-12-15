@@ -24,7 +24,7 @@ the current keyboard and gamepad bindings as a fixed table.
 | `pause_menu.gd` | new | `PauseMenu` Control: draws the legacy layout, handles the menu input and the confirm |
 | `game_state.gd` | changed | Delegates the pause key to the open menu first; adds `quit_to_title()` |
 | `hud.gd` | changed | Drops the old simple PAUSED text and background; keeps the `paused` flag for tests |
-| `city_breach.tscn` | changed | `PauseMenu` Control under `HUD`, before `WaveBanner`; script ext resource 19 |
+| `city_breach.tscn` | changed | `PauseMenu` Control under `HUD`, after `WaveBanner` and before `Title`; script ext resource 19 |
 | `tests/pause.gd` | new | Headless checks of the pause menu flow |
 | `docs/stage-01/pause.md` | new | This note |
 | `docs/stage-01/title.md` | changed | Pause background note now points to `pause_menu.gd` |
@@ -100,12 +100,18 @@ Down reaches Quit to Title; the confirm starts on No, Left moves to Yes, Enter
 reloads at the title screen with `GameState.begun` cleared, the pause menu
 closed, the stage idle and the title holding the tree.
 
+## Visual check
+
+Rendered 1280x720 frames of the pause root, Run Stats, Controls and the Quit to
+Title confirm were captured with the Godot OpenGL compatibility renderer on the
+WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected. Two fixes came out
+of this check: `PauseMenu` now draws after `WaveBanner`, so a wave banner that
+is still on screen does not cover the pause menu; and the Yes/No highlight in
+the Quit to Title confirm now marks No by default, as the state already did.
+
 ## Unverified
 
-- The pause menu was not viewed. No display, Xvfb or screenshot tool was
-  available here, so the layout, panel sizes, text fit, rift and floor glow and
-  confirm card still need a look in the editor or a real run. The headless
-  checks prove the flow and state only.
+- Animations were checked as still frames, not watched in motion.
 - Gamepad input was injected; no physical controller was used.
 - The legacy web fonts are not bundled, so the menu uses the project fallback
   font.
