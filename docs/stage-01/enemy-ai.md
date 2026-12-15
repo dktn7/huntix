@@ -22,7 +22,7 @@ compositions. This branch brings that behaviour into the Godot build.
 | `stage.gd` | changed | Wave table of enemy kinds, one director per run |
 | `city_breach.tscn` | changed | The `brute_scene` export and its resource are gone; the stage picks its scenes itself |
 | `tests/enemy.gd` | rewritten | 18 checks on the melee enemy |
-| `tests/enemy_ai.gd` | new | 22 checks on the director, the ranged enemy and the bruiser |
+| `tests/enemy_ai.gd` | new | 26 checks on the director, the ranged enemy and the bruiser |
 | `tests/stage.gd`, `tests/stats.gd`, `tests/audio.gd` | changed | Wave counts, kills and damage totals follow the new waves |
 | `tools/playtest_bot.gd` | changed | Reports hits, kills and attacks by kind, and the most attackers at once |
 | `tools/capture_enemies.gd` | new | Saves the roster and both wind-up glows |
@@ -137,7 +137,7 @@ godot --headless --fixed-fps 60 --script tests/audio.gd
 |---|---|
 | import | 0 errors |
 | `tests/enemy.gd` | 18 pass, exit 0 |
-| `tests/enemy_ai.gd` | 22 pass, exit 0 |
+| `tests/enemy_ai.gd` | 26 pass, exit 0 |
 | `tests/stage.gd` | 43 pass, exit 0 |
 | `tests/stats.gd` | 49 pass, exit 0 |
 | `tests/attack.gd` | 22 pass, exit 0 |
@@ -150,13 +150,14 @@ godot --headless --fixed-fps 60 --script tests/audio.gd
 | `tests/upgrades.gd` | 70 pass, exit 0 |
 | `tests/audio.gd` | 36 pass, exit 0 |
 
-406 checks pass in total.
+430 checks pass in total.
 
 `tests/enemy_ai.gd` covers: at most two attackers at once, a waiting enemy, one
 slot per enemy at the preferred distance, a token passed to a waiting enemy when
 its holder dies, a hit that cancels a wind-up, the bruiser armour, the bruiser
 stagger threshold, the ranged enemy keeping its distance, firing, backing away
-and staying on the street, and the bolt damage.
+and staying on the street, the bolt damage, four grunts staying on separate
+slots at the street edge, and a bolt that still lands after its shooter dies.
 
 ## Playtests
 
@@ -190,6 +191,16 @@ The first playtest pass exposed three problems, all fixed here:
 - **A player who landed every swing locked enemies out** of the fight: each hit
   staggered, and the stagger is longer than nothing. Poise gives an enemy 0.6 s
   after a stagger in which light hits hurt but do not stagger.
+
+Two review findings, both fixed here:
+
+- **Mirrored slots could overlap.** Near a street edge an outward slot is mirrored
+  inward, and two angles can land on the same point, so two grunts shared a
+  destination. The director now reserves final points with a 0.9-unit gap rather
+  than angle indices.
+- **A bolt outlived its shooter.** If the ranged enemy died while a bolt was in
+  the air, the bolt handed a freed node to `Health.damage` and the hit was lost.
+  It now passes null and still lands.
 
 ## Frame capture
 
