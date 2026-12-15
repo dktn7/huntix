@@ -6,14 +6,15 @@ No existing file in `art/` was changed. No sprite, scale, position or shader was
 touched.
 
 Stage 01 now uses the legacy HUNTIX screens and the art curated for them, adapted
-to what the game has now (solo only, one stage, no hub, shop or settings yet):
+to what the game has now (solo only, one stage, no hub, shop or credits yet):
 
 - **Title screen** from legacy `src/screens/TitleScreen.js`: the
   `title-bg.jpeg` city art, the futuristic HUNTIX wordmark, the lore tagline
   ("The Gate is open. The Hunt has no end."), the subtitle, the pulsing rift,
-  floor glow, rising embers and the version badge. The menu keeps only the rows
-  that work in this build: **Enter the Hunt** and **Quit**. Co-op, Settings and
-  Credits are left out until those screens exist.
+  floor glow, rising embers and the version badge. The menu has the rows that
+  work in this build: **Enter the Hunt**, **Settings** and **Quit**. Settings
+  opens the shared settings card (see `docs/stage-01/save-settings.md`). Co-op
+  and Credits are left out until those screens exist.
 - **Wave banners** keep the legacy `src/screens/ZoneScreen.js` (`_flashWave`)
   timing (pop in, hold, fade out over 1.9 s), but use a HUD-style text plate
   instead of the `ui-wave-N.jpeg` art. The art is black-box lettering that does
@@ -36,16 +37,18 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
 | File | Status | Role |
 |---|---|---|
 | `art/ui/title-bg.jpeg`, `art/ui/huntix-logo-futuristic.png` | new | Legacy title art (copied from `huntix-legacy` revision `b02d573`) |
-| `art/ui/ui-wave-1.jpeg` to `ui-wave-3.jpeg` | new | Legacy wave art, kept but no longer drawn |
-| `art/ui/ui-zone-clear.jpeg`, `ui-mission-failed.jpeg`, `bg-game-over.jpeg` | new | Legacy result and game-over art, kept but no longer drawn |
 | `art/ui/bg-pause.jpeg` | new | Legacy pause background |
-| `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin and quit actions |
+| `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin, Settings and quit actions |
 | `wave_banner.gd` | new | Draws the HUD-style wave plate on `Stage.wave_started` |
 | `hud.gd` | changed | Text Zone Clear splash, Stage Failed panel and HUD-matched result dim |
 | `city_breach.tscn` | changed | `WaveBanner` Control under `HUD`, before `Title`; script ext resource 18 |
-| `tests/title.gd` | changed | Adds menu Up/Down checks, the trimmed menu check and the wave banner check |
+| `tests/title.gd` | changed | Adds menu Up/Down checks, the three-row menu check and the wave banner check |
 | `docs/stage-01/title.md` | changed | This note |
 | `README.md` | changed | One sentence on the legacy screens |
+
+The legacy wave and result art (`ui-wave-1.jpeg` to `ui-wave-3.jpeg`,
+`ui-zone-clear.jpeg`, `ui-mission-failed.jpeg`, `bg-game-over.jpeg`) was removed
+from `art/ui/`. It is still in `huntix-legacy` revision `b02d573` if needed again.
 
 `game_state.gd` and `title.gd` keep the same flow as before: on the first scene
 load the tree stays paused at the title, `GameState.begin_run()` clears the hold
@@ -57,6 +60,7 @@ and starts wave 1, and `GameState.begun` makes a restart skip the title.
 |---|---|---|---|
 | Move menu / confirm | Up/Down or W/S | D-pad up/down | `TitleScreen._move()` |
 | Enter the Hunt | Enter, keypad Enter, Space, Z | A, Start | `TitleScreen.begin()` |
+| Settings | Enter, Space or Z on the Settings row | A or Start | `TitleScreen._confirm()` opens `SettingsMenu` |
 | Quit | Esc | B | `TitleScreen.quit_game()` |
 | Restart on the result screen | R | Back | `GameState.restart()` |
 
@@ -105,10 +109,10 @@ Results:
 `tests/title.gd` runs the real scene headless. It checks: the scene has the
 `Title` and `WaveBanner` nodes; the title holds the tree paused and the stage
 idle; no wave sound plays at the title; the wave banner waits hidden; the menu
-has two rows and starts on Enter the Hunt; the title actions exist with Enter,
+has three rows and starts on Enter the Hunt; the title actions exist with Enter,
 keypad Enter, Space, pad A, pad Start, Esc and pad B; another key keeps the
-title screen and the stage idle; Down moves the menu without starting the run;
-Up returns to Enter the Hunt; Enter keeps the scene, hides the title, unpauses
+title screen and the stage idle; Down moves to Settings without starting the
+run; Up returns to Enter the Hunt; Enter keeps the scene, hides the title, unpauses
 the game, starts wave 1, plays the wave sound, shows the wave 1 banner and
 leaves the pause panel off; with `GameState.begun` cleared, a fresh title screen loads
 paused and silent and pad A hides it, unpauses the game and starts wave 1; a
@@ -123,13 +127,14 @@ renderer on the WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected.
 The first check looked at the legacy title, wave 1 banner, Zone Clear splash
 and summary, Mission Failed screen, and the pause screens. It found that the
 title floor glow crossed the QUIT row, so the glow moved up to 64.5% of the
-screen height, between the subtitle and the two-row menu.
+screen height, between the subtitle and the menu.
 
 The second check replaced the in-game legacy art with text that matches the
 scene and HUD, and inspected wave banners 1, 2 and 3, the Zone Clear splash,
 the Stage Clear panel and the Stage Failed panel. The wave plate sits above the
 hunter's head, the splash sits above him, and the failure dim keeps the city
-visible.
+visible. A later pass with the settings card checked the three-row title and the
+settings card over the title (see `docs/stage-01/save-settings.md`).
 
 ## Unverified
 

@@ -6,7 +6,8 @@ extends Node
 ## The node keeps processing while the tree is paused, so Esc and R work.
 ## When a `Title` node sits under `../HUD`, the game waits at the title screen
 ## until `begin_run()` starts the stage. `begun` stays true across reloads, so
-## a restart goes straight back into the stage.
+## a restart goes straight back into the stage. On ready it loads the local save
+## and applies the settings, and a finished run is added to the saved records.
 
 ## Pause state changed. `paused` is the new value.
 signal paused_changed(paused: bool)
@@ -29,10 +30,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_action("pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START)
 	_ensure_action("restart", [KEY_R, KEY_NONE], JOY_BUTTON_BACK)
+	SaveData.ensure_loaded()
+	SaveData.apply_settings()
+	var stage := get_node_or_null("../Stage") as Stage
+	if stage:
+		stage.finished.connect(_on_stage_finished)
 	var title := get_node_or_null("../HUD/Title")
 	if title and not begun:
 		at_title = true
-		var stage := get_node_or_null("../Stage") as Stage
 		if stage:
 			stage.autostart = false
 		paused = true
@@ -110,6 +115,16 @@ func restart() -> void:
 func _reload() -> void:
 	_restart_pending = false
 	get_tree().reload_current_scene()
+
+
+func _on_stage_finished(won: bool) -> void:
+	var stage := get_node_or_null("../Stage") as Stage
+	if stage == null:
+		return
+	var earned := 0
+	if stage.stats:
+		earned = stage.stats.essence_earned
+	SaveData.record_run(won, stage.kills, stage.elapsed, earned)
 
 
 func _ensure_action(action: StringName, keys: Array, button: int) -> void:

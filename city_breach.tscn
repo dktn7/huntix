@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://title.gd" id="17"]
 [ext_resource type="Script" path="res://wave_banner.gd" id="18"]
 [ext_resource type="Script" path="res://pause_menu.gd" id="19"]
+[ext_resource type="Script" path="res://settings_menu.gd" id="20"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -112,6 +113,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("17")
+process_mode = 3
+
+[node name="SettingsMenu" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("20")
 process_mode = 3
 
 [node name="GameState" type="Node" parent="."]

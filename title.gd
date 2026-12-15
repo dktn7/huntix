@@ -7,7 +7,8 @@ extends Control
 ## fade-ins are drawn in code to match the legacy layout. The tree stays
 ## paused and the stage idle until the player picks "Enter the Hunt".
 ## Enter, Space, Z or gamepad A/Start confirms; Up/Down (W/S, pad D-pad)
-## moves the menu; Esc or gamepad B quits.
+## moves the menu; Esc or gamepad B quits. The Settings row opens the shared
+## settings card over the title.
 
 ## The player began the stage from the title screen.
 signal started
@@ -27,14 +28,15 @@ const MENU_SELECTED := Color("e8d8ff")
 const BADGE := Color(0.588, 0.47, 0.784, 0.35)
 const HINT := Color(0.588, 0.47, 0.784, 0.3)
 
-## Menu rows that fit the current build: no co-op, settings or credits yet.
-const MENU_ITEMS := ["Enter the Hunt", "Quit"]
+## Menu rows that fit the current build: no co-op or credits yet.
+const MENU_ITEMS := ["Enter the Hunt", "Settings", "Quit"]
 
 ## True while the title screen still holds the game. False after begin().
 var active := true
 ## Selected menu row, 0 is "Enter the Hunt".
 var selected := 0
 
+var settings: SettingsMenu
 var _leaving := false
 var _time := 0.0
 var _spawn_timer := 0.0
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_ensure_action("title_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP])
 	_ensure_action("title_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN])
 	_ensure_action("title_back", [KEY_ESCAPE], [JOY_BUTTON_B])
+	settings = get_node_or_null("../SettingsMenu") as SettingsMenu
 	# A restart reloads the scene after the first start: skip the title then.
 	if GameState.begun:
 		active = false
@@ -99,6 +102,9 @@ func _move(step: int) -> void:
 func _confirm() -> void:
 	if selected == 0:
 		begin()
+	elif selected == 1:
+		if settings:
+			settings.open()
 	else:
 		quit_game()
 

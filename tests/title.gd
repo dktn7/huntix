@@ -76,7 +76,7 @@ func _physics_process(_delta):
 				scene_id = current_scene.get_instance_id()
 				verify(title is TitleScreen, "the scene has the Title node")
 				verify(banner is WaveBanner and not banner.visible, "the wave banner waits hidden at the title")
-				verify(title.selected == 0 and TitleScreen.MENU_ITEMS.size() == 2, "the title starts on Enter the Hunt with no co-op row")
+				verify(title.selected == 0 and TitleScreen.MENU_ITEMS.size() == 3, "the title starts on Enter the Hunt with Settings and Quit")
 				verify(game.at_title and paused, "the title screen holds the tree paused")
 				verify(stage.state == Stage.IDLE, "the stage waits at the title screen")
 				verify(audio.count_of(&"wave") == 0, "no wave sound plays at the title screen")
@@ -98,7 +98,7 @@ func _physics_process(_delta):
 				key(KEY_DOWN, false)
 				flush()
 			elif tick == 8:
-				verify(title.selected == 1 and game.at_title and stage.state == Stage.IDLE, "Down moves the title menu without starting the run")
+				verify(title.selected == 1 and game.at_title and stage.state == Stage.IDLE, "Down moves to Settings without starting the run")
 				key(KEY_UP, true)
 				flush()
 				key(KEY_UP, false)

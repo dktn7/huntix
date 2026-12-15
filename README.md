@@ -27,7 +27,7 @@ A containment experiment failed in the industrial district. Gate energy spread t
 
 [Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png) · [Jump and landing](docs/stage-01/jump-reactions.png)
 
-The game opens on the legacy HUNTIX title screen: Up/Down picks Enter the Hunt or Quit, Enter, Space, Z or gamepad A/Start begins Stage 01, and Esc or gamepad B quits. Wave starts and the Zone Clear / Stage Failed endings use HUD-style text over the live scene, and the legacy pause art sits behind the pause menu. Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. Movement away from the camera shows Dabik’s back, and movement toward it shows his front. Facing persists when he stops. The purple meter shows when Blink is ready again, and the bar under the nameplate shows health. Esc opens the pause menu (Resume, Run Stats, Controls, Quit to Title), R starts the stage again, and a downed overlay counts the seconds until Dabik returns. J and K swing the daggers; a hit on a body with a `Health` node removes health and shows a violet burst. Each kill pays 10 essence. Press 1 to buy BLADES (+4 light and +8 heavy damage per level) and 2 to buy IRON SKIN (+25 maximum and current health per level), each up to level 3 for 30, 60 and 90 essence. The stage runs three waves of 4, 4 and 3 enemies: grunts, a ranged unit that keeps its distance and fires energy bolts, and a bruiser that soaks light hits. At most two enemies attack at once, each waits for its own slot around Dabik instead of piling on, and every attack is telegraphed by a glow and a wind-up. Grunts and the bruiser are a threat up close; the ranged unit backs away when Dabik closes in. Clearing the last wave shows STAGE CLEAR with kills, time, downs, damage dealt, damage taken and essence earned; three downs show STAGE FAILED, and R restarts. Short placeholder tones mark swings, hits, kills, damage, downs, wave starts, upgrades, a win and a loss; the code generates them until sound files exist. Enemy bodies are placeholders until enemy art exists. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
+The game opens on the legacy HUNTIX title screen: Up/Down picks Enter the Hunt, Settings or Quit, Enter, Space, Z or gamepad A/Start begins Stage 01 or opens the selected row, and Esc or gamepad B quits. Wave starts and the Zone Clear / Stage Failed endings use HUD-style text over the live scene, and the legacy pause art sits behind the pause menu. Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. Movement away from the camera shows Dabik’s back, and movement toward it shows his front. Facing persists when he stops. The purple meter shows when Blink is ready again, and the bar under the nameplate shows health. Esc opens the pause menu (Resume, Run Stats, Controls, Settings, Quit to Title), R starts the stage again, and a downed overlay counts the seconds until Dabik returns. Settings sets the Master volume in 10% steps and toggles fullscreen; the game saves them with best records (runs, clears, fastest clear, most kills, most essence) in `user://save.cfg`, and Run Stats shows the records with the live run cards. J and K swing the daggers; a hit on a body with a `Health` node removes health and shows a violet burst. Each kill pays 10 essence. Press 1 to buy BLADES (+4 light and +8 heavy damage per level) and 2 to buy IRON SKIN (+25 maximum and current health per level), each up to level 3 for 30, 60 and 90 essence. The stage runs three waves of 4, 4 and 3 enemies: grunts, a ranged unit that keeps its distance and fires energy bolts, and a bruiser that soaks light hits. At most two enemies attack at once, each waits for its own slot around Dabik instead of piling on, and every attack is telegraphed by a glow and a wind-up. Grunts and the bruiser are a threat up close; the ranged unit backs away when Dabik closes in. Clearing the last wave shows STAGE CLEAR with kills, time, downs, damage dealt, damage taken and essence earned; three downs show STAGE FAILED, and R restarts. Short placeholder tones mark swings, hits, kills, damage, downs, wave starts, upgrades, a win and a loss; the code generates them until sound files exist. Enemy bodies are placeholders until enemy art exists. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
 
 The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.js. This Godot build focuses on single-player movement and presentation. Combat, co-op, other hunters and the full portal loop remain future work.
 
@@ -47,7 +47,7 @@ The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Move title menu | Up / Down or W / S | D-pad up / down |
-| Begin from the title screen (Enter the Hunt) | Enter, Space or Z | A / south or Start |
+| Begin from the title screen (Enter the Hunt) or open Settings | Enter, Space or Z | A / south or Start |
 | Quit from the title screen (Quit or any time) | Esc | B / east |
 | Move across the street and in depth | WASD or arrows | Left stick or D-pad |
 | Jump | Space | A / south |
@@ -57,6 +57,9 @@ The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.
 | Buy the BLADES upgrade | 1 | — |
 | Buy the IRON SKIN upgrade | 2 | — |
 | Pause and resume | Esc or P | Start |
+| Open Settings from the pause menu | Enter, Space or J on the Settings row | A / south |
+| Change the setting (Settings) | Left / Right or A / D | D-pad left / right |
+| Close Settings | Esc or P | B / east |
 | Pause menu rows | Up / Down or W / S | D-pad up / down |
 | Confirm or open a sheet | Enter, Space or J | A / south |
 | Close a sheet or the confirm | Esc or P | B / east |
@@ -87,6 +90,7 @@ godot --headless --fixed-fps 60 --script tests/health.gd
 godot --headless --fixed-fps 60 --script tests/game_flow.gd
 godot --headless --fixed-fps 60 --script tests/pause.gd
 godot --headless --fixed-fps 60 --script tests/title.gd
+godot --headless --fixed-fps 60 --script tests/settings.gd
 godot --headless --fixed-fps 60 --script tests/attack.gd
 godot --headless --fixed-fps 60 --script tests/enemy.gd
 godot --headless --fixed-fps 60 --script tests/enemy_ai.gd

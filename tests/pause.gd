@@ -119,13 +119,15 @@ func _physics_process(_delta):
 			28:
 				tap_key(KEY_DOWN)
 			30:
-				verify(menu.selected == 3, "Down moves to Quit to Title")
-				tap_key(KEY_ENTER)
+				tap_key(KEY_DOWN)
 			32:
-				verify(menu.confirm and not menu.confirm_yes and game.paused and paused, "Quit to Title asks for a confirm with No selected")
+				verify(menu.selected == 4, "Down moves to Settings then Quit to Title")
+				tap_key(KEY_ENTER)
 			34:
-				tap_key(KEY_LEFT)
+				verify(menu.confirm and not menu.confirm_yes and game.paused and paused, "Quit to Title asks for a confirm with No selected")
 			36:
+				tap_key(KEY_LEFT)
+			38:
 				verify(menu.confirm and menu.confirm_yes, "Left moves the confirm to Yes")
 				tap_key(KEY_ENTER)
 				phase = 1

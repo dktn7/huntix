@@ -3,12 +3,13 @@ extends Control
 
 ## Legacy pause menu adapted to the solo Stage 01 build. It opens on
 ## `GameState.paused_changed` while a run is live and uses the legacy pause art
-## and layout: the PAUSED panel with Resume, Run Stats, Controls and Quit to
-## Title on the left, and the run stats or controls sheet on the right.
+## and layout: the PAUSED panel with Resume, Run Stats, Controls, Settings and
+## Quit to Title on the left, and the run stats or controls sheet on the right.
 ## Run Stats and Controls open inside the right sheet; Esc or gamepad B closes
-## that sheet first. Quit to Title asks for a Yes/No confirm and then reloads
-## the scene at the title screen. The full legacy menu items (Abandon Run,
-## Settings, hub context, co-op quick pause) are left out until they exist.
+## that sheet first. Settings opens the shared settings card over the pause
+## screen. Quit to Title asks for a Yes/No confirm and then reloads the scene at
+## the title screen. The full legacy menu items (Abandon Run, hub context,
+## co-op quick pause) are left out until they exist.
 
 ## The player resumed the run from the menu.
 signal resumed
@@ -16,7 +17,7 @@ signal resumed
 signal quit_to_title_requested
 
 const BACKGROUND := preload("res://art/ui/bg-pause.jpeg")
-const ITEMS := ["Resume", "Run Stats", "Controls", "Quit to Title"]
+const ITEMS := ["Resume", "Run Stats", "Controls", "Settings", "Quit to Title"]
 const CONFIRM_TITLE := "Quit to Title?"
 const CONFIRM_MESSAGE := "Quit to title? Current run progress will be lost for this session."
 
@@ -48,6 +49,7 @@ var confirm_yes := false
 
 var game: GameState
 var stage: Stage
+var settings: SettingsMenu
 
 var _time := 0.0
 
@@ -59,6 +61,7 @@ func _ready() -> void:
 	visible = false
 	game = get_node_or_null("../../GameState") as GameState
 	stage = get_node_or_null("../../Stage") as Stage
+	settings = get_node_or_null("../SettingsMenu") as SettingsMenu
 	if game:
 		game.paused_changed.connect(_on_paused_changed)
 	_ensure_action("pause_confirm", [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J], [JOY_BUTTON_A])
@@ -171,6 +174,11 @@ func _activate() -> void:
 			panel = "" if panel == "controls" else "controls"
 			queue_redraw()
 		3:
+			panel = ""
+			if settings:
+				settings.open()
+			queue_redraw()
+		4:
 			confirm = true
 			confirm_yes = false
 			queue_redraw()
@@ -219,6 +227,16 @@ func _stat_rows() -> Array:
 		["ESSENCE EARNED", str(earned)],
 		["DOWNS", "%d / %d" % [downs, total_downs]],
 		["TIME", _clock(time)],
+	]
+
+
+func _record_rows() -> Array:
+	SaveData.ensure_loaded()
+	return [
+		["CLEARS", str(SaveData.clears)],
+		["BEST TIME", "-" if SaveData.best_time <= 0.0 else _clock(SaveData.best_time)],
+		["MOST KILLS", str(SaveData.best_kills) if SaveData.runs > 0 else "-"],
+		["MOST ESSENCE", str(SaveData.best_essence) if SaveData.runs > 0 else "-"],
 	]
 
 
@@ -308,20 +326,13 @@ func _draw_right(rect: Rect2, k: float) -> void:
 	var width := rect.size.x - 48.0 * k
 	if panel == "stats":
 		draw_string(font, Vector2(x, y0 + 18.0 * k), "RUN STATS", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * k), HEADER_TEXT)
-		var rows := _stat_rows()
-		var col_gap := 12.0 * k
-		var col_w := (width - col_gap) * 0.5
+		var start_y := y0 + 38.0 * k
 		var card_h := 62.0 * k
 		var row_gap := 10.0 * k
-		var start_y := y0 + 38.0 * k
-		for i in rows.size():
-			var col := i % 2
-			var row := i / 2
-			var card := Rect2(x + col * (col_w + col_gap), start_y + row * (card_h + row_gap), col_w, card_h)
-			draw_rect(card, CARD_BG)
-			draw_rect(card, Color(0.91, 0.85, 1.0, 0.14), false, 1.0)
-			draw_string(font, Vector2(card.position.x + 10.0 * k, card.position.y + 22.0 * k), str(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(10.0 * k), MUTED)
-			draw_string(font, Vector2(card.position.x + 10.0 * k, card.position.y + 46.0 * k), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15.0 * k), BODY_TEXT)
+		_draw_stat_cards(font, x, start_y, _stat_rows(), width, k)
+		var records_y := start_y + 4.0 * (card_h + row_gap) + 22.0 * k
+		draw_string(font, Vector2(x, records_y), "RECORDS", HORIZONTAL_ALIGNMENT_LEFT, -1, int(16.0 * k), HEADER_TEXT)
+		_draw_stat_cards(font, x, records_y + 14.0 * k, _record_rows(), width, k)
 	elif panel == "controls":
 		draw_string(font, Vector2(x, y0 + 18.0 * k), "CONTROLS", HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * k), HEADER_TEXT)
 		var rows := [
@@ -350,6 +361,21 @@ func _draw_right(rect: Rect2, k: float) -> void:
 			draw_string(font, Vector2(col_key, y), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * k), BODY_TEXT)
 			draw_string(font, Vector2(col_pad, y), str(rows[i][2]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13.0 * k), BODY_TEXT)
 			draw_line(Vector2(x, y + 8.0 * k), Vector2(x + width, y + 8.0 * k), Color(0.91, 0.85, 1.0, 0.08), 1.0)
+
+
+func _draw_stat_cards(font: Font, x: float, start_y: float, rows: Array, width: float, k: float) -> void:
+	var col_gap := 12.0 * k
+	var col_w := (width - col_gap) * 0.5
+	var card_h := 62.0 * k
+	var row_gap := 10.0 * k
+	for i in rows.size():
+		var col := i % 2
+		var row := i / 2
+		var card := Rect2(x + col * (col_w + col_gap), start_y + row * (card_h + row_gap), col_w, card_h)
+		draw_rect(card, CARD_BG)
+		draw_rect(card, Color(0.91, 0.85, 1.0, 0.14), false, 1.0)
+		draw_string(font, Vector2(card.position.x + 10.0 * k, card.position.y + 22.0 * k), str(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(10.0 * k), MUTED)
+		draw_string(font, Vector2(card.position.x + 10.0 * k, card.position.y + 46.0 * k), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(15.0 * k), BODY_TEXT)
 
 
 func _draw_confirm(w: float, h: float, k: float) -> void:
