@@ -1,48 +1,59 @@
-# Title screen
+# Legacy screens in Stage 01
 
-Branch `feature/title`, cut from `feature/audio` in its own worktree.
+Branch `feature/legacy-screens`, cut from `feature/title` in its own worktree.
 Engine 4.8.stable.official.6b1d9928d.
-No file in `art/` was changed. No sprite, scale, position or shader was touched.
+No existing file in `art/` was changed. No sprite, scale, position or shader was
+touched.
 
-The game now opens on a title screen. The stage waits behind a paused tree until
-the player begins. Enter, Space or gamepad A/Start begins Stage 01. Esc or
-gamepad B quits. The title uses the existing HUNTIX wordmark from
-`art/huntix-logo-hd.png` and draws everything else in code.
+Stage 01 now uses the legacy HUNTIX screens and the art curated for them, adapted
+to what the game has now (solo only, one stage, no hub, shop or settings yet):
 
-## What was added and changed
+- **Title screen** from legacy `src/screens/TitleScreen.js`: the
+  `title-bg.jpeg` city art, the futuristic HUNTIX wordmark, the lore tagline
+  ("The Gate is open. The Hunt has no end."), the subtitle, the pulsing rift,
+  floor glow, rising embers and the version badge. The menu keeps only the rows
+  that work in this build: **Enter the Hunt** and **Quit**. Co-op, Settings and
+  Credits are left out until those screens exist.
+- **Wave banners** from legacy `src/screens/ZoneScreen.js` (`_flashWave`): the
+  `ui-wave-N.jpeg` art pops in when a wave starts, holds 1.2 s and fades out.
+  Stage 01 has three waves, so only wave art 1 to 3 is used.
+- **Result screens** from legacy `src/screens/EndScreen.js`: on a clear, the
+  `ui-zone-clear.jpeg` splash pops in, holds 2 s and fades to the run summary
+  panel. On a loss, `bg-game-over.jpeg` fills the screen and
+  `ui-mission-failed.jpeg` shows above the panel. The panel keeps the Stage 01
+  wording (`STAGE CLEAR` / `STAGE FAILED`) and its six stat lines.
+- **Pause background** from legacy `src/gameplay/PauseMenu.js`: `bg-pause.jpeg`
+  sits behind the existing simple PAUSED overlay. The full legacy pause menu
+  stays deferred.
+
+## Files
 
 | File | Status | Role |
 |---|---|---|
-| `title.gd` | new | Class `TitleScreen`: draws the title and holds the begin and quit actions |
-| `city_breach.tscn` | changed | `Title` Control under `HUD`, after `Overlay`; script ext resource 17 |
-| `game_state.gd` | changed | `at_title`, static `begun`, `begin_run()`; holds the tree paused at the first load |
-| `tests/title.gd` | new | Headless checks of the title flow with injected key and pad events |
-| `tests/*.gd` | changed | Each suite begins the stage on its first scene frame; `tests/audio.gd` wording |
-| `tools/playtest_bot.gd` | changed | Presses Enter with a real key event on tick 1 |
-| `tools/capture_*.gd` | changed | Begin the stage on their first frame |
-| `docs/stage-01/title.md` | new | This note |
-| `docs/stage-01/audio.md`, `docs/stage-01/stage-loop.md` | changed | Short notes that the title now holds the first start |
-| `README.md` | changed | One sentence on the title; two controls rows; `tests/title.gd` in the verify list |
+| `art/ui/title-bg.jpeg`, `art/ui/huntix-logo-futuristic.png` | new | Legacy title art (copied from `huntix-legacy` revision `b02d573`) |
+| `art/ui/ui-wave-1.jpeg` to `ui-wave-3.jpeg` | new | Legacy wave art for waves 1 to 3 |
+| `art/ui/ui-zone-clear.jpeg`, `ui-mission-failed.jpeg`, `bg-game-over.jpeg` | new | Legacy result and game-over art |
+| `art/ui/bg-pause.jpeg` | new | Legacy pause background |
+| `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin and quit actions |
+| `wave_banner.gd` | new | Shows the legacy wave art on `Stage.wave_started` |
+| `hud.gd` | changed | Legacy pause background and legacy result/game-over screens |
+| `city_breach.tscn` | changed | `WaveBanner` Control under `HUD`, before `Title`; script ext resource 18 |
+| `tests/title.gd` | changed | Adds menu Up/Down checks, the trimmed menu check and the wave banner check |
+| `docs/stage-01/title.md` | changed | This note |
+| `README.md` | changed | One sentence on the legacy screens |
 
-## Flow
+`game_state.gd` and `title.gd` keep the same flow as before: on the first scene
+load the tree stays paused at the title, `GameState.begin_run()` clears the hold
+and starts wave 1, and `GameState.begun` makes a restart skip the title.
 
-| Step | What happens |
-|---|---|
-| First scene load | `GameState` finds `../HUD/Title`, sets `Stage.autostart` false, sets `at_title` true and pauses the tree. The title draws over the HUD. No wave is queued and no sound plays |
-| Begin | `TitleScreen.begin()` hides the title and calls `GameState.begin_run()`. It clears `at_title`, sets `begun`, unpauses the tree and calls `Stage.start()`. Wave 1 begins and plays the wave tone |
-| Pause and restart keys | Ignored while `at_title` is true. After a begin they work as before |
-| Restart (R) or another scene load | `GameState.begun` is static, so a reload after the first start skips the title and goes straight into the stage. A new launch shows the title again |
-| Quit | `TitleScreen.quit_game()` calls `get_tree().quit()` |
-
-## Actions
+## Controls
 
 | Action | Keyboard | Gamepad | Handler |
 |---|---|---|---|
-| `title_begin` | Enter, keypad Enter, Space | A, Start | `TitleScreen.begin()` |
-| `title_quit` | Esc | B | `TitleScreen.quit_game()` |
-
-The actions are added at runtime by `title.gd` when they are not already in the
-`InputMap`.
+| Move menu / confirm | Up/Down or W/S | D-pad up/down | `TitleScreen._move()` |
+| Enter the Hunt | Enter, keypad Enter, Space, Z | A, Start | `TitleScreen.begin()` |
+| Quit | Esc | B | `TitleScreen.quit_game()` |
+| Restart on the result screen | R | Back | `GameState.restart()` |
 
 ## Checks run
 
@@ -70,7 +81,7 @@ Results:
 | Suite | Result |
 |---|---|
 | import | 0 errors |
-| `tests/title.gd` | 25 pass, exit 0 |
+| `tests/title.gd` | 30 pass, exit 0 |
 | `tests/route.gd` | 18 pass, exit 0 |
 | `tests/facing.gd` | 8 pass, exit 0 |
 | `tests/depth.gd` | 44 pass, exit 0 |
@@ -82,31 +93,33 @@ Results:
 | `tests/stats.gd` | 49 pass, exit 0 |
 | `tests/upgrades.gd` | 70 pass, exit 0 |
 | `tests/audio.gd` | 36 pass, exit 0 |
-| bot aggressive | STAGE CLEAR, 48.2 s, 9/9 kills, BLADES LV 1 then IRON SKIN LV 1, 30 unspent |
-| bot cautious | STAGE CLEAR, 40.1 s, 9/9 kills, IRON SKIN LV 1 then BLADES LV 1, 30 unspent |
-| bot masher | STAGE FAILED, 73.5 s, 0 kills, no essence, no upgrades |
+| bot aggressive | STAGE CLEAR, 48.2 s, 9/9 kills |
+| bot cautious | STAGE CLEAR, 40.1 s, 9/9 kills |
+| bot masher | STAGE FAILED, 73.5 s, 0 kills |
 
 `tests/title.gd` runs the real scene headless. It checks: the scene has the
-`Title` node; the title holds the tree paused and the stage idle; no wave sound
-plays at the title; the title actions exist with Enter, keypad Enter, Space, pad
-A, pad Start, Esc and pad B; another key keeps the title screen and the stage
-idle; Enter keeps the scene, hides the title, unpauses the game, starts wave 1,
-plays the wave sound and leaves the pause panel off; with `GameState.begun`
-cleared, a fresh title screen loads paused and silent and pad A hides it,
-unpauses the game and starts wave 1; a third fresh title screen loads paused and
-pad Start hides it and starts the stage.
-
-The bot presses Enter at tick 1 with a real key event. Its three reports came
-out the same as before the title screen was added.
+`Title` and `WaveBanner` nodes; the title holds the tree paused and the stage
+idle; no wave sound plays at the title; the wave banner waits hidden; the menu
+has two rows and starts on Enter the Hunt; the title actions exist with Enter,
+keypad Enter, Space, pad A, pad Start, Esc and pad B; another key keeps the
+title screen and the stage idle; Down moves the menu without starting the run;
+Up returns to Enter the Hunt; Enter keeps the scene, hides the title, unpauses
+the game, starts wave 1, plays the wave sound, shows the wave 1 art and leaves
+the pause panel off; with `GameState.begun` cleared, a fresh title screen loads
+paused and silent and pad A hides it, unpauses the game and starts wave 1; a
+third fresh title screen loads paused and pad Start hides it and starts the
+stage.
 
 ## Unverified
 
-- The title screen was not viewed. No display, Xvfb or screenshot tool was
-  available here, so the layout, the text spacing and the cropped wordmark area
-  still need a look in the editor or a real run. The headless checks prove the
-  flow only.
+- The screens were not viewed. No display, Xvfb or screenshot tool was
+  available here, so the title layout, the logo size and position, the rift and
+  ember effects, the wave banner sizing, the result and game-over layout and
+  the pause background still need a look in the editor or a real run. The
+  headless checks prove the flow and the asset loading only.
 - Esc and pad B quitting were not pressed in the test, because quitting ends
   the process. Only the bindings were checked.
+- The menu Quit row was not confirmed in the test for the same reason.
 - Gamepad input was injected; no physical controller was used.
-- The exit log prints the existing `WARNING: 2 ObjectDB instances were leaked at
-  exit`.
+- The legacy web fonts (Rajdhani, Inter, Courier New) are not bundled in either
+  repo, so the screens use the project fallback font.

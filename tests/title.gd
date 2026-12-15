@@ -1,9 +1,10 @@
 extends SceneTree
 
-# Checks the title screen in the real scene: it holds the run while the tree is
-# paused, ignores other keys, and begins Stage 01 with Enter, pad A and pad
-# Start. The screen is drawn in code, so this suite checks the flow and the
-# action bindings, not the rendered look.
+# Checks the legacy title screen in the real scene: it holds the run while the
+# tree is paused, ignores other keys, moves the menu with Up and Down, and
+# begins Stage 01 with Enter, pad A and pad Start. It also checks that the wave
+# banner appears with wave 1. The suite checks the flow and the action
+# bindings, not the rendered look.
 
 var tick := 0
 var phase := 0
@@ -15,6 +16,7 @@ var game: GameState
 var stage: Stage
 var audio: GameAudio
 var hud
+var banner: WaveBanner
 
 func _initialize():
 	if not OS.is_debug_build():
@@ -49,6 +51,7 @@ func grab():
 	stage = current_scene.get_node("Stage") as Stage
 	audio = current_scene.get_node("Audio") as GameAudio
 	hud = current_scene.get_node("HUD/Overlay")
+	banner = current_scene.get_node("HUD/WaveBanner") as WaveBanner
 
 func has_action_event(action: StringName, code: Key) -> bool:
 	for event in InputMap.action_get_events(action):
@@ -72,6 +75,8 @@ func _physics_process(_delta):
 				grab()
 				scene_id = current_scene.get_instance_id()
 				verify(title is TitleScreen, "the scene has the Title node")
+				verify(banner is WaveBanner and not banner.visible, "the wave banner waits hidden at the title")
+				verify(title.selected == 0 and TitleScreen.MENU_ITEMS.size() == 2, "the title starts on Enter the Hunt with no co-op row")
 				verify(game.at_title and paused, "the title screen holds the tree paused")
 				verify(stage.state == Stage.IDLE, "the stage waits at the title screen")
 				verify(audio.count_of(&"wave") == 0, "no wave sound plays at the title screen")
@@ -88,17 +93,30 @@ func _physics_process(_delta):
 			elif tick == 6:
 				verify(current_scene.get_instance_id() == scene_id and game.at_title, "another key keeps the title screen")
 				verify(stage.state == Stage.IDLE and paused, "another key does not start the run")
+				key(KEY_DOWN, true)
+				flush()
+				key(KEY_DOWN, false)
+				flush()
+			elif tick == 8:
+				verify(title.selected == 1 and game.at_title and stage.state == Stage.IDLE, "Down moves the title menu without starting the run")
+				key(KEY_UP, true)
+				flush()
+				key(KEY_UP, false)
+				flush()
+			elif tick == 10:
+				verify(title.selected == 0 and game.at_title, "Up returns to Enter the Hunt")
 				key(KEY_ENTER, true)
 				flush()
 				key(KEY_ENTER, false)
 				flush()
-			elif tick == 9:
+			elif tick == 13:
 				verify(current_scene.get_instance_id() == scene_id, "Enter stays in the same scene")
 				verify(title is TitleScreen and not title.active and not title.visible, "Enter hides the title screen")
 				verify(not game.at_title and not paused, "Enter unpauses the game")
 				verify(stage.state == Stage.RUNNING and stage.wave == 1, "Enter starts wave 1")
 				verify(audio.count_of(&"wave") == 1, "the run start plays the wave sound")
 				verify(not hud.paused, "the pause panel stays off after the title")
+				verify(banner.active and banner.wave == 1, "wave 1 shows the legacy wave art")
 				GameState.begun = false
 				change_scene_to_file("res://city_breach.tscn")
 				phase = 1
