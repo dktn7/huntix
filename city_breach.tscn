@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://run_stats.gd" id="13"]
 [ext_resource type="Script" path="res://essence.gd" id="14"]
 [ext_resource type="Script" path="res://upgrades.gd" id="15"]
+[ext_resource type="Script" path="res://audio.gd" id="16"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -91,6 +92,9 @@ process_mode = 3
 [node name="GameState" type="Node" parent="."]
 script = ExtResource("8")
 process_mode = 3
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("16")
 
 [node name="Stage" type="Node" parent="."]
 script = ExtResource("11")
