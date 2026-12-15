@@ -9,6 +9,8 @@ extends Node
 ## The stage starts by itself when the scene loads. A suite that needs an empty
 ## stage calls `stop()`. When a `Stats` child (`RunStats`) is present, the stage
 ## keeps a record of kills, downs, damage dealt, damage taken and time in it.
+## When `Essence` and `Upgrades` children are present, each kill pays the
+## reward of the enemy into the wallet and the upgrades spend it on the player.
 
 ## A wave began. `index` starts at 1.
 signal wave_started(index: int, total: int, count: int)
@@ -64,6 +66,10 @@ var enemies: Array[Enemy] = []
 var player: Node3D
 ## Run record fed by this stage. Null when the scene has no `Stats` child.
 var stats: RunStats
+## Spendable essence of this run. Null when the scene has no `Essence` child.
+var essence: Essence
+## Upgrades bought with essence. Null when the scene has no `Upgrades` child.
+var upgrades: Upgrades
 
 var _queue: Array[Vector3] = []
 var _spawn_timer := 0.0
@@ -75,6 +81,8 @@ var _shown_second := -1
 func _ready() -> void:
 	player = get_node_or_null("../Dabik") as Node3D
 	stats = get_node_or_null("Stats") as RunStats
+	essence = get_node_or_null("Essence") as Essence
+	upgrades = get_node_or_null("Upgrades") as Upgrades
 	var respawn := get_node_or_null("../Dabik/Respawn") as Respawn
 	if respawn:
 		respawn.death_started.connect(_on_player_down)
@@ -95,6 +103,10 @@ func start() -> void:
 	deaths = 0
 	elapsed = 0.0
 	_shown_second = -1
+	if upgrades:
+		upgrades.reset()
+	if essence:
+		essence.reset()
 	if stats:
 		stats.reset()
 	changed.emit()
@@ -109,6 +121,10 @@ func stop() -> void:
 	_waiting_for_wave = false
 	_queue.clear()
 	_clear_enemies()
+	if upgrades:
+		upgrades.reset()
+	if essence:
+		essence.reset()
 	if stats:
 		stats.reset()
 	set_physics_process(false)
@@ -177,6 +193,12 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	kills += 1
 	if stats:
 		stats.add_kill()
+	var reward := enemy.essence_reward
+	if reward > 0:
+		if essence:
+			essence.add(reward)
+		if stats:
+			stats.add_essence(reward)
 	enemy_killed.emit(kills)
 	# The placeholder body has no death pose. Hide it and free it at once.
 	enemy.activate(false)

@@ -84,6 +84,7 @@ func _physics_process(_delta):
 						var enemy: Enemy = stage.enemies[0]
 						verify(actor.health.damage(6.0, enemy), "enemy hit lands on the player")
 						verify(stats.damage_taken == 6.0, "damage taken is counted")
+						verify(stats.essence_earned == 0, "a hit adds no essence")
 						verify(stats.damage_dealt == 12.0, "damage dealt is unchanged")
 					45:
 						# The player immunity window is 0.55 s and is over by now.
@@ -96,6 +97,7 @@ func _physics_process(_delta):
 							enemy.health.damage(999.0, actor)
 					52:
 						verify(stage.kills == 2 and stats.kills == 2, "kills are counted")
+						verify(stats.essence_earned == 20, "kills add their essence to the record")
 						verify(stats.damage_dealt == 160.0, "dealt damage adds the full removal of both enemies")
 						verify(stats.damage_taken == 15.0, "frozen enemies add no damage taken")
 						verify(stats.downs == 0, "no down yet")
@@ -117,9 +119,10 @@ func _physics_process(_delta):
 						verify(stats.damage_dealt == 720.0, "all damage dealt is in the record")
 						verify(stats.damage_taken == 15.0, "all damage taken is in the record")
 						verify(stats.elapsed == stage.elapsed and stats.elapsed > 1.5, "the record has the run time")
-						verify(hud.result_visible and hud.result_lines.size() == 5, "result panel shows five lines")
+						verify(hud.result_visible and hud.result_lines.size() == 6, "result panel shows six lines")
 						verify(hud.result_lines[3] == "DAMAGE DEALT 720", "panel shows damage dealt")
 						verify(hud.result_lines[4] == "DAMAGE TAKEN 15", "panel shows damage taken")
+						verify(hud.result_lines[5] == "ESSENCE 90", "panel shows the essence earned")
 						frozen_elapsed = stats.elapsed
 					119:
 						verify(stats.elapsed == frozen_elapsed, "the record clock stops after the result")
@@ -127,6 +130,7 @@ func _physics_process(_delta):
 						verify(stats.kills == 0 and stats.downs == 0, "reset clears the count")
 						verify(stats.damage_dealt == 0.0 and stats.damage_taken == 0.0, "reset clears damage")
 						verify(stats.elapsed == 0.0, "reset clears the time")
+						verify(stats.essence_earned == 0, "reset clears the essence")
 						phase = 1
 						t = 0
 						change_scene_to_file("res://city_breach.tscn")
@@ -141,13 +145,15 @@ func _physics_process(_delta):
 			elif t == 3:
 				verify(stats.kills == 0 and stats.downs == 0, "a loaded scene starts a fresh record")
 				verify(stats.damage_dealt == 0.0 and stats.damage_taken == 0.0, "a fresh record has no damage")
+				verify(stats.essence_earned == 0, "a fresh record has no essence")
 				actor.health.kill()
 			elif t == 5:
 				verify(stage.state == Stage.LOST, "the last down loses the stage")
 				verify(stats.downs == 1, "the down is in the record")
 				verify(stats.damage_taken == 0.0, "a kill with no hit adds no damage taken")
-				verify(hud.result_lines.size() == 5 and hud.result_lines[3] == "DAMAGE DEALT 0", "failed panel shows damage dealt")
+				verify(hud.result_lines.size() == 6 and hud.result_lines[3] == "DAMAGE DEALT 0", "failed panel shows damage dealt")
 				verify(hud.result_lines[4] == "DAMAGE TAKEN 0", "failed panel shows damage taken")
+				verify(hud.result_lines[5] == "ESSENCE 0", "failed panel shows zero essence")
 				key(KEY_R)
 			elif t == 7:
 				phase = 2

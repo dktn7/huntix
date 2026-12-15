@@ -25,6 +25,11 @@ var result_visible := false
 var result_won := false
 var result_title := ""
 var result_lines := PackedStringArray()
+# Essence and upgrades, cached from their signals.
+var essence: Essence
+var upgrades: Upgrades
+var essence_text := ""
+var upgrade_lines := PackedStringArray()
 
 func _ready():
 	if health:
@@ -40,7 +45,14 @@ func _ready():
 	if stage:
 		stage.changed.connect(_refresh_stage)
 		stage.finished.connect(_on_stage_finished)
+		essence = stage.get_node_or_null("Essence") as Essence
+		upgrades = stage.get_node_or_null("Upgrades") as Upgrades
+		if essence:
+			essence.changed.connect(_on_essence_changed)
+		if upgrades:
+			upgrades.changed.connect(_on_essence_changed)
 		_refresh_stage()
+		_refresh_essence()
 
 func _on_health_changed(current: float, maximum: float):
 	health_ratio = clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
@@ -69,21 +81,45 @@ func _refresh_stage():
 	stage_time = "TIME %s" % clock_text(stage.elapsed)
 	queue_redraw()
 
+func _on_essence_changed(_amount = 0):
+	_refresh_essence()
+
+func _refresh_essence():
+	essence_text = ""
+	upgrade_lines = PackedStringArray()
+	if essence:
+		essence_text = "ESSENCE %d" % essence.amount
+	if upgrades:
+		var index := 1
+		for id in Upgrades.IDS:
+			var level: int = upgrades.level_of(id)
+			var line := "%d  %s" % [index, upgrades.title_of(id)]
+			if level >= Upgrades.MAX_LEVEL:
+				line += " MAX"
+			else:
+				line += " LV %d  %d" % [level, upgrades.cost_of(id)]
+			upgrade_lines.append(line)
+			index += 1
+	queue_redraw()
+
 func _on_stage_finished(won: bool):
 	result_visible = true
 	result_won = won
 	result_title = "STAGE CLEAR" if won else "STAGE FAILED"
 	var dealt := 0
 	var taken := 0
+	var gained := 0
 	if stage.stats:
 		dealt = roundi(stage.stats.damage_dealt)
 		taken = roundi(stage.stats.damage_taken)
+		gained = stage.stats.essence_earned
 	result_lines = PackedStringArray([
 		"KILLS %d / %d" % [stage.kills, Stage.TOTAL],
 		"TIME %s" % clock_text(stage.elapsed),
 		"DOWNS %d / %d" % [stage.deaths, stage.max_deaths],
 		"DAMAGE DEALT %d" % dealt,
 		"DAMAGE TAKEN %d" % taken,
+		"ESSENCE %d" % gained,
 	])
 	_refresh_stage()
 
@@ -124,6 +160,22 @@ func _draw():
 	draw_rect(Rect2(30,110,4,10),VIOLET)
 	draw_rect(Rect2(38,113,233*health_ratio,4),HP_LOW.lerp(GOLD,clampf(health_ratio*2.0,0.0,1.0)))
 	label_at(Vector2(30,134),health_text,11,Color("9d94ad"))
+	# Essence and the two upgrades; keys 1 and 2 buy them.
+	if essence_text != "":
+		draw_rect(Rect2(30,144,245,64),INK)
+		draw_rect(Rect2(30,144,4,64),VIOLET)
+		label_at(Vector2(44,162),essence_text,13,GOLD)
+		var row := 0
+		for line in upgrade_lines:
+			var tint := MUTED
+			if upgrades and row < Upgrades.IDS.size():
+				var id: StringName = Upgrades.IDS[row]
+				if upgrades.level_of(id) >= Upgrades.MAX_LEVEL:
+					tint = VIOLET
+				elif upgrades.can_buy(id):
+					tint = GOLD
+			label_at(Vector2(44,178+row*16),line,11,tint)
+			row += 1
 	var x := size.x-250
 	draw_rect(Rect2(x,28,220,46),INK)
 	label_at(Vector2(x+16,58),"01",19,GOLD)
@@ -151,7 +203,7 @@ func _draw():
 		centered("ESC   RESUME      R   RESTART",size.y*0.5+28,15,MUTED)
 	if result_visible:
 		var w := 460.0
-		var h := 222.0
+		var h := 244.0
 		var left := (size.x - w) * 0.5
 		var top := (size.y - h) * 0.5
 		draw_rect(Rect2(left,top,w,h),INK)

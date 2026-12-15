@@ -23,6 +23,8 @@ extends CharacterBody3D
 @export var target_path: NodePath = ^"../Dabik"
 ## False keeps the enemy hidden and switched off. Tests turn it on.
 @export var active: bool = false
+## Essence paid to the player when this enemy dies.
+@export var essence_reward: int = 10
 
 ## Team name. `Attack` skips bodies that share the owner's team.
 var team := "enemy"

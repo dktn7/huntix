@@ -69,7 +69,8 @@ before. HUD shows `0` for both damage lines in that case.
 The panel now shows five lines: kills, time, downs, damage dealt and damage
 taken. `R RESTART` stays at the bottom. The panel height went from 178 to 222
 pixels. The top-right plate is unchanged; it still shows wave, kills, time and
-downs.
+downs. Phase 5 (see [essence.md](essence.md)) adds a sixth line, `ESSENCE`, and
+raises the panel to 244 pixels.
 
 ## Checks run
 
