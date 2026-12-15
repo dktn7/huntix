@@ -1,9 +1,12 @@
 class_name GameState
 extends Node
 
-## Owns the flow around the gameplay: pause and restart.
+## Owns the flow around the gameplay: title, pause and restart.
 ## Gameplay code reads `paused` and the HUD draws from `paused_changed`.
 ## The node keeps processing while the tree is paused, so Esc and R work.
+## When a `Title` node sits under `../HUD`, the game waits at the title screen
+## until `begin_run()` starts the stage. `begun` stays true across reloads, so
+## a restart goes straight back into the stage.
 
 ## Pause state changed. `paused` is the new value.
 signal paused_changed(paused: bool)
@@ -12,6 +15,11 @@ signal restart_requested
 
 ## True while the tree is paused and the gameplay is stopped.
 var paused := false
+## True while the title screen still holds the game before the first start.
+var at_title := false
+
+## True after the first start of the process. A restarted scene skips the title.
+static var begun := false
 
 var _restart_pending := false
 
@@ -21,9 +29,20 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_action("pause", [KEY_ESCAPE, KEY_P], JOY_BUTTON_START)
 	_ensure_action("restart", [KEY_R, KEY_NONE], JOY_BUTTON_BACK)
+	var title := get_node_or_null("../HUD/Title")
+	if title and not begun:
+		at_title = true
+		var stage := get_node_or_null("../Stage") as Stage
+		if stage:
+			stage.autostart = false
+		paused = true
+		get_tree().paused = true
+		paused_changed.emit(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if at_title:
+		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -37,9 +56,22 @@ func toggle_pause() -> void:
 	set_paused(not paused)
 
 
+## Starts the stage from the title screen: clears the hold, unpauses the tree
+## and begins wave 1. Does nothing outside the title.
+func begin_run() -> void:
+	if not at_title:
+		return
+	at_title = false
+	begun = true
+	set_paused(false)
+	var stage := get_node_or_null("../Stage") as Stage
+	if stage:
+		stage.start()
+
+
 ## Pauses or resumes the tree. Emits `paused_changed` only on a change.
 func set_paused(value: bool) -> void:
-	if value == paused or _restart_pending:
+	if at_title or value == paused or _restart_pending:
 		return
 	paused = value
 	get_tree().paused = value
@@ -48,7 +80,7 @@ func set_paused(value: bool) -> void:
 
 ## Loads the stage again and clears the pause. One restart per press.
 func restart() -> void:
-	if _restart_pending:
+	if at_title or _restart_pending:
 		return
 	_restart_pending = true
 	restart_requested.emit()

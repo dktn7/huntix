@@ -42,7 +42,9 @@ a loss, and shows a result panel. Bot players played it and wrote reviews.
 
 The stage starts by itself when the scene loads. A suite that measures movement
 or health calls `Stage.stop()` on its first physics frame; the stage then removes
-its enemies and stops.
+its enemies and stops. Note: the title screen added later holds the first start
+of the game (see `docs/stage-01/title.md`), so suites now call
+`HUD/Title.begin()` on their first frame to release the stage.
 
 ## `Stage` (`stage.gd`)
 
@@ -152,7 +154,7 @@ godot --headless --fixed-fps 60 --script tests/game_flow.gd
 | `tests/depth.gd` | 44 pass, exit 0 |
 | `tests/game_flow.gd` | 21 pass, exit 0 |
 
-`tests/stage.gd` covers: the stage starts with the scene, wave 1 spawns two
+`tests/stage.gd` covers: the title screen releases the stage, wave 1 spawns two
 enemies on markers, spawned enemies are on, target the player, start at full
 health and live at the scene root; the HUD shows wave and kills; kills are
 counted and removed; waves 2 and 3 spawn after their gaps; the last kill shows

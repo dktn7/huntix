@@ -56,6 +56,7 @@ func _physics_process(_delta):
 	actor = current_scene.get_node("Dabik")
 	attack = actor.get_node("Attack")
 	if tick == 0:
+		current_scene.get_node("HUD/Title").begin()
 		current_scene.get_node("Stage").stop()
 	tick += 1
 	match tick:

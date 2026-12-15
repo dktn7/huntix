@@ -54,6 +54,7 @@ func _physics_process(_delta):
 	tick += 1
 	if not started:
 		started = true
+		current_scene.get_node("HUD/Title").begin()
 		current_scene.get_node("Stage").stop()
 		first_scene = current_scene.get_instance_id()
 		actor.get_node("Respawn").respawn_delay = RESPAWN_DELAY

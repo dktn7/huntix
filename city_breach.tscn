@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://essence.gd" id="14"]
 [ext_resource type="Script" path="res://upgrades.gd" id="15"]
 [ext_resource type="Script" path="res://audio.gd" id="16"]
+[ext_resource type="Script" path="res://title.gd" id="17"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -87,6 +88,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("3")
+process_mode = 3
+
+[node name="Title" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("17")
 process_mode = 3
 
 [node name="GameState" type="Node" parent="."]

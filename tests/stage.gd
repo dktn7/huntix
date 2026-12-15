@@ -72,9 +72,10 @@ func _physics_process(_delta):
 		0:
 			if tick == 1:
 				first_id = current_scene.get_instance_id()
+				current_scene.get_node("HUD/Title").begin()
 				setup()
 			elif tick == 4:
-				verify(stage.autostart, "stage starts on scene load")
+				verify(not (current_scene.get_node("GameState") as GameState).at_title, "the title screen releases the stage")
 				verify(stage.state == Stage.RUNNING, "the run is running")
 				verify(stage.wave == 1, "wave 1 starts with the scene")
 				verify(stage.kills == 0 and stage.deaths == 0, "the run starts at zero")

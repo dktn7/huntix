@@ -77,6 +77,11 @@ func _physics_process(_delta):
 	if not current_scene:
 		return false
 	tick += 1
+	if tick == 1:
+		# Begin the stage from the title screen with a real Enter key press.
+		key(KEY_ENTER, true)
+		key(KEY_ENTER, false)
+		Input.flush_buffered_events()
 	if not started and tick == 2:
 		start_run()
 	if not started:

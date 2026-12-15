@@ -68,6 +68,7 @@ func _physics_process(_delta):
 			if tick == 1:
 				first_id = current_scene.get_instance_id()
 				setup()
+				current_scene.get_node("HUD/Title").begin()
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
 				stage.wave_gap = 0.1
@@ -87,7 +88,7 @@ func _physics_process(_delta):
 						bad += 1
 				verify(missing == 0, "every sound has a stream")
 				verify(bad == 0, "every stream is a WAV with a length")
-				verify(audio.count_of(&"wave") == 1, "wave 1 plays the wave sound on load")
+				verify(audio.count_of(&"wave") == 1, "wave 1 plays the wave sound when the run starts")
 				verify(audio.count_of(&"hit") == 0, "no hit sound before any hit")
 				verify(audio.count_of(&"upgrade") == 0, "no upgrade sound before any buy")
 			elif tick >= 3:

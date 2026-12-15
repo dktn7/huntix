@@ -18,6 +18,8 @@ func _process(_delta):
 	tick += 1
 	var actor = current_scene.get_node("Dabik")
 	match tick:
+		1:
+			current_scene.get_node("HUD/Title").begin()
 		10: shot("hud-health-full")
 		14: actor.health.damage(45.0)
 		24: shot("hud-health-damaged")

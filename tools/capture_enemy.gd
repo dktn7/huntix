@@ -19,6 +19,8 @@ func _physics_process(_delta):
 	tick += 1
 	var actor = current_scene.get_node("Dabik")
 	match tick:
+		1:
+			current_scene.get_node("HUD/Title").begin()
 		2:
 			# Keep the wave spawner out of the shot.
 			current_scene.get_node("Stage").stop()

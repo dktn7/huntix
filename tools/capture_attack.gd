@@ -20,6 +20,8 @@ func _physics_process(_delta):
 	tick += 1
 	var actor = current_scene.get_node("Dabik")
 	match tick:
+		1:
+			current_scene.get_node("HUD/Title").begin()
 		6:
 			target = StaticBody3D.new()
 			var shape := CollisionShape3D.new()

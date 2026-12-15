@@ -65,6 +65,7 @@ func _physics_process(_delta):
 			if tick == 1:
 				first_id = current_scene.get_instance_id()
 				setup()
+				current_scene.get_node("HUD/Title").begin()
 				stage.max_deaths = 999
 			elif tick == 2:
 				verify(stats is RunStats, "stage finds the Stats child")

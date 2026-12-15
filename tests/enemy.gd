@@ -33,6 +33,7 @@ func _physics_process(_delta):
 	tick += 1
 	match tick:
 		1:
+			current_scene.get_node("HUD/Title").begin()
 			current_scene.get_node("Stage").stop()
 		2:
 			enemy = (load(BRUTE) as PackedScene).instantiate() as Enemy

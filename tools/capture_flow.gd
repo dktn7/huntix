@@ -19,6 +19,8 @@ func _process(_delta):
 	var game = current_scene.get_node("GameState")
 	var actor = current_scene.get_node("Dabik")
 	match tick:
+		1:
+			current_scene.get_node("HUD/Title").begin()
 		10:
 			game.set_paused(true)
 		22: shot("hud-paused")

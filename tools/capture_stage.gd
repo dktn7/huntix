@@ -21,6 +21,8 @@ func _physics_process(_delta):
 	stage = current_scene.get_node("Stage")
 	tick += 1
 	match tick:
+		1:
+			current_scene.get_node("HUD/Title").begin()
 		2:
 			# Fast waves for the capture only.
 			stage.spawn_gap = 0.05

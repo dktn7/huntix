@@ -73,6 +73,7 @@ func _physics_process(_delta):
 			if tick == 1:
 				first_id = current_scene.get_instance_id()
 				setup()
+				current_scene.get_node("HUD/Title").begin()
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
 				stage.wave_gap = 0.1

@@ -27,6 +27,7 @@ func _physics_process(_dt):
 		return false
 	actor = current_scene.get_node("Dabik")
 	if tick == 0:
+		current_scene.get_node("HUD/Title").begin()
 		current_scene.get_node("Stage").stop()
 	tick += 1
 	match tick:

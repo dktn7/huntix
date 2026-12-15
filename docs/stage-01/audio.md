@@ -105,7 +105,7 @@ Results:
 | bot masher | STAGE FAILED, 0 kills, no essence, no upgrades |
 
 `tests/audio.gd` runs the real scene headless. It checks: ten sounds with a
-WAV stream and a length, wave 1 plays `wave` on load, a light swing plays
+WAV stream and a length, wave 1 plays `wave` when the run starts, a light swing plays
 `swing_light`, a heavy swing plays `swing_heavy`, landed swings play `hit`,
 player damage plays `hurt` and not `down`, key 1 buying BLADES plays `upgrade`,
 a kill plays `kill` and not `win`, a down plays `down` and not `loss`, all nine

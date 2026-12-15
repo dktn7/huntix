@@ -42,6 +42,7 @@ func _physics_process(_delta):
 		return false
 	actor = current_scene.get_node("Dabik")
 	if not contacts_connected:
+		current_scene.get_node("HUD/Title").begin()
 		current_scene.get_node("Stage").stop()
 		actor.ground_contact.connect(contact)
 		contacts_connected = true
