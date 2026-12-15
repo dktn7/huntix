@@ -1,26 +1,27 @@
 class_name WaveBanner
 extends Control
 
-## Shows the legacy wave art (`art/ui/ui-wave-N.jpeg`) over the HUD when a wave
-## starts, then holds and fades out like the legacy ZoneScreen flash. It only
-## uses the first three images because Stage 01 has three waves.
+## Shows the start of a wave as a HUD-style plate in the middle of the screen,
+## so it matches the overpass scene and the HUD. It pops in, holds, then fades
+## out like the legacy ZoneScreen flash.
 
 ## A wave banner was shown. `index` is the 1-based wave.
 signal shown(index: int)
 
-const ART: Array[Texture2D] = [
-	preload("res://art/ui/ui-wave-1.jpeg"),
-	preload("res://art/ui/ui-wave-2.jpeg"),
-	preload("res://art/ui/ui-wave-3.jpeg"),
-]
-const POP_TIME := 0.4
-const HOLD_UNTIL := 1.6
-const FADE_TIME := 0.3
+const POP_TIME := 0.35
+const HOLD_UNTIL := 1.55
+const FADE_TIME := 0.35
+const INK := Color("0b0d1ae8")
+const GOLD := Color("ffc277")
+const VIOLET := Color("c3a0ff")
+const MUTED := Color("c9c2d6")
 
 ## True while a banner is on screen.
 var active := false
 ## Wave shown by the current banner, 1-based. 0 when idle.
 var wave := 0
+## Total number of waves in the stage.
+var total := 3
 var time := 0.0
 
 var stage: Stage
@@ -34,10 +35,11 @@ func _ready() -> void:
 		stage.wave_started.connect(_on_wave_started)
 
 
-func _on_wave_started(index: int, _total: int, _count: int) -> void:
-	if index < 1 or index > ART.size():
+func _on_wave_started(index: int, total_waves: int, _count: int) -> void:
+	if index < 1:
 		return
 	wave = index
+	total = maxi(total_waves, index)
 	time = 0.0
 	active = true
 	visible = true
@@ -57,25 +59,35 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _fade(color: Color, alpha: float) -> Color:
+	return Color(color.r, color.g, color.b, color.a * alpha)
+
+
 func _draw() -> void:
-	if not active or wave < 1 or wave > ART.size():
+	if not active or wave < 1:
 		return
-	var tex: Texture2D = ART[wave - 1]
-	var scale_factor := 1.0
 	var alpha := 1.0
+	var rise := 0.0
 	if time < POP_TIME:
 		var p := clampf(time / POP_TIME, 0.0, 1.0)
-		scale_factor = 0.5 + 0.5 * _ease_out_back(p)
+		alpha = p
+		rise = (1.0 - (1.0 - pow(1.0 - p, 3.0))) * 12.0
 	elif time > HOLD_UNTIL:
 		alpha = clampf(1.0 - (time - HOLD_UNTIL) / FADE_TIME, 0.0, 1.0)
-	var tex_size := tex.get_size()
-	var fit := minf(size.x * 0.8 / tex_size.x, size.y * 0.8 / tex_size.y) * scale_factor
-	var dest_size := tex_size * fit
-	var pos := (size - dest_size) * 0.5
-	draw_texture_rect(tex, Rect2(pos, dest_size), false, Color(1, 1, 1, alpha))
+	if alpha <= 0.0:
+		return
+	var w := minf(440.0, size.x - 80.0)
+	var h := 128.0
+	var rect := Rect2((size.x - w) * 0.5, size.y * 0.29 - h * 0.5 + rise, w, h)
+	draw_rect(rect, _fade(INK, alpha))
+	draw_rect(rect, Color(1, 1, 1, 0.16 * alpha), false, 1.0)
+	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), _fade(VIOLET, alpha))
+	_centered("STAGE 01  /  CITY BREACH", rect.position.x, rect.position.y + 30, w, 11, _fade(VIOLET, alpha))
+	_centered("WAVE %d" % wave, rect.position.x, rect.position.y + 82, w, 46, _fade(GOLD, alpha))
+	_centered("OF %d WAVES" % total, rect.position.x, rect.end.y - 14, w, 11, _fade(MUTED, alpha))
 
 
-func _ease_out_back(p: float) -> float:
-	var c1 := 1.70158
-	var c3 := c1 + 1.0
-	return 1.0 + c3 * pow(p - 1.0, 3.0) + c1 * pow(p - 1.0, 2.0)
+func _centered(text: String, x: float, y: float, width: float, height: int, tint: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
+	draw_string(font, Vector2(x + (width - text_width) * 0.5, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, tint)
