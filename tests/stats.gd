@@ -17,6 +17,8 @@ var actor
 var hud
 var stats: RunStats
 var frozen := {}
+var removed := 0.0
+var expected := 12.0
 var frozen_elapsed := 0.0
 
 func _initialize():
@@ -92,38 +94,47 @@ func _physics_process(_delta):
 						verify(actor.health.damage(9.0, stage.enemies[0]), "second hit lands on the player")
 						verify(stats.damage_taken == 15.0, "both hits are added to damage taken")
 					50:
-						verify(stage.enemies.size() == 2, "wave 1 has both enemies")
+						verify(stage.enemies.size() == 4, "wave 1 has four enemies")
 						verify(stats.elapsed == stage.elapsed, "run record copies the stage clock")
+						removed = 0.0
 						for enemy in stage.enemies.duplicate():
+							removed += enemy.health.current_health
 							enemy.health.damage(999.0, actor)
+						expected += removed
 					52:
-						verify(stage.kills == 2 and stats.kills == 2, "kills are counted")
-						verify(stats.essence_earned == 20, "kills add their essence to the record")
-						verify(stats.damage_dealt == 160.0, "dealt damage adds the full removal of both enemies")
+						verify(stage.kills == 4 and stats.kills == 4, "kills are counted")
+						verify(stats.essence_earned == 40, "kills add their essence to the record")
+						verify(stats.damage_dealt == expected, "dealt damage adds the full removal of both enemies")
 						verify(stats.damage_taken == 15.0, "frozen enemies add no damage taken")
 						verify(stats.downs == 0, "no down yet")
 					80:
-						verify(stage.wave == 2 and stage.enemies.size() == 3, "wave 2 is running")
-						verify(stats.kills == 2, "wave 2 adds no kill yet")
+						verify(stage.wave == 2 and stage.enemies.size() == 4, "wave 2 is running")
+						verify(stats.kills == 4, "wave 2 adds no kill yet")
+						removed = 0.0
 						for enemy in stage.enemies.duplicate():
+							removed += enemy.health.current_health
 							enemy.health.damage(999.0, actor)
+						expected += removed
 					82:
-						verify(stats.kills == 5, "wave 2 kills are counted")
-						verify(stats.damage_dealt == 400.0, "wave 2 damage is counted")
+						verify(stats.kills == 8, "wave 2 kills are counted")
+						verify(stats.damage_dealt == expected, "wave 2 damage is counted")
 					115:
-						verify(stage.wave == 3 and stage.enemies.size() == 4, "wave 3 is running")
+						verify(stage.wave == 3 and stage.enemies.size() == 3, "wave 3 is running")
+						removed = 0.0
 						for enemy in stage.enemies.duplicate():
+							removed += enemy.health.current_health
 							enemy.health.damage(999.0, actor)
+						expected += removed
 					117:
 						verify(stage.state == Stage.WON, "the stage clears")
-						verify(stats.kills == 9, "all nine kills are in the record")
-						verify(stats.damage_dealt == 720.0, "all damage dealt is in the record")
+						verify(stats.kills == 11, "all eleven kills are in the record")
+						verify(stats.damage_dealt == expected, "all damage dealt is in the record")
 						verify(stats.damage_taken == 15.0, "all damage taken is in the record")
 						verify(stats.elapsed == stage.elapsed and stats.elapsed > 1.5, "the record has the run time")
 						verify(hud.result_visible and hud.result_lines.size() == 6, "result panel shows six lines")
-						verify(hud.result_lines[3] == "DAMAGE DEALT 720", "panel shows damage dealt")
+						verify(hud.result_lines[3] == "DAMAGE DEALT %d" % int(stats.damage_dealt), "panel shows damage dealt")
 						verify(hud.result_lines[4] == "DAMAGE TAKEN 15", "panel shows damage taken")
-						verify(hud.result_lines[5] == "ESSENCE 90", "panel shows the essence earned")
+						verify(hud.result_lines[5] == "ESSENCE 110", "panel shows the essence earned")
 						frozen_elapsed = stats.elapsed
 					119:
 						verify(stats.elapsed == frozen_elapsed, "the record clock stops after the result")

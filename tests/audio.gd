@@ -140,7 +140,7 @@ func _physics_process(_delta):
 			# Clear every enemy as soon as it appears until the stage finishes.
 			t += 1
 			if stage.state == Stage.WON:
-				verify(audio.count_of(&"kill") == 9, "all nine kills play the kill sound")
+				verify(audio.count_of(&"kill") == Stage.TOTAL, "every kill plays the kill sound")
 				verify(audio.count_of(&"win") == 1, "a won stage plays the win sound")
 				verify(audio.count_of(&"loss") == 0, "a won stage plays no loss sound")
 				verify(audio.count_of(&"wave") == 3, "each of the three waves plays the wave sound")
