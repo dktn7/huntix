@@ -8,9 +8,6 @@ const GOLD = Color("ffc277")
 const VIOLET = Color("c3a0ff")
 const HP_LOW = Color("ff6b78")
 const MUTED = Color("c9c2d6")
-const BG_GAME_OVER := preload("res://art/ui/bg-game-over.jpeg")
-const ZONE_CLEAR := preload("res://art/ui/ui-zone-clear.jpeg")
-const MISSION_FAILED := preload("res://art/ui/ui-mission-failed.jpeg")
 # Cached from the health signal so drawing never reads gameplay state directly.
 var health_ratio := 1.0
 var health_text := ""
@@ -28,7 +25,7 @@ var result_visible := false
 var result_won := false
 var result_title := ""
 var result_lines := PackedStringArray()
-# Seconds since the stage ended, for the legacy splash animation.
+# Seconds since the stage ended, for the result animation.
 var result_time := 0.0
 # Essence and upgrades, cached from their signals.
 var essence: Essence
@@ -154,8 +151,7 @@ func _draw():
 		if result_won:
 			draw_rect(Rect2(Vector2.ZERO,size),Color("06060ac2"))
 		else:
-			_draw_cover(BG_GAME_OVER)
-			draw_rect(Rect2(Vector2.ZERO,size),Color(0.02,0.015,0.05,0.35))
+			draw_rect(Rect2(Vector2.ZERO,size),Color(0.08,0.02,0.035,0.82))
 	elif downed:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("140c1caa"))
 	elif paused:
@@ -218,57 +214,55 @@ func _draw():
 func _result_rect() -> Rect2:
 	var w := 460.0
 	var h := 244.0
-	var top := (size.y - h) * 0.5
-	if not result_won:
-		top = size.y * 0.47
-		if top + h > size.y - 12.0:
-			top = maxf(size.y * 0.40, size.y - 12.0 - h)
-	return Rect2((size.x - w) * 0.5, top, w, h)
+	return Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+
+
+func _fade(color: Color, alpha: float) -> Color:
+	return Color(color.r, color.g, color.b, color.a * alpha)
 
 
 func _draw_result() -> void:
-	if not result_won:
-		_draw_fitted(MISSION_FAILED, Rect2(size.x * 0.08, size.y * 0.045, size.x * 0.84, size.y * 0.40), _pop_scale(), 1.0)
+	if result_won and result_time < 2.4:
+		_draw_clear_splash()
+		return
+	var alpha := clampf((result_time - 2.4) / 0.3, 0.0, 1.0) if result_won else clampf(result_time / 0.25, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
 	var rect := _result_rect()
 	var accent := VIOLET if result_won else HP_LOW
-	draw_rect(rect, Color(0.039, 0.043, 0.071, 0.95))
-	draw_rect(rect, Color(1, 1, 1, 0.16), false, 1.0)
-	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), accent)
-	centered(result_title, rect.position.y + 52, 32, GOLD if result_won else HP_LOW)
-	label_at(Vector2(rect.position.x + 24, rect.position.y + 72), "RUN SUMMARY", 11, Color(1, 1, 1, 0.55))
+	draw_rect(rect, Color(0.039, 0.043, 0.071, 0.95 * alpha))
+	draw_rect(rect, Color(1, 1, 1, 0.16 * alpha), false, 1.0)
+	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), _fade(accent, alpha))
+	centered(result_title, rect.position.y + 52, 32, _fade(GOLD if result_won else HP_LOW, alpha))
+	label_at(Vector2(rect.position.x + 24, rect.position.y + 72), "RUN SUMMARY", 11, Color(1, 1, 1, 0.55 * alpha))
 	var y := rect.position.y + 102
 	for line in result_lines:
-		centered(line, y, 15, MUTED)
+		centered(line, y, 15, _fade(MUTED, alpha))
 		y += 21
-	centered("R   RESTART", rect.end.y - 14, 13, Color("9d94ad"))
-	if result_won:
-		# Legacy Zone Clear splash: pops in, holds 2 s, fades out over 0.5 s.
-		var alpha := 1.0
-		if result_time > 2.0:
-			alpha = clampf(1.0 - (result_time - 2.0) / 0.5, 0.0, 1.0)
-		if alpha > 0.0:
-							_draw_fitted(ZONE_CLEAR, Rect2(size.x * 0.1, size.y * 0.1, size.x * 0.8, size.y * 0.8), _pop_scale(), alpha)
+	centered("R   RESTART", rect.end.y - 14, 13, _fade(Color("9d94ad"), alpha))
 
 
-func _pop_scale() -> float:
-	if result_time >= 0.5:
-		return 1.0
-	var p := clampf(result_time / 0.5, 0.0, 1.0)
-	var c1 := 1.70158
-	var c3 := c1 + 1.0
-	return maxf(0.05, 0.5 + 0.5 * (1.0 + c3 * pow(p - 1.0, 3.0) + c1 * pow(p - 1.0, 2.0)))
-
-
-func _draw_fitted(tex: Texture2D, area: Rect2, scale_factor: float, alpha: float) -> void:
-	var tex_size := tex.get_size()
-	var fit := minf(area.size.x / tex_size.x, area.size.y / tex_size.y) * scale_factor
-	var dest := tex_size * fit
-	var pos := Vector2(area.position.x + (area.size.x - dest.x) * 0.5, area.position.y + (area.size.y - dest.y) * 0.5)
-	draw_texture_rect(tex, Rect2(pos, dest), false, Color(1, 1, 1, alpha))
-
-
-func _draw_cover(tex: Texture2D) -> void:
-	var ts := tex.get_size()
-	var s := maxf(size.x / ts.x, size.y / ts.y)
-	var src := Rect2((ts.x - size.x / s) * 0.5, (ts.y - size.y / s) * 0.5, size.x / s, size.y / s)
-	draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), src, Color.WHITE)
+func _draw_clear_splash() -> void:
+	var font := ThemeDB.fallback_font
+	var alpha := 1.0
+	var rise := 0.0
+	if result_time < 0.35:
+		var p := clampf(result_time / 0.35, 0.0, 1.0)
+		alpha = p
+		rise = (1.0 - (1.0 - pow(1.0 - p, 3.0))) * 12.0
+	elif result_time > 2.0:
+		alpha = clampf(1.0 - (result_time - 2.0) / 0.4, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var cy := size.y * 0.30 + rise
+	centered("STAGE 01  /  CITY BREACH", cy - 54, 12, _fade(VIOLET, alpha))
+	var title := "ZONE CLEAR"
+	var title_height := 72
+	centered(title, cy + 16, title_height, _fade(GOLD, alpha))
+	var title_width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_height).x
+	var rule_y := cy - 8.0
+	var left_end := (size.x - title_width) * 0.5 - 28.0
+	var right_start := (size.x + title_width) * 0.5 + 28.0
+	draw_line(Vector2(left_end - 90.0, rule_y), Vector2(left_end, rule_y), _fade(VIOLET, alpha), 1.0)
+	draw_line(Vector2(right_start, rule_y), Vector2(right_start + 90.0, rule_y), _fade(VIOLET, alpha), 1.0)
+	centered("ALL WAVES CLEARED", cy + 58, 13, _fade(MUTED, alpha))

@@ -14,14 +14,19 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
   floor glow, rising embers and the version badge. The menu keeps only the rows
   that work in this build: **Enter the Hunt** and **Quit**. Co-op, Settings and
   Credits are left out until those screens exist.
-- **Wave banners** from legacy `src/screens/ZoneScreen.js` (`_flashWave`): the
-  `ui-wave-N.jpeg` art pops in when a wave starts, holds 1.2 s and fades out.
-  Stage 01 has three waves, so only wave art 1 to 3 is used.
-- **Result screens** from legacy `src/screens/EndScreen.js`: on a clear, the
-  `ui-zone-clear.jpeg` splash pops in, holds 2 s and fades to the run summary
-  panel. On a loss, `bg-game-over.jpeg` fills the screen and
-  `ui-mission-failed.jpeg` shows above the panel. The panel keeps the Stage 01
-  wording (`STAGE CLEAR` / `STAGE FAILED`) and its six stat lines.
+- **Wave banners** keep the legacy `src/screens/ZoneScreen.js` (`_flashWave`)
+  timing (pop in, hold, fade out over 1.9 s), but use a HUD-style text plate
+  instead of the `ui-wave-N.jpeg` art. The art is black-box lettering that does
+  not fit the overpass scene. The plate shows `STAGE 01  /  CITY BREACH`,
+  `WAVE 1` to `WAVE 3` and `OF 3 WAVES`, with the HUD dark plate, violet edge
+  and gold title, placed above the hunter so it does not cover him.
+- **Result screens** keep the legacy `src/screens/EndScreen.js` flow, but use
+  text over the live scene instead of the black-box and full-screen art. On a
+  clear, dimmed scene shows a `ZONE CLEAR` splash (kicker, gold title, violet
+  rules, `ALL WAVES CLEARED`) that pops in, holds 2 s, fades out, and the run
+  summary panel fades in. On a loss, the scene dims dark red and the summary
+  panel shows `STAGE FAILED` at once. The panel keeps the Stage 01 wording
+  (`STAGE CLEAR` / `STAGE FAILED`) and its six stat lines.
 - **Pause background** from legacy `src/gameplay/PauseMenu.js`: `bg-pause.jpeg`
   backs the legacy pause menu added in `pause_menu.gd` (see
   `docs/stage-01/pause.md`).
@@ -31,12 +36,12 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
 | File | Status | Role |
 |---|---|---|
 | `art/ui/title-bg.jpeg`, `art/ui/huntix-logo-futuristic.png` | new | Legacy title art (copied from `huntix-legacy` revision `b02d573`) |
-| `art/ui/ui-wave-1.jpeg` to `ui-wave-3.jpeg` | new | Legacy wave art for waves 1 to 3 |
-| `art/ui/ui-zone-clear.jpeg`, `ui-mission-failed.jpeg`, `bg-game-over.jpeg` | new | Legacy result and game-over art |
+| `art/ui/ui-wave-1.jpeg` to `ui-wave-3.jpeg` | new | Legacy wave art, kept but no longer drawn |
+| `art/ui/ui-zone-clear.jpeg`, `ui-mission-failed.jpeg`, `bg-game-over.jpeg` | new | Legacy result and game-over art, kept but no longer drawn |
 | `art/ui/bg-pause.jpeg` | new | Legacy pause background |
 | `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin and quit actions |
-| `wave_banner.gd` | new | Shows the legacy wave art on `Stage.wave_started` |
-| `hud.gd` | changed | Legacy result and game-over screens |
+| `wave_banner.gd` | new | Draws the HUD-style wave plate on `Stage.wave_started` |
+| `hud.gd` | changed | Text Zone Clear splash, Stage Failed panel and HUD-matched result dim |
 | `city_breach.tscn` | changed | `WaveBanner` Control under `HUD`, before `Title`; script ext resource 18 |
 | `tests/title.gd` | changed | Adds menu Up/Down checks, the trimmed menu check and the wave banner check |
 | `docs/stage-01/title.md` | changed | This note |
@@ -104,8 +109,8 @@ has two rows and starts on Enter the Hunt; the title actions exist with Enter,
 keypad Enter, Space, pad A, pad Start, Esc and pad B; another key keeps the
 title screen and the stage idle; Down moves the menu without starting the run;
 Up returns to Enter the Hunt; Enter keeps the scene, hides the title, unpauses
-the game, starts wave 1, plays the wave sound, shows the wave 1 art and leaves
-the pause panel off; with `GameState.begun` cleared, a fresh title screen loads
+the game, starts wave 1, plays the wave sound, shows the wave 1 banner and
+leaves the pause panel off; with `GameState.begun` cleared, a fresh title screen loads
 paused and silent and pad A hides it, unpauses the game and starts wave 1; a
 third fresh title screen loads paused and pad Start hides it and starts the
 stage.
@@ -113,19 +118,26 @@ stage.
 ## Visual check
 
 Rendered 1280x720 frames were captured with the Godot OpenGL compatibility
-renderer on the WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected:
-the title screen after the fade-in, wave 1 banner, Zone Clear splash and
-summary, Mission Failed screen, and the legacy pause screens. One fix came out
-of this check: the title floor glow was moved up to 64.5% of the screen height,
-between the subtitle and the two-row menu, so it no longer crosses the QUIT row.
+renderer on the WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected.
+
+The first check looked at the legacy title, wave 1 banner, Zone Clear splash
+and summary, Mission Failed screen, and the pause screens. It found that the
+title floor glow crossed the QUIT row, so the glow moved up to 64.5% of the
+screen height, between the subtitle and the two-row menu.
+
+The second check replaced the in-game legacy art with text that matches the
+scene and HUD, and inspected wave banners 1, 2 and 3, the Zone Clear splash,
+the Stage Clear panel and the Stage Failed panel. The wave plate sits above the
+hunter's head, the splash sits above him, and the failure dim keeps the city
+visible.
 
 ## Unverified
 
 - Esc and pad B quitting were not pressed in the test, because quitting ends
   the process. Only the bindings were checked.
 - The menu Quit row was not confirmed in the test for the same reason.
-- The wave banners for waves 2 and 3 were not captured; only wave 1 was viewed.
-- Animations were checked as still frames, not watched in motion.
+- Animations were checked as still frames and one encoded replay, not watched
+  through every fade in real time.
 - Gamepad input was injected; no physical controller was used.
 - The legacy web fonts (Rajdhani, Inter, Courier New) are not bundled in either
   repo, so the screens use the project fallback font.

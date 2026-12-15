@@ -116,7 +116,7 @@ func _physics_process(_delta):
 				verify(stage.state == Stage.RUNNING and stage.wave == 1, "Enter starts wave 1")
 				verify(audio.count_of(&"wave") == 1, "the run start plays the wave sound")
 				verify(not hud.paused, "the pause panel stays off after the title")
-				verify(banner.active and banner.wave == 1, "wave 1 shows the legacy wave art")
+				verify(banner.active and banner.wave == 1, "wave 1 shows the wave banner")
 				GameState.begun = false
 				change_scene_to_file("res://city_breach.tscn")
 				phase = 1
