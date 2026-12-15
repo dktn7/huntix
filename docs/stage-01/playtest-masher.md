@@ -21,6 +21,10 @@ Run on the real scene with keyboard input events, the same path a person uses.
 | First kill | none |
 | Longest time without a kill | 0.0 s |
 | Wave times | none |
+| Essence earned | 0 |
+| Essence spent | 0 |
+| Essence left | 0 |
+| Upgrades bought | none |
 | Pause test | paused 0.3 s at 4.0 s, moved 0.00 units while paused |
 | Downs at | 24.9 s, 49.0 s |
 

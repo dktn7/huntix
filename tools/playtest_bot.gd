@@ -59,6 +59,8 @@ var last_dot := 0.0
 var misses := 0
 var miss_gap_sum := 0.0
 var miss_dot_sum := 0.0
+var purchases: Array = []
+var buy_next_tick := 0
 
 
 func _initialize() -> void:
@@ -106,6 +108,8 @@ func start_run() -> void:
 	stage.wave_started.connect(_on_wave)
 	stage.enemy_killed.connect(_on_kill)
 	stage.finished.connect(_on_finished)
+	if stage.upgrades:
+		stage.upgrades.bought.connect(_on_bought)
 	print("BOT ", profile, " started, stage ", stage.state, " wave ", stage.wave)
 
 
@@ -161,6 +165,10 @@ func _on_kill(_kills: int) -> void:
 
 func _on_finished(result: bool) -> void:
 	finish(result)
+
+
+func _on_bought(id: StringName, level: int) -> void:
+	purchases.append("%s LV %d" % [stage.upgrades.title_of(id), level])
 
 
 func finish(result: bool) -> void:
@@ -274,6 +282,7 @@ func decide() -> void:
 	if paused:
 		# The tree is paused; the bot just waits for the resume key.
 		return
+	try_buy()
 	var target := nearest()
 	if target and stage.enemies.size() > max_enemies:
 		max_enemies = stage.enemies.size()
@@ -284,6 +293,26 @@ func decide() -> void:
 			play_cautious(target)
 		_:
 			play_masher()
+
+
+func try_buy() -> void:
+	# Buy the first affordable upgrade in the order the profile prefers.
+	var upgrades: Upgrades = stage.upgrades
+	if upgrades == null or stage.state != Stage.RUNNING or tick < buy_next_tick:
+		return
+	var order: Array = []
+	match profile:
+		"aggressive":
+			order = [&"blades", &"iron"]
+		"cautious":
+			order = [&"iron", &"blades"]
+		_:
+			order = [&"blades", &"iron"] if (tick / 30) % 2 == 0 else [&"iron", &"blades"]
+	for id in order:
+		if upgrades.can_buy(id):
+			tap(KEY_1 if id == &"blades" else KEY_2)
+			buy_next_tick = tick + 8
+			return
 
 
 func play_aggressive(target: Enemy) -> void:
@@ -359,6 +388,12 @@ func seconds(ticks: int) -> String:
 
 
 func report() -> void:
+	var earned := 0
+	var left := 0
+	if stage.stats:
+		earned = stage.stats.essence_earned
+	if stage.essence:
+		left = stage.essence.amount
 	if stage.enemies.size() > max_enemies:
 		max_enemies = stage.enemies.size()
 	if last_pending:
@@ -410,6 +445,10 @@ func report() -> void:
 		note("The player moved during the pause: %.2f units." % pause_move)
 	if not pause_tested:
 		note("The pause test did not run: the stage ended before %s." % seconds(PAUSE_AT))
+	if purchases.is_empty() and earned >= Upgrades.BASE_COST:
+		note("The run earned %d essence but the bot bought no upgrade." % earned)
+	elif left >= Upgrades.BASE_COST:
+		note("The run ended with %d essence unspent." % left)
 	if stage.deaths >= stage.max_deaths and not won:
 		note("The stage ended on the down limit (%d of %d)." % [stage.deaths, stage.max_deaths])
 	if notes.is_empty():
@@ -442,6 +481,10 @@ func report() -> void:
 	for index in wave_done.keys():
 		wave_line.append("wave %d: %s" % [index, seconds(int(wave_done[index]))])
 	lines.append("| Wave times | %s |" % (", ".join(wave_line) if not wave_line.is_empty() else "none"))
+	lines.append("| Essence earned | %d |" % earned)
+	lines.append("| Essence spent | %d |" % maxi(0, earned - left))
+	lines.append("| Essence left | %d |" % left)
+	lines.append("| Upgrades bought | %s |" % (", ".join(purchases) if not purchases.is_empty() else "none"))
 	if pause_tested:
 		lines.append("| Pause test | paused %s at %s, moved %.2f units while paused |" % [seconds(pause_spent), seconds(pause_start_tick), pause_move])
 	else:
