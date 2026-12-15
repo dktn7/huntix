@@ -129,7 +129,7 @@ func _physics_process(_delta):
 				verify(stage.kills == 9, "all nine enemies counted")
 				verify(stage.enemies.is_empty(), "enemies are gone after the win")
 				verify(hud.result_visible and hud.result_title == "STAGE CLEAR", "hud shows the clear panel")
-				verify(hud.result_lines.size() == 3 and hud.result_lines[0] == "KILLS 9 / 9", "clear panel shows the kills")
+				verify(hud.result_lines.size() == 5 and hud.result_lines[0] == "KILLS 9 / 9", "clear panel shows the kills")
 				verify(stage.elapsed > 7.0, "run time is counted")
 				verify(hud.stage_time.begins_with("TIME 0:"), "hud shows the run time")
 				frozen_elapsed = stage.elapsed
@@ -156,7 +156,7 @@ func _physics_process(_delta):
 				verify(stage.deaths == 1, "the down is counted")
 				verify(stage.enemies.is_empty(), "enemies leave on a loss")
 				verify(hud.result_visible and hud.result_title == "STAGE FAILED", "hud shows the failed panel")
-				verify(hud.result_lines.size() == 3 and hud.result_lines[2] == "DOWNS 1 / 1", "failed panel shows the downs")
+				verify(hud.result_lines.size() == 5 and hud.result_lines[2] == "DOWNS 1 / 1", "failed panel shows the downs")
 				key(KEY_R)
 			elif t == 7:
 				phase = 2

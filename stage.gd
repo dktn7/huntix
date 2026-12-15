@@ -7,7 +7,8 @@ extends Node
 ## loses when the down count reaches `max_deaths`.
 ##
 ## The stage starts by itself when the scene loads. A suite that needs an empty
-## stage calls `stop()`.
+## stage calls `stop()`. When a `Stats` child (`RunStats`) is present, the stage
+## keeps a record of kills, downs, damage dealt, damage taken and time in it.
 
 ## A wave began. `index` starts at 1.
 signal wave_started(index: int, total: int, count: int)
@@ -61,6 +62,8 @@ var elapsed := 0.0
 var enemies: Array[Enemy] = []
 ## Player node the enemies walk to.
 var player: Node3D
+## Run record fed by this stage. Null when the scene has no `Stats` child.
+var stats: RunStats
 
 var _queue: Array[Vector3] = []
 var _spawn_timer := 0.0
@@ -71,9 +74,13 @@ var _shown_second := -1
 
 func _ready() -> void:
 	player = get_node_or_null("../Dabik") as Node3D
+	stats = get_node_or_null("Stats") as RunStats
 	var respawn := get_node_or_null("../Dabik/Respawn") as Respawn
 	if respawn:
 		respawn.death_started.connect(_on_player_down)
+	var health := get_node_or_null("../Dabik/Health") as Health
+	if health:
+		health.damaged.connect(_on_player_damaged)
 	if autostart:
 		start()
 
@@ -88,6 +95,8 @@ func start() -> void:
 	deaths = 0
 	elapsed = 0.0
 	_shown_second = -1
+	if stats:
+		stats.reset()
 	changed.emit()
 	_next_wave()
 
@@ -100,6 +109,8 @@ func stop() -> void:
 	_waiting_for_wave = false
 	_queue.clear()
 	_clear_enemies()
+	if stats:
+		stats.reset()
 	set_physics_process(false)
 	changed.emit()
 
@@ -108,6 +119,8 @@ func _physics_process(dt: float) -> void:
 	if state != RUNNING:
 		return
 	elapsed += dt
+	if stats:
+		stats.elapsed = elapsed
 	if int(elapsed) != _shown_second:
 		_shown_second = int(elapsed)
 		changed.emit()
@@ -151,6 +164,8 @@ func _spawn(point: Vector3) -> void:
 	enemy.target = player
 	enemy.activate(true)
 	enemy.health.died.connect(_on_enemy_died.bind(enemy))
+	# Only the player can hurt an enemy, so every enemy hit is damage dealt.
+	enemy.health.damaged.connect(_on_enemy_damaged)
 	enemies.append(enemy)
 	enemy_spawned.emit(enemy)
 
@@ -160,6 +175,8 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 		return
 	enemies.erase(enemy)
 	kills += 1
+	if stats:
+		stats.add_kill()
 	enemy_killed.emit(kills)
 	# The placeholder body has no death pose. Hide it and free it at once.
 	enemy.activate(false)
@@ -177,9 +194,21 @@ func _on_player_down() -> void:
 	if state != RUNNING:
 		return
 	deaths += 1
+	if stats:
+		stats.add_down()
 	changed.emit()
 	if deaths >= max_deaths:
 		_finish(false)
+
+
+func _on_enemy_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
+	if stats and state == RUNNING:
+		stats.add_damage_dealt(amount)
+
+
+func _on_player_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
+	if stats and state == RUNNING:
+		stats.add_damage_taken(amount)
 
 
 func _finish(won: bool) -> void:

@@ -73,10 +73,17 @@ func _on_stage_finished(won: bool):
 	result_visible = true
 	result_won = won
 	result_title = "STAGE CLEAR" if won else "STAGE FAILED"
+	var dealt := 0
+	var taken := 0
+	if stage.stats:
+		dealt = roundi(stage.stats.damage_dealt)
+		taken = roundi(stage.stats.damage_taken)
 	result_lines = PackedStringArray([
 		"KILLS %d / %d" % [stage.kills, Stage.TOTAL],
 		"TIME %s" % clock_text(stage.elapsed),
 		"DOWNS %d / %d" % [stage.deaths, stage.max_deaths],
+		"DAMAGE DEALT %d" % dealt,
+		"DAMAGE TAKEN %d" % taken,
 	])
 	_refresh_stage()
 
@@ -144,7 +151,7 @@ func _draw():
 		centered("ESC   RESUME      R   RESTART",size.y*0.5+28,15,MUTED)
 	if result_visible:
 		var w := 460.0
-		var h := 178.0
+		var h := 222.0
 		var left := (size.x - w) * 0.5
 		var top := (size.y - h) * 0.5
 		draw_rect(Rect2(left,top,w,h),INK)
