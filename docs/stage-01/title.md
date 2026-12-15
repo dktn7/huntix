@@ -23,8 +23,8 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
   `ui-mission-failed.jpeg` shows above the panel. The panel keeps the Stage 01
   wording (`STAGE CLEAR` / `STAGE FAILED`) and its six stat lines.
 - **Pause background** from legacy `src/gameplay/PauseMenu.js`: `bg-pause.jpeg`
-  sits behind the existing simple PAUSED overlay. The full legacy pause menu
-  stays deferred.
+  backs the legacy pause menu added in `pause_menu.gd` (see
+  `docs/stage-01/pause.md`).
 
 ## Files
 
@@ -36,7 +36,7 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
 | `art/ui/bg-pause.jpeg` | new | Legacy pause background |
 | `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin and quit actions |
 | `wave_banner.gd` | new | Shows the legacy wave art on `Stage.wave_started` |
-| `hud.gd` | changed | Legacy pause background and legacy result/game-over screens |
+| `hud.gd` | changed | Legacy result and game-over screens |
 | `city_breach.tscn` | changed | `WaveBanner` Control under `HUD`, before `Title`; script ext resource 18 |
 | `tests/title.gd` | changed | Adds menu Up/Down checks, the trimmed menu check and the wave banner check |
 | `docs/stage-01/title.md` | changed | This note |
@@ -110,16 +110,22 @@ paused and silent and pad A hides it, unpauses the game and starts wave 1; a
 third fresh title screen loads paused and pad Start hides it and starts the
 stage.
 
+## Visual check
+
+Rendered 1280x720 frames were captured with the Godot OpenGL compatibility
+renderer on the WSLg display (`DISPLAY=:0`, software llvmpipe) and inspected:
+the title screen after the fade-in, wave 1 banner, Zone Clear splash and
+summary, Mission Failed screen, and the legacy pause screens. One fix came out
+of this check: the title floor glow was moved up to 64.5% of the screen height,
+between the subtitle and the two-row menu, so it no longer crosses the QUIT row.
+
 ## Unverified
 
-- The screens were not viewed. No display, Xvfb or screenshot tool was
-  available here, so the title layout, the logo size and position, the rift and
-  ember effects, the wave banner sizing, the result and game-over layout and
-  the pause background still need a look in the editor or a real run. The
-  headless checks prove the flow and the asset loading only.
 - Esc and pad B quitting were not pressed in the test, because quitting ends
   the process. Only the bindings were checked.
 - The menu Quit row was not confirmed in the test for the same reason.
+- The wave banners for waves 2 and 3 were not captured; only wave 1 was viewed.
+- Animations were checked as still frames, not watched in motion.
 - Gamepad input was injected; no physical controller was used.
 - The legacy web fonts (Rajdhani, Inter, Courier New) are not bundled in either
   repo, so the screens use the project fallback font.

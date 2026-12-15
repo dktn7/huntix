@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_spawn_embers(delta)
-	var floor_y := size.y * 0.72
+	var floor_y := size.y * 0.645
 	var alive: Array[Dictionary] = []
 	for ember in _embers:
 		ember.age = float(ember.age) + delta
@@ -187,7 +187,7 @@ func _draw() -> void:
 	draw_line(Vector2(rift_x, crack_y), Vector2(rift_x + crack * cos(-0.436), crack_y + crack * sin(-0.436)), Color(0.6, 0.2, 1.0, 0.7 * rift_alpha), maxf(1.0, k))
 	draw_line(Vector2(rift_x, crack_y), Vector2(rift_x - crack * cos(-0.436), crack_y + crack * sin(-0.436)), Color(0.6, 0.2, 1.0, 0.7 * rift_alpha), maxf(1.0, k))
 	# Floor glow under the logo, 4 s pulse from 30vw to 42vw.
-	var floor_y := h * 0.72
+	var floor_y := h * 0.645
 	var floor_w := w * (0.30 + 0.12 * pulse)
 	var floor_a := 0.5 + 0.4 * pulse
 	var f_left := w * 0.5 - floor_w * 0.5
