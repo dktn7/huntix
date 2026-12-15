@@ -81,12 +81,13 @@ func _physics_process(_delta):
 				verify(stage.kills == 0 and stage.deaths == 0, "the run starts at zero")
 				# Keep the idle test player alive while the run is played out.
 				stage.max_deaths = 999
+				stage.spawn_gap = 0.05
 			elif tick == 60:
-				verify(stage.enemies.size() == 2, "wave 1 spawns two enemies")
+				verify(stage.enemies.size() == 4, "wave 1 spawns four enemies")
 				verify(stage.kills == 0, "no kills yet")
 				verify(hud.stage_wave == "WAVE 1 / 3", "hud shows the wave")
-				verify(hud.stage_kills == "KILLS 0 / 9", "hud shows the kills")
-				if stage.enemies.size() == 2:
+				verify(hud.stage_kills == "KILLS 0 / 11", "hud shows the kills")
+				if stage.enemies.size() == 4:
 					var enemy: Enemy = stage.enemies[0]
 					verify(enemy.active and enemy.body.visible, "spawned enemy is on")
 					verify(enemy.target == actor, "spawned enemy targets the player")
@@ -103,34 +104,34 @@ func _physics_process(_delta):
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
 			elif tick == 64:
-				verify(stage.kills == 2, "two kills counted")
+				verify(stage.kills == 4, "four kills counted")
 				verify(stage.enemies.is_empty(), "killed enemies leave the list")
-				verify(hud.stage_kills == "KILLS 2 / 9", "hud follows the kills")
+				verify(hud.stage_kills == "KILLS 4 / 11", "hud follows the kills")
 				verify(stage.wave == 1 and stage.state == Stage.RUNNING, "wave 1 ends before wave 2")
 			elif tick == 240:
 				verify(wave_signals == 1, "wave 2 is announced")
 				verify(stage.wave == 2, "wave 2 is running")
-				verify(stage.enemies.size() == 3, "wave 2 has three enemies")
-				verify(stage.kills == 2, "kills carry over")
+				verify(stage.enemies.size() == 4, "wave 2 has four enemies")
+				verify(stage.kills == 4, "kills carry over")
 			elif tick == 242:
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
 			elif tick == 244:
-				verify(stage.kills == 5 and stage.enemies.is_empty(), "wave 2 cleared")
+				verify(stage.kills == 8 and stage.enemies.is_empty(), "wave 2 cleared")
 			elif tick == 460:
 				verify(wave_signals == 2, "wave 3 is announced")
 				verify(stage.wave == 3, "wave 3 is running")
-				verify(stage.enemies.size() == 4, "wave 3 has four enemies")
+				verify(stage.enemies.size() == 3, "wave 3 has three enemies")
 			elif tick == 462:
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
 			elif tick == 466:
 				verify(stage.state == Stage.WON, "clearing the last wave wins the stage")
 				verify(finished_signals == 1 and last_won, "the win is reported once")
-				verify(stage.kills == 9, "all nine enemies counted")
+				verify(stage.kills == 11, "all eleven enemies counted")
 				verify(stage.enemies.is_empty(), "enemies are gone after the win")
 				verify(hud.result_visible and hud.result_title == "STAGE CLEAR", "hud shows the clear panel")
-				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 9 / 9", "clear panel shows the kills")
+				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 11 / 11", "clear panel shows the kills")
 				verify(stage.elapsed > 7.0, "run time is counted")
 				verify(hud.stage_time.begins_with("TIME 0:"), "hud shows the run time")
 				frozen_elapsed = stage.elapsed

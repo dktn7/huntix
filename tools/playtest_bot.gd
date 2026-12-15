@@ -58,6 +58,10 @@ var last_gap := 0.0
 var last_dot := 0.0
 var misses := 0
 var miss_gap_sum := 0.0
+var kills_by_kind := {}
+var hits_by_kind := {}
+var attacks_by_kind := {}
+var max_attackers := 0
 var miss_dot_sum := 0.0
 var purchases: Array = []
 var buy_next_tick := 0
@@ -78,12 +82,12 @@ func _physics_process(_delta):
 		return false
 	tick += 1
 	if tick == 1:
+		# Connect before the title releases the stage, so wave 1 is recorded.
+		start_run()
 		# Begin the stage from the title screen with a real Enter key press.
 		key(KEY_ENTER, true)
 		key(KEY_ENTER, false)
 		Input.flush_buffered_events()
-	if not started and tick == 2:
-		start_run()
 	if not started:
 		return false
 	release_taps()
@@ -110,6 +114,7 @@ func start_run() -> void:
 	actor.attack.hit_landed.connect(_on_hit)
 	actor.health.damaged.connect(_on_damaged)
 	actor.get_node("Respawn").death_started.connect(_on_down)
+	stage.enemy_spawned.connect(_on_spawned)
 	stage.wave_started.connect(_on_wave)
 	stage.enemy_killed.connect(_on_kill)
 	stage.finished.connect(_on_finished)
@@ -146,6 +151,9 @@ func _on_hit(_target: Node, _damage: float, _at: Vector3) -> void:
 func _on_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
 	damage_taken += amount
 	hits_on_player += 1
+	if _source != null and _source.get("kind") != null:
+		var kind := str(_source.get("kind"))
+		hits_by_kind[kind] = hits_by_kind.get(kind, 0) + 1
 	if first_contact < 0:
 		first_contact = tick
 
@@ -153,6 +161,25 @@ func _on_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
 func _on_down() -> void:
 	if not finished:
 		down_ticks.append(tick)
+
+
+func _on_spawned(enemy: Enemy) -> void:
+	enemy.attacked.connect(_on_attack.bind(enemy))
+	enemy.health.died.connect(_on_enemy_died.bind(enemy))
+
+
+func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
+	if not is_instance_valid(enemy):
+		return
+	var kind := str(enemy.kind)
+	kills_by_kind[kind] = kills_by_kind.get(kind, 0) + 1
+
+
+func _on_attack(_at: Vector3, enemy: Enemy) -> void:
+	if not is_instance_valid(enemy):
+		return
+	var kind := str(enemy.kind)
+	attacks_by_kind[kind] = attacks_by_kind.get(kind, 0) + 1
 
 
 func _on_wave(index: int, _total: int, _count: int) -> void:
@@ -251,6 +278,27 @@ func flat_to(target: Vector3) -> Vector3:
 	return v
 
 
+func kind_line(counts: Dictionary) -> String:
+	if counts.is_empty():
+		return "none"
+	var parts := []
+	for kind in ["grunt", "ranged", "bruiser"]:
+		if counts.has(kind):
+			parts.append("%s %d" % [kind, counts[kind]])
+	for kind in counts.keys():
+		if not ["grunt", "ranged", "bruiser"].has(kind):
+			parts.append("%s %d" % [kind, counts[kind]])
+	return ", ".join(parts)
+
+
+func survivors() -> String:
+	var parts := []
+	for enemy in stage.enemies:
+		if is_instance_valid(enemy):
+			parts.append("%s at %.1f" % [str(enemy.kind), flat_to(enemy.global_position).length()])
+	return ", ".join(parts) if not parts.is_empty() else "none"
+
+
 func nearest() -> Enemy:
 	var best: Enemy = null
 	var gap := INF
@@ -288,6 +336,8 @@ func decide() -> void:
 		# The tree is paused; the bot just waits for the resume key.
 		return
 	try_buy()
+	if stage.director:
+		max_attackers = maxi(max_attackers, stage.director.attackers().size())
 	var target := nearest()
 	if target and stage.enemies.size() > max_enemies:
 		max_enemies = stage.enemies.size()
@@ -429,7 +479,7 @@ func report() -> void:
 
 	# Simple rules that turn the numbers into review lines.
 	if timed_out:
-		note("The run did not end in 150 s. Kills %d of %d, enemies alive %d." % [stage.kills, Stage.TOTAL, stage.enemies.size()])
+		note("The run did not end in 150 s. Kills %d of %d, still standing: %s." % [stage.kills, Stage.TOTAL, survivors()])
 	elif won and down_ticks.is_empty() and hits_on_player <= 1:
 		note("Too easy: the stage cleared with almost no damage taken.")
 	elif won and down_ticks.size() >= 2:
@@ -470,8 +520,12 @@ func report() -> void:
 	lines.append("| Result | %s |" % result)
 	lines.append("| Result time | %s |" % seconds(exit_tick))
 	lines.append("| Kills | %d / %d |" % [stage.kills, Stage.TOTAL])
+	lines.append("| Kills by kind | %s |" % kind_line(kills_by_kind))
 	lines.append("| Downs | %d / %d |" % [stage.deaths, stage.max_deaths])
 	lines.append("| Hits taken | %d |" % hits_on_player)
+	lines.append("| Hits taken by kind | %s |" % kind_line(hits_by_kind))
+	lines.append("| Attacks fired by kind | %s |" % kind_line(attacks_by_kind))
+	lines.append("| Most attackers at once | %d |" % max_attackers)
 	lines.append("| Damage taken | %d |" % roundi(damage_taken))
 	lines.append("| Swings | %d |" % swings)
 	lines.append("| Swings that landed | %d (%.0f%%) |" % [landed, rate])

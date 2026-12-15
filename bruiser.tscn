@@ -1,0 +1,59 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://enemy.gd" id="1"]
+[ext_resource type="Script" path="res://health.gd" id="2"]
+[ext_resource type="Script" path="res://attack.gd" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.45
+height = 2.4
+
+[sub_resource type="StandardMaterial3D" id="Skin"]
+albedo_color = Color(0.24, 0.2, 0.26, 1)
+roughness = 0.95
+
+[sub_resource type="CapsuleMesh" id="Mesh"]
+material = SubResource("Skin")
+radius = 0.45
+height = 2.4
+
+[node name="Bruiser" type="CharacterBody3D"]
+script = ExtResource("1")
+kind = &"bruiser"
+speed = 3.0
+notice_range = 34.0
+attack_range = 2.0
+preferred_distance = 3.0
+telegraph_time = 0.8
+recover_time = 0.6
+hurt_time = 0.4
+backoff_speed = 1.8
+stagger_hits = 3
+poise_time = 0.6
+stagger_window = 1.5
+armour_after = 0.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+disabled = true
+position = Vector3(0, 1.2, 0)
+shape = SubResource("Body")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.2, 0)
+mesh = SubResource("Mesh")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+max_health = 200.0
+invulnerability_time = 0.0
+
+[node name="Attack" type="Node" parent="."]
+script = ExtResource("3")
+light_damage = 14.0
+heavy_damage = 20.0
+light_reach = 1.4
+heavy_reach = 1.7
+light_cooldown = 3.0
+heavy_cooldown = 4.0
+light_push = 5.0
+hit_height = 1.2

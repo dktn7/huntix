@@ -1,30 +1,104 @@
 class_name Enemy
 extends CharacterBody3D
 
-## Small melee enemy for the stage, and the base for other enemy types.
-## It needs a `Health` child named "Health", an `Attack` child named "Attack"
-## and a `Respawn` child named "Respawn".
+## One enemy script for the three archetypes of the legacy Enemy notes.
 ##
-## It waits until the player is inside `notice_range`, walks toward the player,
-## and swings when the player is inside `attack_range`. Everything else it needs
-## already exists: `Health` for damage and death, `Attack` for the swing,
-## `Respawn` for the return, and `Health.died` for the death event.
+## A melee enemy walks to its slot around the player, asks the `EnemyDirector`
+## for an attack token, winds up with a visible telegraph, swings and backs off.
+## A ranged enemy keeps its distance, strafes a still player, retreats when the
+## player closes in and fires a `Bolt`. A bruiser is a slow melee enemy that
+## shrugs off light hits until it has taken a few, and whose wind-up cannot be
+## interrupted in its second half.
 ##
-## The body is a plain capsule until enemy art exists. It starts dormant, so the
-## stage looks and plays as before. Call `activate(true)` to switch it on.
+## The behaviour is a small state machine: IDLE, AGGRO, WAIT, TELEGRAPH, ATTACK,
+## RECOVER, HURT and DEAD. Everything a hit or a death does to the rest of the
+## game stays in the existing components: `Health` holds the numbers, `Attack`
+## lands the swing, `Respawn` returns the body, and the stage counts the kill.
+##
+## The body is a plain capsule until enemy art exists. Without a director the
+## enemy still fights: it chases the player directly and has no token limit.
 
-## Speed in units per second while walking toward the player.
-@export var speed: float = 2.6
+## The enemy changed state. `previous` is the state it left.
+signal state_changed(state: int, previous: int)
+## The wind-up finished and the attack fired.
+signal attacked(at: Vector3)
+
+## How the enemy fights. Ranged enemies fire bolts and never swing.
+enum Role { MELEE, RANGED }
+## Behaviour state. Only one is active at a time.
+enum State { IDLE, AGGRO, WAIT, TELEGRAPH, ATTACK, RECOVER, HURT, DEAD, RETREAT }
+
+## Colour of the wind-up glow, per role.
+const TELEGRAPH_COLOURS := {
+	Role.MELEE: Color(1.0, 0.55, 0.15),
+	Role.RANGED: Color(0.55, 0.8, 1.0),
+}
+## Colour of the armoured bruiser wind-up.
+const ARMOUR_GLOW := Color(0.9, 0.15, 0.1)
+## Gravity, matching the player.
+const GRAVITY := 24.0
+## Seconds between two token requests while waiting.
+const TOKEN_RETRY := 0.5
+## Seconds between two strafe flips for a ranged enemy.
+const STRAFE_TIME := 1.1
+## Player speed under this counts as standing still.
+const STILL_SPEED := 0.15
+## Knockback at or above this is a heavy hit and always staggers.
+const HEAVY_PUSH := 6.0
+
+## Archetype name. Picks the slot ring in the director.
+@export var kind: StringName = &"grunt"
+## Melee or ranged behaviour.
+@export var role: Role = Role.MELEE
+## Speed in units per second while walking to a slot.
+@export var speed := 4.2
 ## Distance at which the enemy notices the player.
-@export var notice_range: float = 9.0
-## Distance at which the enemy stops and swings.
-@export var attack_range: float = 1.7
+@export var notice_range := 34.0
+## Distance at which a melee enemy may swing.
+@export var attack_range := 1.4
+## Distance from the player this enemy wants to stand at.
+@export var preferred_distance := 1.25
+## Length of the wind-up. Every attack is telegraphed.
+@export var telegraph_time := 0.4
+## Seconds spent backing off after the attack.
+@export var recover_time := 0.3
+## Seconds of stagger after a hit that lands.
+@export var hurt_time := 0.17
+## Speed of the back-off step during RECOVER.
+@export var backoff_speed := 3.0
+## Hits needed to stagger. One for a grunt, three for a bruiser.
+@export var stagger_hits := 1
+## Seconds the hit counter remembers its hits.
+@export var stagger_window := 1.5
+## Seconds into the wind-up after which hits no longer stagger. Zero always
+## allows an interrupt.
+@export var armour_after := 0.0
+## Seconds after a stagger during which light hits hurt but do not stagger
+## again. Without it a player who lands every swing can lock an enemy out of
+## the fight for good.
+@export var poise_time := 0.0
+## Ranged only: the player closer than this makes the enemy back away.
+@export var retreat_distance := 3.0
+## Ranged only: length of one back-away step, in seconds.
+@export var retreat_step := 0.3
+## Ranged only: seconds before another back-away step.
+@export var retreat_cooldown := 1.2
+## Playfield in x and z. The enemy never leaves it.
+@export var playfield := Rect2(-15.5, -4.1, 31.0, 8.2)
+## Ranged only: furthest distance the enemy fires from.
+@export var fire_range := 10.0
+## Ranged only: seconds between two shots.
+@export var fire_cooldown := 2.5
+## Ranged only: bolt to instance.
+@export var bolt_scene: PackedScene
+## Ranged only: damage of one bolt.
+@export var bolt_damage := 8.0
 ## Path to the player node.
 @export var target_path: NodePath = ^"../Dabik"
-## False keeps the enemy hidden and switched off. Tests turn it on.
-@export var active: bool = false
+## False keeps the enemy hidden and switched off. The stage turns it on.
+@export var active := false
 ## Essence paid to the player when this enemy dies.
-@export var essence_reward: int = 10
+@export var essence_reward := 10
 
 ## Team name. `Attack` skips bodies that share the owner's team.
 var team := "enemy"
@@ -34,43 +108,67 @@ var alive := true
 var direction := Vector3.LEFT
 ## Node the enemy walks to.
 var target: Node3D
+## Formation owner. Null means no token limit and a direct chase.
+var director: EnemyDirector
+## Current behaviour state.
+var state: State = State.IDLE
+## Seconds spent in the current state.
+var state_time := 0.0
+## True while this enemy holds an attack token.
+var holding_token := false
 
 @onready var health: Health = $Health
-@onready var attack: Attack = $Attack
+@onready var attack: Attack = get_node_or_null("Attack") as Attack
 @onready var body: MeshInstance3D = $Body
 @onready var shape: CollisionShape3D = $CollisionShape3D
+
+var _material: StandardMaterial3D
+var _base_scale := Vector3.ONE
+var _retry := 0.0
+var _fire_left := 0.0
+var _hurt_hits := 0
+var _hurt_window := 0.0
+var _strafe := 1.0
+var _strafe_time := 0.0
+var _still := 0.0
+var _retreat_left := 0.0
+var _poise_left := 0.0
+var _pop := 0.0
+var _armour_shown := false
 
 
 func _ready() -> void:
 	target = get_node_or_null(target_path) as Node3D
 	if health:
 		health.died.connect(_on_died)
+		health.damaged.connect(_on_damaged)
+	_capture_material()
 	activate(active)
 
 
 func _physics_process(dt: float) -> void:
-	if not active or not alive:
+	if not active:
+		return
+	if not alive:
 		velocity = Vector3.ZERO
 		return
-	velocity.y -= 24.0 * dt
-	var to := Vector3.ZERO
-	if target and _target_alive():
-		to = target.global_position - global_position
-		to.y = 0.0
-	var gap := to.length()
-	if gap <= 0.001 or gap > notice_range:
-		velocity.x = 0.0
-		velocity.z = 0.0
-	elif gap > attack_range:
-		direction = to / gap
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-	else:
-		direction = to / gap
-		velocity.x = 0.0
-		velocity.z = 0.0
-		attack.light()
+	velocity.y -= GRAVITY * dt
+	_tick_timers(dt)
+	match state:
+		State.HURT:
+			_tick_hurt(dt)
+		State.TELEGRAPH:
+			_tick_telegraph(dt)
+		State.ATTACK:
+			_fire()
+		State.RECOVER:
+			_tick_recover(dt)
+		State.RETREAT:
+			_tick_retreat()
+		_:
+			_tick_think(dt)
 	move_and_slide()
+	_clamp_to_playfield()
 
 
 ## Shows or hides the enemy and switches its body collision.
@@ -81,24 +179,445 @@ func activate(value: bool) -> void:
 	if shape:
 		shape.set_deferred("disabled", not value)
 	if not value:
-		velocity = Vector3.ZERO
+		_stop()
+		_drop_token()
+		_glow_off()
+		_set_state(State.IDLE)
 
 
 ## Clears combat state after a respawn. `Respawn` calls this.
 func reset_state() -> void:
 	alive = true
-	velocity = Vector3.ZERO
+	state = State.IDLE
+	state_time = 0.0
+	_hurt_hits = 0
+	_hurt_window = 0.0
+	_fire_left = 0.0
+	_retreat_left = 0.0
+	_poise_left = 0.0
+	_stop()
+	_glow_off()
+	if attack:
+		attack.clear_cooldown()
 	if body:
 		body.visible = active
+	if shape:
+		shape.set_deferred("disabled", not active)
+
+
+## True while the enemy is winding up and a hit would still stop the attack.
+func interruptible() -> bool:
+	if state != State.TELEGRAPH:
+		return false
+	return armour_after <= 0.0 or state_time < armour_after
+
+
+## True while the enemy may swing or fire right now.
+func can_attack() -> bool:
+	if not alive or state == State.HURT or state == State.TELEGRAPH:
+		return false
+	if role == Role.RANGED:
+		return _fire_left <= 0.0
+	return attack != null and attack.can_attack()
+
+
+func _tick_timers(dt: float) -> void:
+	state_time += dt
+	_retry = maxf(0.0, _retry - dt)
+	_fire_left = maxf(0.0, _fire_left - dt)
+	_retreat_left = maxf(0.0, _retreat_left - dt)
+	_poise_left = maxf(0.0, _poise_left - dt)
+	if _hurt_window > 0.0:
+		_hurt_window = maxf(0.0, _hurt_window - dt)
+		if _hurt_window == 0.0:
+			_hurt_hits = 0
+
+
+## The ordinary decision step: notice, chase, ask for a token, attack.
+func _tick_think(dt: float) -> void:
+	if not _target_alive():
+		_stop()
+		_drop_token()
+		_set_state(State.IDLE)
+		return
+	var gap := _gap()
+	if gap > notice_range:
+		_stop()
+		_drop_token()
+		_set_state(State.IDLE)
+		return
+	if role == Role.RANGED:
+		_tick_ranged(gap, dt)
+		return
+	_tick_melee(gap)
+
+
+func _tick_melee(gap: float) -> void:
+	if holding_token and gap > preferred_distance + 1.2:
+		# The player disengaged. Do not sit on a token nobody can use.
+		_drop_token()
+	if gap <= attack_range:
+		if not can_attack():
+			_drop_token()
+			_circle(0.5)
+			_set_state(State.WAIT)
+			return
+		if _ensure_token():
+			_begin_telegraph()
+		else:
+			_circle(0.5)
+			_set_state(State.WAIT)
+		return
+	# Out of reach: ask for a token near the slot, then step in to swing. Enemies
+	# without a token stay at the slot, outside their own reach, so a waiting
+	# body reads as waiting instead of hugging the player.
+	if not holding_token and gap <= preferred_distance + 0.6:
+		_ensure_token()
+	if holding_token:
+		_step_in()
+		_set_state(State.AGGRO)
+		return
+	_advance(1.0)
+	_set_state(State.WAIT)
+
+
+func _tick_ranged(gap: float, dt: float) -> void:
+	_face_target()
+	if gap < retreat_distance and _retreat_left <= 0.0:
+		_drop_token()
+		_set_state(State.RETREAT)
+		return
+	if gap <= fire_range and _fire_left <= 0.0:
+		if _ensure_token():
+			_begin_telegraph()
+			return
+		_circle(0.5)
+		_set_state(State.WAIT)
+		return
+	_drop_token()
+	if _at_slot() and _player_still(dt):
+		_strafe_step(dt)
+	else:
+		_advance(1.0)
+	_set_state(State.AGGRO)
+
+
+func _tick_telegraph(dt: float) -> void:
+	_stop()
+	var span := maxf(telegraph_time, 0.01)
+	# The bruiser turns armoured partway through: a colour switch and a pop make
+	# the moment the player can no longer interrupt it visible.
+	if armour_after > 0.0 and not _armour_shown and state_time >= armour_after:
+		_armour_shown = true
+		_pop = 0.18
+		_glow(ARMOUR_GLOW)
+	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
+	if state_time >= telegraph_time:
+		_set_state(State.ATTACK)
+
+
+## The active frame: the swing or the bolt, then the recovery.
+func _fire() -> void:
+	_glow_off()
+	_face_target()
+	attacked.emit(global_position)
+	if role == Role.RANGED:
+		_shoot()
+	elif attack:
+		attack.light()
+	_set_state(State.RECOVER)
+	_stop()
+
+
+func _tick_recover(dt: float) -> void:
+	var away := -direction
+	velocity.x = away.x * backoff_speed
+	velocity.z = away.z * backoff_speed
+	if state_time >= recover_time:
+		_stop()
+		_drop_token()
+		_set_state(State.AGGRO)
+
+
+func _tick_hurt(dt: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 20.0 * dt)
+	velocity.z = move_toward(velocity.z, 0.0, 20.0 * dt)
+	if state_time >= hurt_time:
+		_stop()
+		_set_state(State.AGGRO)
+
+
+func _begin_telegraph() -> void:
+	_set_state(State.TELEGRAPH)
+	_stop()
+	_face_target()
+	_armour_shown = false
+	_pop = 0.0
+	_glow(_telegraph_colour())
+
+
+func _telegraph_colour() -> Color:
+	return TELEGRAPH_COLOURS.get(role, Color(1.0, 0.55, 0.15))
+
+
+## Walks toward the slot of this enemy, or toward the player without a
+## director. `mult` scales the walking speed.
+func _advance(mult: float) -> void:
+	_move_to(_slot_point(), mult)
+
+
+## Walks straight at the player, used by a token holder to close the last step.
+func _step_in() -> void:
+	_move_to(_player_point(), 1.0)
+
+
+func _player_point() -> Vector3:
+	if target:
+		return target.global_position
+	return global_position
+
+
+func _circle(mult: float) -> void:
+	_move_to(_slot_point(), mult)
+
+
+func _move_to(point: Vector3, mult: float) -> void:
+	var to := point - global_position
+	to.y = 0.0
+	if to.length() < 0.08:
+		_stop()
+		return
+	direction = to.normalized()
+	velocity.x = direction.x * speed * mult
+	velocity.z = direction.z * speed * mult
+
+
+func _retreat() -> void:
+	var away := -direction
+	if away.length() < 0.01:
+		away = Vector3.LEFT
+	velocity.x = away.x * speed * 1.4
+	velocity.z = away.z * speed * 1.4
+	_strafe_time = 0.0
+
+
+func _strafe_step(dt: float) -> void:
+	_strafe_time -= dt
+	if _strafe_time <= 0.0:
+		_strafe_time = STRAFE_TIME
+		_strafe = -_strafe
+	var side := Vector3(-direction.z, 0.0, direction.x) * _strafe
+	velocity.x = side.x * speed * 0.6
+	velocity.z = side.z * speed * 0.6
+
+
+## One bounded back-away step. A continuous retreat would let a ranged enemy
+## walk off the street and out of reach, so the step ends and a cooldown runs.
+func _tick_retreat() -> void:
+	_retreat()
+	if state_time >= retreat_step:
+		_stop()
+		_retreat_left = retreat_cooldown
+		_set_state(State.AGGRO)
+
+
+func _player_still(dt: float) -> bool:
+	if target == null:
+		return false
+	var moved = target.get("velocity")
+	if not (moved is Vector3):
+		return true
+	if Vector2(moved.x, moved.z).length() > STILL_SPEED:
+		_still = 0.0
+		return false
+	_still += dt
+	return _still >= 1.5
+
+
+func _at_slot() -> bool:
+	if director == null:
+		return false
+	return _flat(global_position, _slot_point()) < 0.35
+
+
+func _slot_point() -> Vector3:
+	if director:
+		return director.slot_position(self)
+	if target:
+		return target.global_position
+	return global_position
+
+
+## Asks the director for a token, with a retry so a waiting enemy keeps its
+## turn in the queue. Without a director there is no limit.
+func _ensure_token() -> bool:
+	if director == null:
+		holding_token = true
+		return true
+	if director.has_token(self):
+		holding_token = true
+		return true
+	if _retry <= 0.0:
+		_retry = TOKEN_RETRY
+		holding_token = director.request_token(self)
+	else:
+		holding_token = false
+	return holding_token
+
+
+func _drop_token() -> void:
+	# Keep a place in the waiting queue: only a held token goes back.
+	holding_token = false
+	if director and director.has_token(self):
+		director.release_token(self)
+
+
+func _shoot() -> void:
+	_fire_left = fire_cooldown
+	if bolt_scene == null:
+		return
+	var bolt := bolt_scene.instantiate() as Bolt
+	if bolt == null:
+		return
+	var holder := get_parent()
+	if holder == null:
+		return
+	holder.add_child(bolt)
+	bolt.global_position = global_position + Vector3.UP * 1.2
+	bolt.setup(self, direction, bolt_damage)
+
+
+## Keeps the body on the street. Knockback and back-away steps would otherwise
+## push it off the deck.
+func _clamp_to_playfield() -> void:
+	var area: Rect2 = director.bounds if director else playfield
+	var x := clampf(global_position.x, area.position.x, area.end.x)
+	var z := clampf(global_position.z, area.position.y, area.end.y)
+	if x != global_position.x or z != global_position.z:
+		global_position = Vector3(x, global_position.y, z)
+
+
+func _face_target() -> void:
+	if target == null:
+		return
+	var to := target.global_position - global_position
+	to.y = 0.0
+	if to.length() > 0.01:
+		direction = to.normalized()
+
+
+func _gap() -> float:
+	if target == null:
+		return INF
+	return _flat(global_position, target.global_position)
 
 
 func _target_alive() -> bool:
-	var state = target.get("alive")
-	return true if state == null else bool(state)
+	if target == null or not is_instance_valid(target):
+		return false
+	var state_value = target.get("alive")
+	return true if state_value == null else bool(state_value)
+
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func _stop() -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func _set_state(next: State) -> void:
+	if next == state:
+		return
+	var previous := state
+	state = next
+	state_time = 0.0
+	state_changed.emit(next, previous)
+
+
+func _capture_material() -> void:
+	if body == null or body.mesh == null:
+		return
+	var source := body.get_active_material(0) as StandardMaterial3D
+	if source == null:
+		return
+	_material = source.duplicate() as StandardMaterial3D
+	body.set_surface_override_material(0, _material)
+	_base_scale = body.scale
+
+
+func _glow(colour: Color) -> void:
+	if _material == null:
+		return
+	_material.emission_enabled = true
+	_material.emission = colour
+	_material.emission_energy_multiplier = 0.6
+
+
+## Ramps the glow and a small grow toward the active frame, so the wind-up
+## reads at a glance even with a placeholder body.
+func _pulse(progress: float, dt: float) -> void:
+	if _material:
+		_material.emission_energy_multiplier = 0.6 + 2.2 * progress
+	_pop = maxf(0.0, _pop - dt * 1.2)
+	if body:
+		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop)
+
+
+func _glow_off() -> void:
+	if _material:
+		_material.emission_enabled = false
+		_material.emission_energy_multiplier = 0.0
+	_pop = 0.0
+	if body:
+		body.scale = _base_scale
+
+
+func _on_damaged(_amount: float, source: Node, knockback: Vector3) -> void:
+	if not alive or source == self:
+		return
+	if not _staggers(knockback):
+		return
+	_enter_hurt(knockback)
+
+
+## A bruiser ignores the first light hits of a burst and its second wind-up
+## half, and a heavy hit always staggers. Everything else staggers at once.
+func _staggers(knockback: Vector3) -> bool:
+	if state == State.TELEGRAPH and not interruptible():
+		return false
+	if knockback.length() >= HEAVY_PUSH:
+		return true
+	if _poise_left > 0.0:
+		return false
+	if stagger_hits <= 1:
+		return true
+	_hurt_hits += 1
+	if _hurt_window <= 0.0:
+		_hurt_window = stagger_window
+	return _hurt_hits >= stagger_hits
+
+
+func _enter_hurt(knockback: Vector3) -> void:
+	_drop_token()
+	_glow_off()
+	_set_state(State.HURT)
+	velocity.x = knockback.x
+	velocity.z = knockback.z
+	_hurt_hits = 0
+	_hurt_window = 0.0
+	_poise_left = poise_time
 
 
 func _on_died(_source: Node) -> void:
 	alive = false
-	velocity = Vector3.ZERO
+	_stop()
+	_drop_token()
+	_glow_off()
+	_set_state(State.DEAD)
 	if body:
 		body.visible = false
+	if shape:
+		shape.set_deferred("disabled", true)

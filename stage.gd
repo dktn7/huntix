@@ -2,9 +2,11 @@ class_name Stage
 extends Node
 
 ## Runs the stage as a short match: waves of enemies, a kill count, a clock and
-## a win or a loss. Enemies are instanced from `brute_scene` and placed on the
-## Marker3D children of this node. The player wins by clearing the last wave and
-## loses when the down count reaches `max_deaths`.
+## a win or a loss. Each wave is a list of enemy kinds, spawned from the
+## `Marker3D` children of this node and handled by one `EnemyDirector`, which
+## caps how many enemies may attack at once and gives every enemy its own slot
+## around the player. The player wins by clearing the last wave and loses when
+## the down count reaches `max_deaths`.
 ##
 ## The stage starts by itself when the scene loads. A suite that needs an empty
 ## stage calls `stop()`. When a `Stats` child (`RunStats`) is present, the stage
@@ -27,10 +29,15 @@ const IDLE := "idle"
 const RUNNING := "running"
 const WON := "won"
 const LOST := "lost"
-## Enemies per wave, in order.
-const WAVES := [2, 3, 4]
-## Sum of WAVES.
-const TOTAL := 9
+## Enemies per wave, in order. The kinds are the archetypes of the design
+## notes: grunts pressure, the ranged unit holds distance, the bruiser tanks.
+const WAVES := [
+	[&"grunt", &"grunt", &"grunt", &"grunt"],
+	[&"grunt", &"grunt", &"grunt", &"ranged"],
+	[&"grunt", &"grunt", &"bruiser"],
+]
+## Sum of the enemies in WAVES.
+const TOTAL := 11
 ## Spawn points used when this node has no Marker3D children.
 const FALLBACK_POINTS := [
 	Vector3(-11, 0.2, 1.6),
@@ -38,9 +45,17 @@ const FALLBACK_POINTS := [
 	Vector3(-13, 0.2, -2.4),
 	Vector3(13, 0.2, -1.8),
 ]
+## Scenes used when the matching export is left empty.
+const GRUNT_SCENE := preload("res://grunt.tscn")
+const RANGED_SCENE := preload("res://ranged.tscn")
+const BRUISER_SCENE := preload("res://bruiser.tscn")
 
-## Enemy scene to instantiate. One Brute per spawn.
-@export var brute_scene: PackedScene
+## Scene for `grunt` spawns.
+@export var grunt_scene: PackedScene
+## Scene for `ranged` spawns.
+@export var ranged_scene: PackedScene
+## Scene for `bruiser` spawns.
+@export var bruiser_scene: PackedScene
 ## Start the first wave when the scene loads.
 @export var autostart := true
 ## Downs that end the run in a loss.
@@ -49,6 +64,10 @@ const FALLBACK_POINTS := [
 @export var spawn_gap := 0.6
 ## Seconds between clearing a wave and the next one.
 @export var wave_gap := 1.2
+## Enemies allowed to attack at the same time.
+@export var attackers := 2
+## Playfield in x and z. Enemy slots are kept inside it.
+@export var slot_bounds := Rect2(-15.0, -3.6, 30.0, 7.2)
 
 ## IDLE, RUNNING, WON or LOST.
 var state := IDLE
@@ -70,8 +89,10 @@ var stats: RunStats
 var essence: Essence
 ## Upgrades bought with essence. Null when the scene has no `Upgrades` child.
 var upgrades: Upgrades
+## Attack tokens and position slots for the live enemies.
+var director: EnemyDirector
 
-var _queue: Array[Vector3] = []
+var _queue: Array[Dictionary] = []
 var _spawn_timer := 0.0
 var _gap_timer := 0.0
 var _waiting_for_wave := false
@@ -83,6 +104,9 @@ func _ready() -> void:
 	stats = get_node_or_null("Stats") as RunStats
 	essence = get_node_or_null("Essence") as Essence
 	upgrades = get_node_or_null("Upgrades") as Upgrades
+	director = EnemyDirector.new()
+	director.tokens_max = attackers
+	director.bounds = slot_bounds
 	var respawn := get_node_or_null("../Dabik/Respawn") as Respawn
 	if respawn:
 		respawn.death_started.connect(_on_player_down)
@@ -140,6 +164,8 @@ func _physics_process(dt: float) -> void:
 	if int(elapsed) != _shown_second:
 		_shown_second = int(elapsed)
 		changed.emit()
+	if director and player:
+		director.tick(player.global_position)
 	if _waiting_for_wave:
 		_gap_timer -= dt
 		if _gap_timer <= 0.0:
@@ -159,25 +185,28 @@ func _next_wave() -> void:
 		_finish(true)
 		return
 	var points := _points()
-	var count: int = WAVES[wave - 1]
+	var kinds: Array = WAVES[wave - 1]
 	_queue.clear()
-	for i in count:
-		_queue.append(points[i % points.size()])
+	for i in kinds.size():
+		_queue.append({"kind": kinds[i], "point": points[i % points.size()]})
 	_spawn_timer = 0.0
-	wave_started.emit(wave, WAVES.size(), count)
+	wave_started.emit(wave, WAVES.size(), kinds.size())
 	changed.emit()
 
 
-func _spawn(point: Vector3) -> void:
-	if brute_scene == null:
+func _spawn(entry: Dictionary) -> void:
+	var scene := _scene_for(entry.kind)
+	if scene == null:
 		return
-	var enemy := brute_scene.instantiate() as Enemy
+	var enemy := scene.instantiate() as Enemy
 	if enemy == null:
 		return
 	# The enemy lives next to the player, so its default target path works.
 	get_parent().add_child(enemy)
-	enemy.global_position = point
+	enemy.global_position = entry.point
 	enemy.target = player
+	if director:
+		director.register(enemy)
 	enemy.activate(true)
 	enemy.health.died.connect(_on_enemy_died.bind(enemy))
 	# Only the player can hurt an enemy, so every enemy hit is damage dealt.
@@ -186,10 +215,22 @@ func _spawn(point: Vector3) -> void:
 	enemy_spawned.emit(enemy)
 
 
+func _scene_for(kind: StringName) -> PackedScene:
+	match kind:
+		&"ranged":
+			return ranged_scene if ranged_scene else RANGED_SCENE
+		&"bruiser":
+			return bruiser_scene if bruiser_scene else BRUISER_SCENE
+		_:
+			return grunt_scene if grunt_scene else GRUNT_SCENE
+
+
 func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	if not enemies.has(enemy):
 		return
 	enemies.erase(enemy)
+	if director:
+		director.unregister(enemy)
 	kills += 1
 	if stats:
 		stats.add_kill()
@@ -250,6 +291,8 @@ func _clear_enemies() -> void:
 			enemy.activate(false)
 			enemy.queue_free()
 	enemies.clear()
+	if director:
+		director.clear()
 
 
 func _points() -> Array:

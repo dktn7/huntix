@@ -25,7 +25,7 @@ func _physics_process(_delta):
 			# Keep the wave spawner out of the shot.
 			current_scene.get_node("Stage").stop()
 		4:
-			enemy = (load("res://brute.tscn") as PackedScene).instantiate() as Enemy
+			enemy = (load("res://grunt.tscn") as PackedScene).instantiate() as Enemy
 			current_scene.add_child(enemy)
 			enemy.global_position = actor.global_position + Vector3(2.6, 0, 0)
 			enemy.target = actor

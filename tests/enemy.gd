@@ -1,10 +1,12 @@
 extends SceneTree
 
-# Checks the first enemy: notice range, chase, attack, waiting out of range,
-# death, the hidden body and the return after the respawn delay.
+# Checks the melee enemy in the real scene: notice range, chase, the wind-up
+# that warns before the hit, the damage, the cooldown, friendly fire, waiting
+# out of notice range, death, the hidden body and the return after the respawn
+# delay.
 
 const RESPAWN_DELAY := 0.5
-const BRUTE := "res://brute.tscn"
+const GRUNT := "res://grunt.tscn"
 const SPAWN := Vector3(6, 0.2, 0.5)
 
 var tick := 0
@@ -36,7 +38,7 @@ func _physics_process(_delta):
 			current_scene.get_node("HUD/Title").begin()
 			current_scene.get_node("Stage").stop()
 		2:
-			enemy = (load(BRUTE) as PackedScene).instantiate() as Enemy
+			enemy = (load(GRUNT) as PackedScene).instantiate() as Enemy
 			var respawn := Respawn.new()
 			respawn.name = "Respawn"
 			respawn.respawn_delay = RESPAWN_DELAY
@@ -50,42 +52,45 @@ func _physics_process(_delta):
 			start_gap = enemy.global_position.distance_to(actor.global_position)
 		4:
 			verify(enemy.target == actor, "enemy found the player")
-			verify(enemy.alive and enemy.health.current_health == 80.0, "enemy starts alive at full health")
+			verify(enemy.alive and enemy.health.current_health == enemy.health.max_health, "enemy starts alive at full health")
 			verify(body.visible, "enemy body is shown when active")
 		24:
 			var gap := Vector2(enemy.global_position.x - actor.global_position.x, enemy.global_position.z - actor.global_position.z).length()
 			verify(gap < start_gap - 0.5, "enemy walks toward the player")
 			# A second enemy inside the first swing, frozen so it cannot act.
-			other = (load(BRUTE) as PackedScene).instantiate() as Enemy
+			other = (load(GRUNT) as PackedScene).instantiate() as Enemy
+			other.position = actor.global_position + Vector3(0.8, 0, 0)
 			current_scene.add_child(other)
-			other.global_position = actor.global_position + Vector3(0.8, 0, 0)
 			other.activate(true)
 			other.set_physics_process(false)
-		26:
-			enemy.global_position = actor.global_position + Vector3(1.4, 0, 0)
+		30:
+			enemy.global_position = actor.global_position + Vector3(1.2, 0, 0)
 		40:
-			verify(actor.health.current_health < 100.0, "enemy hurts the player")
-			verify(actor.health.current_health <= 94.0, "enemy light hit removes 6 health")
-			verify(other.health.current_health == 80.0, "enemy swing does not hurt other enemies")
-			other.queue_free()
-		42:
-			verify(enemy.attack.cooldown_left > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
+			verify(enemy.state == Enemy.State.TELEGRAPH, "enemy winds up before it hits")
+			verify(actor.health.current_health == 100.0, "the wind-up does not hurt yet")
 		60:
-			enemy.global_position = actor.global_position + Vector3(20, 0, 0)
+			verify(actor.health.current_health < 100.0, "enemy hurts the player")
+			verify(actor.health.current_health <= 93.0, "enemy light hit removes 7 health")
+			verify(other.health.current_health == other.health.max_health, "enemy swing does not hurt other enemies")
+			other.queue_free()
 		62:
+			verify(enemy.attack.cooldown_left > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
+		76:
+			enemy.global_position = actor.global_position + Vector3(20, 0, 0)
+		78:
 			verify(Vector2(enemy.velocity.x, enemy.velocity.z).length() < 0.01, "enemy waits out of notice range")
-		64:
+		84:
 			enemy.health.kill()
-		66:
+		86:
 			verify(not enemy.alive, "enemy dies")
 			verify(not body.visible, "dead enemy is hidden")
 			verify(enemy.velocity == Vector3.ZERO, "dead enemy does not move")
-		100:
+		116:
 			verify(enemy.alive, "enemy returns after the respawn delay")
-			verify(enemy.health.current_health == 80.0, "returning enemy is at full health")
+			verify(enemy.health.current_health == enemy.health.max_health, "returning enemy is at full health")
 			verify(body.visible, "returning enemy is shown")
 			var back := enemy.global_position
 			verify(absf(back.x - 6.0) < 0.3 and absf(back.z - 0.5) < 0.3, "enemy returns to its spawn point")
-		110:
+		130:
 			quit(1 if missed else 0)
 	return false
