@@ -54,6 +54,7 @@ func _physics_process(_delta):
 	tick += 1
 	if not started:
 		started = true
+		current_scene.get_node("Stage").stop()
 		first_scene = current_scene.get_instance_id()
 		actor.get_node("Respawn").respawn_delay = RESPAWN_DELAY
 	match tick:
@@ -96,6 +97,7 @@ func _physics_process(_delta):
 		118:
 			key(KEY_R)
 		126:
+			current_scene.get_node("Stage").stop()
 			verify(current_scene.get_instance_id() != first_scene, "restart loads the stage again")
 			verify(actor.alive and actor.health.current_health == 100.0, "restart starts at full health")
 			verify(not game.paused and not paused, "restart clears the pause")

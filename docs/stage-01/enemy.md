@@ -1,6 +1,11 @@
 # The first enemy
 
 Branch `feature/enemy`, cut from `feature/attack`.
+
+Note: branch `feature/stage-loop` moved the Brute into `brute.tscn`, removed the
+dormant `Brute` node from the scene and made `Stage` spawn it. The behaviour and
+the checks below still hold; see `stage-loop.md` for the spawn path and the
+tuned values.
 Engine 4.8.stable.official.6b1d9928d.
 No file in `art/` was changed.
 

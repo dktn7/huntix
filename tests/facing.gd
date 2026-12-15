@@ -26,6 +26,8 @@ func _physics_process(_dt):
 	if not current_scene:
 		return false
 	actor = current_scene.get_node("Dabik")
+	if tick == 0:
+		current_scene.get_node("Stage").stop()
 	tick += 1
 	match tick:
 		10: aim(0,-1)

@@ -8,6 +8,8 @@ extends Node
 ##
 ## The owner needs two things: a `direction` Vector3 and an `alive` bool. A node
 ## without them still works; every hit is allowed and the swing goes right.
+## A body with the same `team` as the owner is skipped, so enemies never hit
+## each other. A body without a `team` is always a valid target.
 
 ## A swing started. `toward` is a flat unit vector.
 signal swung(origin: Vector3, toward: Vector3, heavy: bool)
@@ -81,9 +83,12 @@ func swing(damage: float, reach: float, cooldown: float = 0.3, is_heavy: bool = 
 	var at := origin + toward * reach
 	cooldown_left = maxf(cooldown, 0.0)
 	swung.emit(origin, toward, is_heavy)
+	var my_team = actor.get("team")
 	for body in _bodies_at(at):
 		var health := _health_of(body)
 		if health == null or health.is_dead:
+			continue
+		if my_team != null and body.get("team") == my_team:
 			continue
 		var push := toward * (heavy_push if is_heavy else light_push)
 		if health.damage(damage, actor, push):

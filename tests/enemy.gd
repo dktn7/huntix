@@ -4,6 +4,8 @@ extends SceneTree
 # death, the hidden body and the return after the respawn delay.
 
 const RESPAWN_DELAY := 0.5
+const BRUTE := "res://brute.tscn"
+const SPAWN := Vector3(6, 0.2, 0.5)
 
 var tick := 0
 var actor
@@ -11,6 +13,7 @@ var enemy: Enemy
 var body: MeshInstance3D
 var missed := 0
 var start_gap := 0.0
+var other: Enemy
 
 func _initialize():
 	if not OS.is_debug_build():
@@ -27,27 +30,43 @@ func _physics_process(_delta):
 	if not current_scene:
 		return false
 	actor = current_scene.get_node("Dabik")
-	enemy = current_scene.get_node("Brute")
-	body = enemy.get_node("Body")
 	tick += 1
 	match tick:
+		1:
+			current_scene.get_node("Stage").stop()
 		2:
-			enemy.get_node("Respawn").respawn_delay = RESPAWN_DELAY
+			enemy = (load(BRUTE) as PackedScene).instantiate() as Enemy
+			var respawn := Respawn.new()
+			respawn.name = "Respawn"
+			respawn.respawn_delay = RESPAWN_DELAY
+			enemy.add_child(respawn)
+			enemy.position = SPAWN
+			enemy.notice_range = 9.0
+			current_scene.add_child(enemy)
+			body = enemy.get_node("Body")
 			enemy.activate(true)
 			enemy.global_position = actor.global_position + Vector3(6, 0, 0)
 			start_gap = enemy.global_position.distance_to(actor.global_position)
 		4:
 			verify(enemy.target == actor, "enemy found the player")
-			verify(enemy.alive and enemy.health.current_health == 100.0, "enemy starts alive at full health")
+			verify(enemy.alive and enemy.health.current_health == 80.0, "enemy starts alive at full health")
 			verify(body.visible, "enemy body is shown when active")
 		24:
 			var gap := Vector2(enemy.global_position.x - actor.global_position.x, enemy.global_position.z - actor.global_position.z).length()
 			verify(gap < start_gap - 0.5, "enemy walks toward the player")
+			# A second enemy inside the first swing, frozen so it cannot act.
+			other = (load(BRUTE) as PackedScene).instantiate() as Enemy
+			current_scene.add_child(other)
+			other.global_position = actor.global_position + Vector3(0.8, 0, 0)
+			other.activate(true)
+			other.set_physics_process(false)
 		26:
 			enemy.global_position = actor.global_position + Vector3(1.4, 0, 0)
 		40:
 			verify(actor.health.current_health < 100.0, "enemy hurts the player")
-			verify(actor.health.current_health <= 92.0, "enemy light hit removes 8 health")
+			verify(actor.health.current_health <= 94.0, "enemy light hit removes 6 health")
+			verify(other.health.current_health == 80.0, "enemy swing does not hurt other enemies")
+			other.queue_free()
 		42:
 			verify(enemy.attack.cooldown_left > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
 		60:
@@ -62,7 +81,7 @@ func _physics_process(_delta):
 			verify(enemy.velocity == Vector3.ZERO, "dead enemy does not move")
 		100:
 			verify(enemy.alive, "enemy returns after the respawn delay")
-			verify(enemy.health.current_health == 100.0, "returning enemy is at full health")
+			verify(enemy.health.current_health == 80.0, "returning enemy is at full health")
 			verify(body.visible, "returning enemy is shown")
 			var back := enemy.global_position
 			verify(absf(back.x - 6.0) < 0.3 and absf(back.z - 0.5) < 0.3, "enemy returns to its spawn point")

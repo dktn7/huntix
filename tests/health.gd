@@ -81,6 +81,7 @@ func _physics_process(_delta):
 	actor = current_scene.get_node("Dabik")
 	hud = current_scene.get_node("HUD/Overlay")
 	if not hud_ready:
+		current_scene.get_node("Stage").stop()
 		hud_ready = true
 		spawn = actor.global_position
 		actor.get_node("Respawn").respawn_delay = RESPAWN_DELAY

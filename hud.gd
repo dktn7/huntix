@@ -15,6 +15,16 @@ var health_text := ""
 var downed := false
 var downed_left := 0.0
 var paused := false
+# Stage state, cached from the stage signals.
+var stage: Stage
+var stage_wave := ""
+var stage_kills := ""
+var stage_time := ""
+var stage_downs := ""
+var result_visible := false
+var result_won := false
+var result_title := ""
+var result_lines := PackedStringArray()
 
 func _ready():
 	if health:
@@ -26,6 +36,11 @@ func _ready():
 	var game := get_node_or_null("../../GameState") as GameState
 	if game:
 		game.paused_changed.connect(_on_paused_changed)
+	stage = get_node_or_null("../../Stage") as Stage
+	if stage:
+		stage.changed.connect(_refresh_stage)
+		stage.finished.connect(_on_stage_finished)
+		_refresh_stage()
 
 func _on_health_changed(current: float, maximum: float):
 	health_ratio = clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
@@ -44,6 +59,31 @@ func _on_paused_changed(value: bool):
 	paused = value
 	queue_redraw()
 
+func _refresh_stage():
+	if stage == null:
+		return
+	var total: int = Stage.WAVES.size()
+	stage_wave = "WAVE %d / %d" % [clampi(stage.wave, 1, total), total] if stage.state != Stage.IDLE else ""
+	stage_kills = "KILLS %d / %d" % [stage.kills, Stage.TOTAL]
+	stage_downs = "DOWNS %d / %d" % [stage.deaths, stage.max_deaths]
+	stage_time = "TIME %s" % clock_text(stage.elapsed)
+	queue_redraw()
+
+func _on_stage_finished(won: bool):
+	result_visible = true
+	result_won = won
+	result_title = "STAGE CLEAR" if won else "STAGE FAILED"
+	result_lines = PackedStringArray([
+		"KILLS %d / %d" % [stage.kills, Stage.TOTAL],
+		"TIME %s" % clock_text(stage.elapsed),
+		"DOWNS %d / %d" % [stage.deaths, stage.max_deaths],
+	])
+	_refresh_stage()
+
+func clock_text(seconds: float) -> String:
+	var whole := maxi(0, int(seconds))
+	return "%d:%02d" % [whole / 60, whole % 60]
+
 func _process(_dt):
 	if downed and respawn:
 		downed_left = respawn.time_left
@@ -59,7 +99,9 @@ func centered(text, y, height, tint):
 
 func _draw():
 	# The dim goes under the HUD, so the plate and the bar stay easy to read.
-	if downed:
+	if result_visible:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("0b0d1ac2"))
+	elif downed:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("140c1caa"))
 	elif paused:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("0b0d1ac2"))
@@ -80,6 +122,11 @@ func _draw():
 	label_at(Vector2(x+16,58),"01",19,GOLD)
 	draw_line(Vector2(x+55,38),Vector2(x+55,64),GOLD,2)
 	label_at(Vector2(x+72,58),"CITY BREACH",18,Color.WHITE)
+	# Wave, kill and clock plate, cached from the stage signals.
+	if stage and stage.state != Stage.IDLE:
+		draw_rect(Rect2(x,82,220,46),INK)
+		label_at(Vector2(x+16,104),stage_wave + "   " + stage_kills,13,Color.WHITE)
+		label_at(Vector2(x+16,120),stage_time + "   " + stage_downs,12,Color("9d94ad"))
 	var prompt := "L STICK   Move      A   Jump      B   Blink      X   Light      Y   Heavy" if actor.using_pad else "WASD   Move      SPACE   Jump      SHIFT   Blink      J   Light      K   Heavy"
 	draw_rect(Rect2(30,size.y-66,600,36),INK)
 	label_at(Vector2(44,size.y-42),prompt,15,Color.WHITE)
@@ -89,9 +136,22 @@ func _draw():
 	draw_rect(Rect2(hint_x-14,size.y-54,hint_width+28,26),INK)
 	label_at(Vector2(hint_x,size.y-36),hint,13,Color("9d94ad"))
 	# The respawn countdown fills the gap until the death animation exists.
-	if downed:
+	if downed and not result_visible:
 		centered("DOWNED",size.y*0.5,44,HP_LOW)
 		centered("RESPAWN IN %.1f" % maxf(downed_left,0.0),size.y*0.5+28,16,MUTED)
 	if paused:
 		centered("PAUSED",size.y*0.5,44,VIOLET)
 		centered("ESC   RESUME      R   RESTART",size.y*0.5+28,15,MUTED)
+	if result_visible:
+		var w := 460.0
+		var h := 178.0
+		var left := (size.x - w) * 0.5
+		var top := (size.y - h) * 0.5
+		draw_rect(Rect2(left,top,w,h),INK)
+		draw_rect(Rect2(left,top,4,h),VIOLET if result_won else HP_LOW)
+		centered(result_title,top+58,38,GOLD if result_won else HP_LOW)
+		var y := top + 92
+		for line in result_lines:
+			centered(line,y,16,MUTED)
+			y += 22
+		centered("R   RESTART",top+h-16,14,Color("9d94ad"))

@@ -24,6 +24,8 @@ extends CharacterBody3D
 ## False keeps the enemy hidden and switched off. Tests turn it on.
 @export var active: bool = false
 
+## Team name. `Attack` skips bodies that share the owner's team.
+var team := "enemy"
 ## True while the enemy can act. `Attack` reads this.
 var alive := true
 ## Flat unit vector toward the player. `Attack` reads this.

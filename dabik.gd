@@ -30,6 +30,8 @@ var landing_time := 0.0
 @onready var attack: Attack = $Attack
 # Gameplay input stops while this is false. Death and respawn drive it.
 var alive := true
+# Team name. `Attack` skips bodies that share the owner's team.
+var team := "player"
 
 func _ready():
 	var bindings := {
