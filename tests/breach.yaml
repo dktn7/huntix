@@ -1,0 +1,13 @@
+name: breach
+scene: res://city_breach.tscn
+determinism: {fixed_fps: 60, seed: 17, locale: en, test_mode: true}
+steps:
+  - wait_frames: 6
+  - node_inspect: qa:hunter
+  - input_joy_motion: {axis: left_x, value: 1.0, frames: 32}
+  - input_joy_button: {button: a, frames: 8}
+  - node_inspect: qa:hunter
+  - wait_frames: 50
+assert:
+  - exists: qa:hunter
+  - no_errors: true

@@ -1,2 +1,110 @@
-# huntix
-A stylised 2.5D action game built with Godot.
+<div align="center">
+
+<img width="400" alt="HUNTIX" src="art/huntix-logo-hd.png" />
+
+# HUNTIX
+
+### *Hunt. Enter. Survive.*
+
+> A 2.5D action brawler reborn in Godot. One hunter. One burning district.
+
+[![Vibe Jam 2026](https://img.shields.io/badge/Vibe%20Jam-2026-blueviolet?style=for-the-badge)](https://vibej.am/2026/)
+[![Engine](https://img.shields.io/badge/Godot-4.8-478cbf?style=for-the-badge&logo=godotengine)](https://godotengine.org/)
+![Style](https://img.shields.io/badge/Style-2.5D%20Brawler-ff69b4?style=for-the-badge)
+![Status](https://img.shields.io/badge/Stage%2001-Playable%20prototype-orange?style=for-the-badge)
+
+</div>
+
+---
+
+## 🎮 City Breach
+
+Gates have opened. Elite hunters are the only answer.
+
+A containment experiment failed in the industrial district. Gate energy spread through the pipes and ventilation shafts. The city sealed the streets months ago. The fire still burns.
+
+![Dabik on the City Breach overpass](docs/stage-01/street.png)
+
+[Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png) · [Jump and landing](docs/stage-01/jump-reactions.png)
+
+The game opens on the legacy HUNTIX title screen: Up/Down picks Enter the Hunt or Quit, Enter, Space, Z or gamepad A/Start begins Stage 01, and Esc or gamepad B quits. The legacy wave art shows at each wave start, the legacy Zone Clear and Mission Failed screens close the run, and the legacy pause art sits behind the PAUSED overlay. Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. Movement away from the camera shows Dabik’s back, and movement toward it shows his front. Facing persists when he stops. The purple meter shows when Blink is ready again, and the bar under the nameplate shows health. Esc pauses the stage, R starts it again, and a downed overlay counts the seconds until Dabik returns. J and K swing the daggers; a hit on a body with a `Health` node removes health and shows a violet burst. Each kill pays 10 essence. Press 1 to buy BLADES (+4 light and +8 heavy damage per level) and 2 to buy IRON SKIN (+25 maximum and current health per level), each up to level 3 for 30, 60 and 90 essence. The stage runs three waves of 2, 3 and 4 enemies. Clearing the last wave shows STAGE CLEAR with kills, time, downs, damage dealt, damage taken and essence earned; three downs show STAGE FAILED, and R restarts. Short placeholder tones mark swings, hits, kills, damage, downs, wave starts, upgrades, a win and a loss; the code generates them until sound files exist. Enemy bodies are placeholders until enemy art exists. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
+
+The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.js. This Godot build focuses on single-player movement and presentation. Combat, co-op, other hunters and the full portal loop remain future work.
+
+## 🛡️ Meet the hunters
+
+| Hunter | Class | Affinity | Godot status |
+|---|---|---|---|
+| 🌑 **Dabik** | Shadow Striker | Shadow | Playable |
+| 🔥 Vesol | Ember Mage | Flame | Legacy roster |
+| 🔴 Benzu | Iron Breaker | Thunder / Earth | Legacy roster |
+| ⚡ Sereisa | Storm Chaser | Lightning | Legacy roster |
+
+> *“Silence is the last thing you hear.”* — Dabik
+
+## 🕹️ Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move title menu | Up / Down or W / S | D-pad up / down |
+| Begin from the title screen (Enter the Hunt) | Enter, Space or Z | A / south or Start |
+| Quit from the title screen (Quit or any time) | Esc | B / east |
+| Move across the street and in depth | WASD or arrows | Left stick or D-pad |
+| Jump | Space | A / south |
+| Blink in movement direction | Shift | B / east |
+| Light attack | J | X / west |
+| Heavy attack | K | Y / north |
+| Buy the BLADES upgrade | 1 | — |
+| Buy the IRON SKIN upgrade | 2 | — |
+| Pause and resume | Esc or P | Start |
+| Restart the stage | R | Back / select |
+
+## 🔧 Run the prototype
+
+Use the standard GDScript build of **Godot 4.8 stable**. The editor and runtime must report the build in [.godot-version](.godot-version). Use 4.8.stable templates for exports. In the prepared cloud shell, first run `source /workspace/huntix-tools/activate`.
+
+From the repository root run
+
+```sh
+test "$(godot --version)" = "$(cat .godot-version)"
+godot --headless --import
+godot --editor --path . city_breach.tscn
+```
+
+Press F5 or run `godot --path .`. On the cloud display use `godot --audio-driver Dummy --path .`. The scene combines an orthographic follow camera, a collision deck, billboard art, parallax, dynamic lights and a contact shadow.
+
+## 🧪 Replay and verify
+
+```sh
+godot --headless --fixed-fps 60 --script tests/route.gd
+godot --headless --fixed-fps 60 --script tests/facing.gd
+godot --headless --fixed-fps 60 --script tests/depth.gd
+godot --headless --fixed-fps 60 --script tests/health.gd
+godot --headless --fixed-fps 60 --script tests/game_flow.gd
+godot --headless --fixed-fps 60 --script tests/title.gd
+godot --headless --fixed-fps 60 --script tests/attack.gd
+godot --headless --fixed-fps 60 --script tests/enemy.gd
+godot --headless --fixed-fps 60 --script tests/stage.gd
+godot --headless --fixed-fps 60 --script tests/stats.gd
+godot --headless --fixed-fps 60 --script tests/upgrades.gd
+godot --headless --fixed-fps 60 --script tests/audio.gd
+godot --headless --fixed-fps 60 --script tools/playtest_bot.gd -- --profile=aggressive
+tests/cloud.sh
+mkdir -p .godot/capture
+xvfb-run -a godot --audio-driver Dummy --fixed-fps 30 --script tests/route.gd --write-movie "$PWD/.godot/capture/f.png"
+ffmpeg -framerate 30 -i .godot/capture/f%08d.png -pix_fmt yuv420p -crf 17 .godot/capture/replay.mp4
+```
+
+The first command runs the real scene with injected keyboard and virtual controller events. The cloud suite adds Godot QA and MCP in a disposable project under `.godot`. The last two commands require Xvfb and FFmpeg. Use a fresh capture directory for each run. The test and review directories are excluded from Godot imports. Never export the instrumented copy.
+
+### Original artwork
+
+Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976b073a5136de0072de5d4c1bb86c49f) supplies both logos, the City Breach skyline, Road007 and the original Dabik idle, run, jump and directional sheets from `assets/flow-output/dabik`. The atlas uses keyed transparency, uniform scaling and boot alignment. The run cycle is a selection of existing poses. The static idle, stride timing and environment dressing are prototype work.
+
+Weapon sheathing needs matching original artwork. The reference weapon-swap sheet keeps daggers drawn, so the current prototype retains the armed stance.
+
+Front and back now use walk cycles derived from the same original poses. [tools/derive_depth_sheet.gd](tools/derive_depth_sheet.gd) rebuilds `art/dabik-depth.png` from frames 25 and 26 of the sheet, so every pixel still comes from the original artwork. Movement into and out of the street uses those cycles and a 100 ms pivot; lateral movement keeps the existing run and jump animations.
+
+These are derived frames, not new drawings. The legs lift and scissor, the body bobs and the card turns toward a diagonal. Arms do not swing, and dedicated depth artwork remains the better long-term answer.
+
+[Eight directions](docs/stage-01/directional/eight-directions.png) · [Directional gameplay replay](docs/stage-01/directional/directions.mp4) · [Derived cycles](docs/stage-01/directional/depth-cycle.png) · [Front and back comparison](docs/stage-01/front-back.png)

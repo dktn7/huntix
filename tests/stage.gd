@@ -1,0 +1,175 @@
+extends SceneTree
+
+# Checks the stage loop in the real scene: waves spawn on the markers, kills are
+# counted, the last wave clears with a result panel, the third down loses the
+# run, and a restart after a result starts fresh.
+
+const MAX_DOWNS := 1
+
+var tick := 0
+var phase := 0
+var t := 0
+var first_id := 0
+var second_id := 0
+var stage: Stage
+var actor
+var hud
+var missed := 0
+var wave_signals := 0
+var finished_signals := 0
+var last_won := false
+var frozen_elapsed := 0.0
+var seen := {}
+var spawn_at := Vector3.ZERO
+
+func _initialize():
+	if not OS.is_debug_build():
+		quit(1)
+		return
+	change_scene_to_file("res://city_breach.tscn")
+
+func verify(ok: bool, description: String):
+	print("PASS " if ok else "FAIL ", description)
+	if not ok:
+		missed += 1
+
+func on_wave(_index: int, _total: int, _count: int):
+	wave_signals += 1
+
+func on_finished(won: bool):
+	finished_signals += 1
+	last_won = won
+
+func key(code: Key):
+	var down := InputEventKey.new()
+	down.physical_keycode = code
+	down.keycode = code
+	down.pressed = true
+	Input.parse_input_event(down)
+	var up := InputEventKey.new()
+	up.physical_keycode = code
+	up.keycode = code
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+
+func setup():
+	actor = current_scene.get_node("Dabik")
+	stage = current_scene.get_node("Stage")
+	hud = current_scene.get_node("HUD/Overlay")
+	stage.wave_started.connect(on_wave)
+	stage.finished.connect(on_finished)
+
+func _physics_process(_delta):
+	if not current_scene:
+		return false
+	tick += 1
+	if stage and stage.enemies.size() > 0:
+		for enemy in stage.enemies:
+			if not seen.has(enemy):
+				seen[enemy] = enemy.global_position
+	match phase:
+		0:
+			if tick == 1:
+				first_id = current_scene.get_instance_id()
+				current_scene.get_node("HUD/Title").begin()
+				setup()
+			elif tick == 4:
+				verify(not (current_scene.get_node("GameState") as GameState).at_title, "the title screen releases the stage")
+				verify(stage.state == Stage.RUNNING, "the run is running")
+				verify(stage.wave == 1, "wave 1 starts with the scene")
+				verify(stage.kills == 0 and stage.deaths == 0, "the run starts at zero")
+				# Keep the idle test player alive while the run is played out.
+				stage.max_deaths = 999
+			elif tick == 60:
+				verify(stage.enemies.size() == 2, "wave 1 spawns two enemies")
+				verify(stage.kills == 0, "no kills yet")
+				verify(hud.stage_wave == "WAVE 1 / 3", "hud shows the wave")
+				verify(hud.stage_kills == "KILLS 0 / 9", "hud shows the kills")
+				if stage.enemies.size() == 2:
+					var enemy: Enemy = stage.enemies[0]
+					verify(enemy.active and enemy.body.visible, "spawned enemy is on")
+					verify(enemy.target == actor, "spawned enemy targets the player")
+					verify(enemy.get_parent() == current_scene, "spawned enemy lives at the scene root")
+					verify(enemy.health.current_health == enemy.health.max_health, "spawned enemy starts at full health")
+					var on_marker := false
+					if seen.has(enemy):
+						spawn_at = seen[enemy]
+						for child in stage.get_children():
+							if child is Marker3D and spawn_at.distance_to(child.global_position) < 0.6:
+								on_marker = true
+					verify(on_marker, "spawned enemy starts on a spawn marker")
+			elif tick == 62:
+				for enemy in stage.enemies.duplicate():
+					enemy.health.kill()
+			elif tick == 64:
+				verify(stage.kills == 2, "two kills counted")
+				verify(stage.enemies.is_empty(), "killed enemies leave the list")
+				verify(hud.stage_kills == "KILLS 2 / 9", "hud follows the kills")
+				verify(stage.wave == 1 and stage.state == Stage.RUNNING, "wave 1 ends before wave 2")
+			elif tick == 240:
+				verify(wave_signals == 1, "wave 2 is announced")
+				verify(stage.wave == 2, "wave 2 is running")
+				verify(stage.enemies.size() == 3, "wave 2 has three enemies")
+				verify(stage.kills == 2, "kills carry over")
+			elif tick == 242:
+				for enemy in stage.enemies.duplicate():
+					enemy.health.kill()
+			elif tick == 244:
+				verify(stage.kills == 5 and stage.enemies.is_empty(), "wave 2 cleared")
+			elif tick == 460:
+				verify(wave_signals == 2, "wave 3 is announced")
+				verify(stage.wave == 3, "wave 3 is running")
+				verify(stage.enemies.size() == 4, "wave 3 has four enemies")
+			elif tick == 462:
+				for enemy in stage.enemies.duplicate():
+					enemy.health.kill()
+			elif tick == 466:
+				verify(stage.state == Stage.WON, "clearing the last wave wins the stage")
+				verify(finished_signals == 1 and last_won, "the win is reported once")
+				verify(stage.kills == 9, "all nine enemies counted")
+				verify(stage.enemies.is_empty(), "enemies are gone after the win")
+				verify(hud.result_visible and hud.result_title == "STAGE CLEAR", "hud shows the clear panel")
+				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 9 / 9", "clear panel shows the kills")
+				verify(stage.elapsed > 7.0, "run time is counted")
+				verify(hud.stage_time.begins_with("TIME 0:"), "hud shows the run time")
+				frozen_elapsed = stage.elapsed
+			elif tick == 476:
+				verify(stage.elapsed == frozen_elapsed, "time stops after the result")
+			elif tick == 480:
+				phase = 1
+				t = 0
+				change_scene_to_file("res://city_breach.tscn")
+		1:
+			if current_scene.get_instance_id() == first_id:
+				return false
+			t += 1
+			if t == 1:
+				setup()
+				second_id = current_scene.get_instance_id()
+				stage.max_deaths = MAX_DOWNS
+			elif t == 3:
+				verify(stage.state == Stage.RUNNING and stage.kills == 0 and stage.wave == 1, "a loaded scene starts a fresh run")
+				actor.health.kill()
+			elif t == 5:
+				verify(stage.state == Stage.LOST, "the last down loses the stage")
+				verify(finished_signals == 2 and not last_won, "the loss is reported once")
+				verify(stage.deaths == 1, "the down is counted")
+				verify(stage.enemies.is_empty(), "enemies leave on a loss")
+				verify(hud.result_visible and hud.result_title == "STAGE FAILED", "hud shows the failed panel")
+				verify(hud.result_lines.size() == 6 and hud.result_lines[2] == "DOWNS 1 / 1", "failed panel shows the downs")
+				key(KEY_R)
+			elif t == 7:
+				phase = 2
+				t = 0
+		2:
+			if current_scene.get_instance_id() == second_id:
+				return false
+			t += 1
+			if t == 2:
+				setup()
+				verify(stage.state == Stage.RUNNING and stage.kills == 0, "restart after a result starts a new run")
+				verify(not hud.result_visible, "restart clears the result panel")
+			elif t == 4:
+				quit(1 if missed else 0)
+	return false

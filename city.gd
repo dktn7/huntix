@@ -1,0 +1,243 @@
+extends Node3D
+
+@onready var hunter = $Dabik
+@onready var camera: Camera3D = $Camera
+var skyline := Sprite3D.new()
+var shade := MeshInstance3D.new()
+var rng := RandomNumberGenerator.new()
+var surfaces := {}
+
+func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
+	var obj := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dims
+	if not surfaces.has(paint):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(paint)
+		if luminous:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		surfaces[paint] = mat
+	box.material = surfaces[paint]
+	obj.mesh = box
+	obj.position = pos
+	add_child(obj)
+	return obj
+
+func _ready():
+	hunter.ground_contact.connect(surface_contact)
+	hunter.get_node("Attack").hit_landed.connect(impact_fx)
+	rng.seed = 17
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("211d2c")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("abbef3")
+	env.ambient_light_energy = 0.65
+	camera.environment = env
+	skyline.texture = preload("res://art/city-breach-bg.webp")
+	skyline.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	skyline.pixel_size = 0.014
+	skyline.position = Vector3(0, -3.3, -14)
+	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(skyline)
+	var road = block(Vector3(0,-0.2,0),Vector3(11,0.4,36),"737693")
+	var mat = road.mesh.material
+	mat.albedo_texture = preload("res://art/road.jpg")
+	road.rotation.y = PI/2
+	mat.uv1_scale = Vector3(1,3.27,1)
+	mat.roughness = 0.65
+	for side in [-1,1]:
+		block(Vector3(0,0.08,5*side),Vector3(36,0.16,0.65),"555665")
+		for i in range(-17,18):
+			block(Vector3(i,0.17,side*4.74),Vector3(0.86,0.04,0.1),"dfa86b" if i%2 else "262631")
+	# Broken parapets with a continuous low rail.
+	for i in range(-9,10):
+		var x := i*2.0
+		block(Vector3(x,0.49,-5),Vector3(1.93,0.68,0.52),"434052")
+		block(Vector3(x,0.85,-5),Vector3(1.96,0.07,0.58),"797786")
+		block(Vector3(x,1.06,-5),Vector3(0.08,0.5,0.08),"282836")
+		if i%2 != 0:
+			block(Vector3(x,0.55,-4.73),Vector3(0.64,0.07,0.04),"ff9156",true)
+	block(Vector3(0,1.28,-5),Vector3(36,0.07,0.07),"373043")
+	for x in [-15,-6,6,13]:
+		lamp(x)
+	for i in range(55):
+		var pos := Vector3(rng.randf_range(-17,17),0.2, rng.randf_range(4.9,5.45))
+		var s := rng.randf_range(0.06,0.36)
+		block(pos,Vector3(s*1.6,s,s),"33303c").rotation = Vector3(0.2,s*9,s)
+	for x in [-12,-4,8,16]:
+		for j in 3:
+			block(Vector3(x+j*0.52,0.44,5.3),Vector3(0.48,0.54,0.48),"292936")
+			block(Vector3(x+j*0.52,0.6,5.05),Vector3(0.4,0.09,0.04),"ff7744",true)
+	contact_shadow()
+	atmosphere()
+
+func lamp(x):
+	block(Vector3(x,2.52,-5.18),Vector3(0.15,5,0.16),"282532")
+	block(Vector3(x,4.97,-5.18),Vector3(1.7,0.2,0.35),"252231")
+	block(Vector3(x,4.86,-5.04),Vector3(1.45,0.085,0.17),"ffda98",true)
+	for j in 3:
+		block(Vector3(x,1.6+j*0.14,-5.09),Vector3(0.16,0.065,0.05),"ff8440",true)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(x,2.6,-3.0)
+	fill.light_color = Color("ff8040")
+	fill.light_energy = 3.5
+	fill.omni_range = 7
+	add_child(fill)
+
+func contact_shadow():
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(0.02,0,0.05,0.92),Color(0,0,0,0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradient
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5,0.5)
+	tex.fill_to = Vector2(1,0.5)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2,1.1)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plane.material = mat
+	shade.mesh = plane
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shade)
+
+func _process(dt):
+	var p: Vector3 = hunter.position
+	shade.position = Vector3(p.x,0.017,p.z)
+	shade.scale.x = 1.0 + 0.12 * p.y
+	shade.transparency = clampf(p.y*0.38,0,0.72)
+	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
+	skyline.pixel_size = maxf(0.014, (half_width + 2.3) / 1024.0)
+	var bound := maxf(0,17.8-half_width)
+	var target := Vector3(clampf(p.x,-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49)
+	camera.position = camera.position.lerp(target,1-exp(-6*dt))
+	skyline.position.x = camera.position.x*0.78
+	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
+
+func atmosphere():
+	# Sagging utility lines follow the broken overpass.
+	for span in [[-15,-6],[-6,6],[6,13]]:
+		for wire in 2:
+			var last := Vector3.ZERO
+			for j in 17:
+				var t := j / 16.0
+				var sag := (1.2 + wire * 0.43) * 4 * t * (1 - t)
+				var point := Vector3(lerpf(span[0],span[1],t),4.75-sag,-5.24)
+				if j:
+					var delta := point-last
+					var cable = block((last+point)/2,Vector3(delta.length()+0.01,0.024,0.025),"201e2b")
+					cable.rotation.z = atan2(delta.y,delta.x)
+					cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				last = point
+	var sparks := CPUParticles3D.new()
+	sparks.amount = 165
+	sparks.lifetime = 5
+	sparks.preprocess = 5
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	sparks.emission_box_extents = Vector3(18,1.4,3.5)
+	sparks.position = Vector3(0,0.2,-3)
+	sparks.direction = Vector3(-0.6,1,0)
+	sparks.gravity = Vector3(-0.18,0.13,0)
+	sparks.initial_velocity_min = 0.45
+	sparks.initial_velocity_max = 1.25
+	sparks.scale_amount_min = 0.25
+	sparks.scale_amount_max = 1
+	sparks.use_fixed_seed = true
+	sparks.seed = 13
+	var ember := QuadMesh.new()
+	ember.size = Vector2(0.025,0.05)
+	var fire := StandardMaterial3D.new()
+	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fire.albedo_color = Color("ffb354")
+	fire.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	ember.material = fire
+	sparks.mesh = ember
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sparks)
+
+func impact_fx(_target: Node, _damage: float, at: Vector3):
+	# A short violet burst marks a landed hit until the attack art exists.
+	var burst := CPUParticles3D.new()
+	burst.amount = 20
+	burst.lifetime = 0.26
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	burst.emission_sphere_radius = 0.22
+	burst.direction = Vector3.UP
+	burst.spread = 180
+	burst.gravity = Vector3(0, -6, 0)
+	burst.initial_velocity_min = 1.2
+	burst.initial_velocity_max = 2.6
+	burst.scale_amount_min = 0.4
+	burst.scale_amount_max = 0.9
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.85,0.6,1.0,0.95), Color(0.45,0.2,0.9,0)])
+	burst.color_ramp = fade
+	var spark := QuadMesh.new()
+	spark.size = Vector2(0.15,0.15)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color.WHITE, Color(1,1,1,0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = glow
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5,0.5)
+	texture.fill_to = Vector2(1,0.5)
+	mat.albedo_texture = texture
+	spark.material = mat
+	burst.mesh = spark
+	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(burst)
+	burst.global_position = at
+	burst.finished.connect(burst.queue_free)
+	burst.restart()
+
+func surface_contact(at: Vector3, strength: float):
+	# Asphalt dust stays low. Landing strength comes from actual downward speed.
+	var dust := CPUParticles3D.new()
+	dust.amount = 6 if strength < 0.3 else 18
+	dust.lifetime = 0.38
+	dust.one_shot = true
+	dust.explosiveness = 1.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	dust.emission_sphere_radius = 0.12 + strength * 0.2
+	dust.direction = Vector3.UP
+	dust.spread = 75
+	dust.gravity = Vector3(0, -1.3, 0)
+	dust.initial_velocity_min = 0.15
+	dust.initial_velocity_max = 0.3 + strength
+	dust.scale_amount_min = 0.2
+	dust.scale_amount_max = 0.5 + strength
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color(0.6,0.52,0.48,0.32), Color(0.6,0.52,0.48,0)])
+	dust.color_ramp = fade
+	var puff := QuadMesh.new()
+	puff.size = Vector2(0.18,0.12)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color.WHITE, Color(1,1,1,0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5,0.5)
+	texture.fill_to = Vector2(1,0.5)
+	mat.albedo_texture = texture
+	mat.vertex_color_use_as_albedo = true
+	puff.material = mat
+	dust.mesh = puff
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dust)
+	dust.position = at + Vector3.UP * 0.05
+	dust.finished.connect(dust.queue_free)
+	dust.restart()
