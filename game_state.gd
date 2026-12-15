@@ -44,6 +44,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if at_title:
 		return
 	if event.is_action_pressed("pause"):
+		var menu := get_node_or_null("../HUD/PauseMenu") as PauseMenu
+		if paused and menu and menu.is_open() and menu.handle_back():
+			get_viewport().set_input_as_handled()
+			return
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("restart"):
@@ -76,6 +80,19 @@ func set_paused(value: bool) -> void:
 	paused = value
 	get_tree().paused = value
 	paused_changed.emit(value)
+
+
+## Reloads the scene at the title screen and clears the pause. Used by the
+## pause menu's Quit to Title row. One quit per press.
+func quit_to_title() -> void:
+	if at_title or _restart_pending:
+		return
+	begun = false
+	_restart_pending = true
+	paused = false
+	get_tree().paused = false
+	paused_changed.emit(false)
+	_reload.call_deferred()
 
 
 ## Loads the stage again and clears the pause. One restart per press.

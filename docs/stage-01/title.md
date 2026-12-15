@@ -23,8 +23,8 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
   `ui-mission-failed.jpeg` shows above the panel. The panel keeps the Stage 01
   wording (`STAGE CLEAR` / `STAGE FAILED`) and its six stat lines.
 - **Pause background** from legacy `src/gameplay/PauseMenu.js`: `bg-pause.jpeg`
-  sits behind the existing simple PAUSED overlay. The full legacy pause menu
-  stays deferred.
+  backs the legacy pause menu added in `pause_menu.gd` (see
+  `docs/stage-01/pause.md`).
 
 ## Files
 
@@ -36,7 +36,7 @@ to what the game has now (solo only, one stage, no hub, shop or settings yet):
 | `art/ui/bg-pause.jpeg` | new | Legacy pause background |
 | `title.gd` | rewritten | Draws the legacy title layout with the art and keeps the begin and quit actions |
 | `wave_banner.gd` | new | Shows the legacy wave art on `Stage.wave_started` |
-| `hud.gd` | changed | Legacy pause background and legacy result/game-over screens |
+| `hud.gd` | changed | Legacy result and game-over screens |
 | `city_breach.tscn` | changed | `WaveBanner` Control under `HUD`, before `Title`; script ext resource 18 |
 | `tests/title.gd` | changed | Adds menu Up/Down checks, the trimmed menu check and the wave banner check |
 | `docs/stage-01/title.md` | changed | This note |

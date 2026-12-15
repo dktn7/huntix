@@ -9,7 +9,6 @@ const VIOLET = Color("c3a0ff")
 const HP_LOW = Color("ff6b78")
 const MUTED = Color("c9c2d6")
 const BG_GAME_OVER := preload("res://art/ui/bg-game-over.jpeg")
-const BG_PAUSE := preload("res://art/ui/bg-pause.jpeg")
 const ZONE_CLEAR := preload("res://art/ui/ui-zone-clear.jpeg")
 const MISSION_FAILED := preload("res://art/ui/ui-mission-failed.jpeg")
 # Cached from the health signal so drawing never reads gameplay state directly.
@@ -160,8 +159,8 @@ func _draw():
 	elif downed:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("140c1caa"))
 	elif paused:
-		_draw_cover(BG_PAUSE)
-		draw_rect(Rect2(Vector2.ZERO,size),Color(0.02,0.015,0.04,0.5))
+		# The PauseMenu node draws the legacy pause screen over the HUD.
+		pass
 	draw_rect(Rect2(30,28,245,74),INK)
 	draw_rect(Rect2(30,28,4,74),VIOLET)
 	draw_texture_rect(preload("res://art/huntix-logo.png"),Rect2(36,31,68,68),false)
@@ -212,10 +211,6 @@ func _draw():
 	if downed and not result_visible:
 		centered("DOWNED",size.y*0.5,44,HP_LOW)
 		centered("RESPAWN IN %.1f" % maxf(downed_left,0.0),size.y*0.5+28,16,MUTED)
-	if paused:
-		centered("PAUSED",size.y*0.44,46,VIOLET)
-		centered("THE HUNT WAITS FOR YOUR COMMAND",size.y*0.44+26,13,Color("d6c4f1"))
-		centered("ESC   RESUME      R   RESTART",size.y*0.44+60,15,MUTED)
 	if result_visible:
 		_draw_result()
 
