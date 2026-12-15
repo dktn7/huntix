@@ -1,0 +1,71 @@
+extends SceneTree
+
+# Checks the first enemy: notice range, chase, attack, waiting out of range,
+# death, the hidden body and the return after the respawn delay.
+
+const RESPAWN_DELAY := 0.5
+
+var tick := 0
+var actor
+var enemy: Enemy
+var body: MeshInstance3D
+var missed := 0
+var start_gap := 0.0
+
+func _initialize():
+	if not OS.is_debug_build():
+		quit(1)
+		return
+	change_scene_to_file("res://city_breach.tscn")
+
+func verify(ok: bool, description: String):
+	print("PASS " if ok else "FAIL ", description)
+	if not ok:
+		missed += 1
+
+func _physics_process(_delta):
+	if not current_scene:
+		return false
+	actor = current_scene.get_node("Dabik")
+	enemy = current_scene.get_node("Brute")
+	body = enemy.get_node("Body")
+	tick += 1
+	match tick:
+		2:
+			enemy.get_node("Respawn").respawn_delay = RESPAWN_DELAY
+			enemy.activate(true)
+			enemy.global_position = actor.global_position + Vector3(6, 0, 0)
+			start_gap = enemy.global_position.distance_to(actor.global_position)
+		4:
+			verify(enemy.target == actor, "enemy found the player")
+			verify(enemy.alive and enemy.health.current_health == 100.0, "enemy starts alive at full health")
+			verify(body.visible, "enemy body is shown when active")
+		24:
+			var gap := Vector2(enemy.global_position.x - actor.global_position.x, enemy.global_position.z - actor.global_position.z).length()
+			verify(gap < start_gap - 0.5, "enemy walks toward the player")
+		26:
+			enemy.global_position = actor.global_position + Vector3(1.4, 0, 0)
+		40:
+			verify(actor.health.current_health < 100.0, "enemy hurts the player")
+			verify(actor.health.current_health <= 92.0, "enemy light hit removes 8 health")
+		42:
+			verify(enemy.attack.cooldown_left > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
+		60:
+			enemy.global_position = actor.global_position + Vector3(20, 0, 0)
+		62:
+			verify(Vector2(enemy.velocity.x, enemy.velocity.z).length() < 0.01, "enemy waits out of notice range")
+		64:
+			enemy.health.kill()
+		66:
+			verify(not enemy.alive, "enemy dies")
+			verify(not body.visible, "dead enemy is hidden")
+			verify(enemy.velocity == Vector3.ZERO, "dead enemy does not move")
+		100:
+			verify(enemy.alive, "enemy returns after the respawn delay")
+			verify(enemy.health.current_health == 100.0, "returning enemy is at full health")
+			verify(body.visible, "returning enemy is shown")
+			var back := enemy.global_position
+			verify(absf(back.x - 6.0) < 0.3 and absf(back.z - 0.5) < 0.3, "enemy returns to its spawn point")
+		110:
+			quit(1 if missed else 0)
+	return false

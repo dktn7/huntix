@@ -27,7 +27,7 @@ A containment experiment failed in the industrial district. Gate energy spread t
 
 [Watch the gameplay capture](docs/stage-01/city-breach.mp4) · [Inspect the animation poses](docs/stage-01/poses.png) · [Jump and landing](docs/stage-01/jump-reactions.png)
 
-Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. Movement away from the camera shows Dabik’s back, and movement toward it shows his front. Facing persists when he stops. The purple meter shows when Blink is ready again, and the bar under the nameplate shows health. Esc pauses the stage, R starts it again, and a downed overlay counts the seconds until Dabik returns. J and K swing the daggers; a hit on a body with a `Health` node removes health and shows a violet burst. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
+Stage 01 puts **Dabik** on the overpass. Run across the street, move between lanes, jump and chain a landing into a shadow blink. Movement away from the camera shows Dabik’s back, and movement toward it shows his front. Facing persists when he stops. The purple meter shows when Blink is ready again, and the bar under the nameplate shows health. Esc pauses the stage, R starts it again, and a downed overlay counts the seconds until Dabik returns. J and K swing the daggers; a hit on a body with a `Health` node removes health and shows a violet burst. One enemy stands on the overpass, switched off by default: set `active` on the `Brute` node to try the fight. Its body is a placeholder until enemy art exists. Dabik tucks his legs near the jump apex and settles into a short crouch on landing. Distance-based footfalls and impact-driven dust help ground him on the asphalt.
 
 The original [Vibe Jam game](https://github.com/dktn7/huntix-legacy) used Three.js. This Godot build focuses on single-player movement and presentation. Combat, co-op, other hunters and the full portal loop remain future work.
 
@@ -77,6 +77,7 @@ godot --headless --fixed-fps 60 --script tests/depth.gd
 godot --headless --fixed-fps 60 --script tests/health.gd
 godot --headless --fixed-fps 60 --script tests/game_flow.gd
 godot --headless --fixed-fps 60 --script tests/attack.gd
+godot --headless --fixed-fps 60 --script tests/enemy.gd
 tests/cloud.sh
 mkdir -p .godot/capture
 xvfb-run -a godot --audio-driver Dummy --fixed-fps 30 --script tests/route.gd --write-movie "$PWD/.godot/capture/f.png"
