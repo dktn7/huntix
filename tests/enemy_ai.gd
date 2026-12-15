@@ -26,6 +26,9 @@ var armoured := false
 var saw_bolt := false
 var bolt_hurt := false
 var retreat_from := 0.0
+var edge: Array = []
+var second: Enemy
+var shooter_killed := false
 
 func _initialize():
 	if not OS.is_debug_build():
@@ -204,6 +207,49 @@ func _physics_process(_delta):
 				phase = 6
 				t = 0
 		6:
+			if t == 1:
+				# Near a street edge two slot angles can mirror onto the same
+				# point, so the ring has to reject a crowded destination.
+				actor.global_position = Vector3(14.5, 0, 0)
+				for offset in [Vector3(2, 0, 0), Vector3(-2, 0, 0),
+						Vector3(0, 0, 2), Vector3(0, 0, -2)]:
+					edge.append(spawn(GRUNT, offset))
+			elif t == 10:
+				var points := []
+				for enemy in edge:
+					points.append(director.slot_position(enemy))
+				var apart := true
+				for i in points.size():
+					for j in range(i + 1, points.size()):
+						if Vector2(points[i].x - points[j].x, points[i].z - points[j].z).length() < 0.85:
+							apart = false
+				verify(apart, "slots stay apart at the street edge")
+				var distinct := {}
+				for point in points:
+					distinct[Vector2(snappedf(point.x, 0.1), snappedf(point.z, 0.1))] = true
+				verify(distinct.size() == points.size(), "no two enemies share a slot at the street edge")
+				for enemy in edge:
+					enemy.queue_free()
+				edge.clear()
+				director.clear()
+				actor.global_position = Vector3(0, 0, 0)
+				actor.health.set_health(100.0)
+				actor.health.invulnerability_left = 0.0
+				phase = 7
+				t = 0
+		7:
+			if t == 1:
+				second = spawn(RANGED, Vector3(6, 0, 0))
+				shooter_killed = false
+			elif not shooter_killed and bolts() > 0:
+				shooter_killed = true
+				second.health.kill()
+			elif t == 120:
+				verify(shooter_killed, "the ranged enemy fired before it died")
+				verify(actor.health.current_health < 100.0, "a bolt still hurts after its shooter dies")
+				phase = 8
+				t = 0
+		8:
 			if t == 10:
 				quit(1 if missed else 0)
 	return false

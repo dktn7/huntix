@@ -56,7 +56,9 @@ func _physics_process(dt: float) -> void:
 		var health := _health_of(body)
 		if health == null or health.is_dead:
 			continue
-		if health.damage(damage, shooter, direction * push):
+		# The shooter can die while its bolt is still in the air.
+		var source: Node = shooter if is_instance_valid(shooter) else null
+		if health.damage(damage, source, direction * push):
 			hit_landed.emit(body, damage)
 			queue_free()
 			return

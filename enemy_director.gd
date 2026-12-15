@@ -22,6 +22,9 @@ const RINGS := {
 	&"bruiser": [0.7854, 2.3562, 3.927, 5.4978],
 }
 
+## Smallest gap between two slot points, so two enemies never share a spot.
+const SLOT_GAP := 0.9
+
 ## Attackers allowed at the same time. Two for one player, from the notes.
 var tokens_max := 2
 ## Playfield in x and z. Slot points are kept inside it.
@@ -135,7 +138,8 @@ func tick(player_position: Vector3) -> void:
 ## Enemies per kind, nearest first, each on its own slot.
 func _assign(kind: StringName, members: Array, previous: Dictionary) -> void:
 	var angles: Array = RINGS.get(kind, RINGS[&"grunt"])
-	var taken := {}
+	var used := {}
+	var placed: Array = []
 	var sorted := members.duplicate()
 	sorted.sort_custom(func(a, b):
 		return _flat(a.global_position, _player) < _flat(b.global_position, _player))
@@ -145,27 +149,50 @@ func _assign(kind: StringName, members: Array, previous: Dictionary) -> void:
 			continue
 		var point: Vector3 = previous[enemy]
 		var index := _index_of(angles, enemy, point)
-		if index < 0 or taken.has(index):
+		if index < 0 or used.has(index) or _room(placed, point) < SLOT_GAP:
 			continue
-		taken[index] = true
+		used[index] = true
+		placed.append(point)
 		_slots[enemy] = point
+	# Fill the rest: the closest free point to the enemy that is not crowded.
+	# A point can be crowded even on a free angle, because a slot near a street
+	# edge is mirrored and two angles can land on the same place.
 	for enemy in sorted:
 		if _slots.has(enemy):
 			continue
 		var best := -1
 		var best_gap := INF
+		var fallback := -1
+		var fallback_room := -INF
 		for index in angles.size():
-			if taken.has(index):
+			if used.has(index):
 				continue
 			var point := _point(enemy, angles[index])
-			var gap := _flat(enemy.global_position, point)
-			if gap < best_gap:
-				best_gap = gap
-				best = index
+			var room := _room(placed, point)
+			if room >= SLOT_GAP:
+				var gap := _flat(enemy.global_position, point)
+				if gap < best_gap:
+					best_gap = gap
+					best = index
+			elif room > fallback_room:
+				fallback_room = room
+				fallback = index
+		if best < 0:
+			best = fallback
 		if best < 0:
 			continue
-		taken[best] = true
-		_slots[enemy] = _point(enemy, angles[best])
+		used[best] = true
+		var chosen := _point(enemy, angles[best])
+		placed.append(chosen)
+		_slots[enemy] = chosen
+
+
+## Distance from `point` to the nearest point already placed. INF when none.
+func _room(placed: Array, point: Vector3) -> float:
+	var nearest := INF
+	for other in placed:
+		nearest = minf(nearest, _flat(other, point))
+	return nearest
 
 
 func _index_of(angles: Array, enemy: Node3D, point: Vector3) -> int:
