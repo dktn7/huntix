@@ -62,6 +62,20 @@ const ANIM_FALLBACK := {
 	"strafe": ["walk", "idle"],
 	"shove": ["telegraph", "attack", "walk", "idle"],
 }
+## The states each state may move to. A transition outside this table is refused,
+## so a bug in one tick cannot put a body into a state its logic never expects:
+## a swing cannot jump to a second swing, a dead body cannot stand up on its own.
+const CAN_ENTER := {
+	State.IDLE: [State.AGGRO, State.WAIT, State.TELEGRAPH, State.HURT, State.DEAD],
+	State.AGGRO: [State.IDLE, State.WAIT, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
+	State.WAIT: [State.IDLE, State.AGGRO, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
+	State.TELEGRAPH: [State.ATTACK, State.IDLE, State.AGGRO, State.HURT, State.DEAD],
+	State.ATTACK: [State.RECOVER, State.HURT, State.DEAD],
+	State.RECOVER: [State.IDLE, State.AGGRO, State.WAIT, State.RETREAT, State.HURT, State.DEAD],
+	State.HURT: [State.IDLE, State.AGGRO, State.DEAD],
+	State.DEAD: [State.IDLE],
+	State.RETREAT: [State.IDLE, State.AGGRO, State.WAIT, State.TELEGRAPH, State.HURT, State.DEAD],
+}
 ## Rows that play once. A state change waits for them, so a swing is not cut off
 ## by the recovery that follows it on the same tick.
 const ONCE_ANIM := ["attack", "hurt", "dead"]
@@ -607,11 +621,27 @@ func _stop() -> void:
 func _set_state(next: State) -> void:
 	if next == state:
 		return
+	if not CAN_ENTER.has(state) or not CAN_ENTER[state].has(next):
+		push_warning("%s refused transition %s to %s" % [name, State.keys()[state], State.keys()[next]])
+		return
 	var previous := state
+	_exit_state(previous)
 	state = next
 	state_time = 0.0
+	_enter_state(next, previous)
 	_play_for_state()
 	state_changed.emit(next, previous)
+
+
+## Runs when a state is left. Kept for the state machines that need to release
+## something as they go.
+func _exit_state(_previous: State) -> void:
+	pass
+
+
+## Runs when a state is entered, before its animation is chosen.
+func _enter_state(_next: State, _previous: State) -> void:
+	pass
 
 
 ## Turns the grid sheet and its manifest into the animations of the sprite.
