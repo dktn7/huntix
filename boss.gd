@@ -14,9 +14,11 @@ extends CharacterBody3D
 ##
 ## The boss does not use `EnemyDirector` tokens or slots: he walks straight at
 ## the player and keeps his own attack timer. He does not stagger. His body is
-## a larger orange capsule placeholder, the same stand-in style as the other
-## enemies, until boss art exists. He ignores Decoy taunts and always targets
-## Dabik. A short freeze and a white flash mark the phase change.
+## the billboard sheet in `art/enemies/vrael-sheet.json`, one row per beat of the
+## fight: idle and run while he closes, telegraph for the swipe, charge_windup
+## for either dash, charge_active while he is moving through it, pool_spawn when
+## he opens the fire pools, then recover and dead. He ignores Decoy taunts and
+## always targets Dabik. A short freeze and a white flash mark the phase change.
 ##
 ## `Health` on the body takes the player's hits, `Phase` drives the HUD boss
 ## bar, and `Stage` listens to `health.died` for the zone clear.
@@ -71,6 +73,10 @@ const PHASE_FREEZE := 0.55
 @export var idle_phase_one := 0.9
 ## Seconds of idle before an attack in phase 2.
 @export var idle_phase_two := 0.7
+## Grid sheet the body is drawn from.
+@export var sheet_texture: Texture2D
+## The sheet's manifest, written by `tools/build_enemy_sheets.gd`.
+@export var sheet_data := ""
 ## Essence paid when the boss dies (legacy boss value).
 @export var essence_reward := 200
 ## XP paid when the boss dies (legacy boss value).
@@ -110,18 +116,23 @@ var _freeze_left := 0.0
 var _pop := 0.0
 var _flash := 0.0
 var _base_scale := Vector3.ONE
-var _material: StandardMaterial3D
+## Height of the sprite's centre above the road, half a cell, so it stands on the
+## road exactly as the enemy bodies do.
+var _base_height := 0.0
+## Row the sprite is showing, so a row is only restarted when it changes.
+var _anim := ""
 
 @onready var health: Health = $Health
-@onready var body: MeshInstance3D = $Body
+@onready var body: AnimatedSprite3D = $Body
 @onready var shape: CollisionShape3D = $CollisionShape3D
 
 
 func _ready() -> void:
-	_capture_material()
+	_build_frames()
 	_idle_left = idle_phase_one
 	if body:
 		_base_scale = body.scale
+		_base_height = body.position.y
 	if health:
 		health.damaged.connect(_on_damaged)
 	_glow_off()
@@ -184,6 +195,7 @@ func _tick_idle(delta: float) -> void:
 	if gap > 2.0:
 		var step := direction * move_speed * delta
 		_move_flat(global_position + step)
+	_play("run" if gap > 2.0 else "idle")
 	_idle_left -= delta
 	_apply_pop()
 	if _idle_left <= 0.0:
@@ -222,8 +234,10 @@ func _tick_telegraph(delta: float) -> void:
 	# Build the glow through the wind-up so the attack reads at a glance.
 	var span := maxf(_telegraph_span(), 0.01)
 	var p := clampf(1.0 - _timer / span, 0.0, 1.0)
-	if _material:
-		_material.emission_energy_multiplier = 0.6 + 2.4 * p
+	if body:
+		# The wind-up brightens the body itself: the sheet has no emission, so the
+		# sprite's modulate carries the glow from deep ember to white-hot.
+		body.modulate = _glow_tint(p)
 	_apply_pop()
 	if _timer <= 0.0:
 		_fire_attack()
@@ -363,38 +377,85 @@ func _flat_gap(point: Vector3) -> float:
 func _set_state(next: State) -> void:
 	state = next
 	state_time = 0.0
+	_play_for_state()
+
+
+## Shows the row that belongs to the current beat of the fight.
+func _play_for_state() -> void:
+	var anim := "idle"
+	match state:
+		State.TELEGRAPH:
+			match attack_name:
+				&"swipe":
+					anim = "telegraph"
+				&"fire-pools":
+					anim = "pool_spawn"
+				_:
+					anim = "charge_windup"
+		State.CHARGE:
+			anim = "charge_active"
+		State.RECOVER:
+			anim = "recover"
+		State.DEAD:
+			anim = "dead"
+	_play(anim)
+
+
+## Plays a row, restarting it only when the row changes: a wind-up that replayed
+## every frame would never leave its first frame.
+func _play(anim: String) -> void:
+	if body == null or body.sprite_frames == null:
+		return
+	if not body.sprite_frames.has_animation(anim):
+		anim = "idle"
+		if not body.sprite_frames.has_animation(anim):
+			return
+	if anim == _anim and body.is_playing():
+		return
+	_anim = anim
+	body.play(anim)
 
 
 func _apply_pop() -> void:
 	if body == null:
 		return
 	var extra := 0.06 if state == State.TELEGRAPH else 0.0
-	body.scale = _base_scale * (1.0 + extra + _pop)
+	var grow := 1.0 + extra + _pop
+	body.scale = _base_scale * grow
+	# The sprite is centred on its cell, so a pop would push its boots under the
+	# road; lift it by the same growth to keep the feet planted.
+	body.position.y = _base_height * grow
 
 
-func _capture_material() -> void:
-	if body == null or body.mesh == null:
+## Builds the sheet's rows onto the sprite, from the same manifest the enemies
+## read, so a row the build tool marked unusable is skipped here too.
+func _build_frames() -> void:
+	if body == null:
 		return
-	var source := body.get_active_material(0) as StandardMaterial3D
-	if source == null:
+	var frames := SpriteSheet.build(sheet_texture, sheet_data)
+	if frames == null:
 		return
-	_material = source.duplicate() as StandardMaterial3D
-	body.set_surface_override_material(0, _material)
+	body.sprite_frames = frames
+	body.play("idle")
+	_anim = "idle"
 
 
 func _glow(colour: Color, energy: float) -> void:
-	if _material == null:
+	if body == null:
 		return
-	_material.emission_enabled = true
-	_material.emission = colour
-	_material.emission_energy_multiplier = energy
+	body.modulate = _glow_tint(clampf(energy / 2.2, 0.0, 1.0), colour)
 
 
 func _glow_off() -> void:
-	if _material == null:
+	if body == null:
 		return
-	_material.emission_enabled = false
-	_material.emission_energy_multiplier = 0.0
+	body.modulate = Color.WHITE
+
+
+## The colour a glow pushes the sprite toward. `amount` runs 0 to 1; the tint
+## stays under white so the drawing's own colours still read through it.
+func _glow_tint(amount: float, colour := Color(1.0, 0.5, 0.12)) -> Color:
+	return Color.WHITE.lerp(colour, clampf(amount, 0.0, 1.0) * 0.55)
 
 
 func _on_damaged(_amount: float, _source: Node, _knockback: Vector3) -> void:
@@ -407,8 +468,8 @@ func _on_damaged(_amount: float, _source: Node, _knockback: Vector3) -> void:
 func _on_died(_source: Node) -> void:
 	alive = false
 	state = State.DEAD
+	# The body keeps its death row; the stage clears it from the scene.
 	_glow_off()
-	if body:
-		body.visible = false
+	_play("dead")
 	if shape:
 		shape.set_deferred("disabled", true)
