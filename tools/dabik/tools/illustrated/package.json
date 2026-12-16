@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "node legacy/build.js && node legacy/skills.js && node legacy/base.js",
+    "test": "bash legacy/unarmed.sh && bash legacy/stage.sh"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
