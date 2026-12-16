@@ -28,6 +28,9 @@ const PANEL_MAX_LUMA := 0.20
 const SLIVER_RATIO := 0.45
 ## A frame with less than this share of the median area is a fragment.
 const FRAGMENT_AREA := 0.20
+## Rows that have been drawn again as their own strip, art/enemies/<kind>-<anim>.png:
+## four square cells in a row, a repaint of the legacy pose at the same scale. A
+## strip wins over the atlas row it replaces.
 ## Rows the source atlas cannot support: two half-bodies instead of a pose, two
 ## poses in a row that no trim separates, a burst drawn over the character, or a
 ## frame number burnt into the art. They are flagged unusable and the game falls
@@ -45,9 +48,8 @@ const POSE_HEIGHT := 0.75
 const MAX_GROW := 2.0
 ## Blank margin under the feet.
 const BASELINE_MARGIN := 0
-## Quarter turn anti-clockwise: Image.rotate_90's 270 degree entry, written as
-## the int the enum needs because the named constant is not exported in 4.8.
-const TURN_BACK := 2
+## Quarter turn anti-clockwise, to undo the packing TexturePacker applied.
+const TURN_BACK := COUNTERCLOCKWISE
 ## Playback speed per animation, from the legacy AnimationDefinitions.
 const FPS := {
 	"idle": 6.0, "walk": 12.0, "telegraph": 8.0, "attack": 12.0, "recover": 8.0,
@@ -103,8 +105,15 @@ func build(kind: String) -> void:
 	# First pass: compose every frame on its canvas, clean it up, keep one pose.
 	var cleared := 0
 	var composed := {}
+	var patched := {}
 	for anim in rows:
 		composed[anim] = {}
+		var strip := _strip(kind, anim, cell)
+		if not strip.is_empty():
+			patched[anim] = true
+			for index in strip.size():
+				composed[anim][index] = strip[index]
+			continue
 		for index in anims[anim].keys():
 			var frame: Dictionary = anims[anim][index]
 			var image := _compose(src, frame, cell)
@@ -123,7 +132,7 @@ func build(kind: String) -> void:
 	# line, so a broken idle row cannot lift the whole animation off the road.
 	var ground_row := ""
 	for candidate in ["idle", "walk", "telegraph", "attack", "hurt", "dead"]:
-		if boxes.has(candidate) and not ROWS_OFF.get(kind, []).has(candidate):
+		if boxes.has(candidate) and (patched.has(candidate) or not ROWS_OFF.get(kind, []).has(candidate)):
 			ground_row = candidate
 			break
 	if ground_row.is_empty():
@@ -138,6 +147,15 @@ func build(kind: String) -> void:
 			for index in boxes[anim].keys():
 				every[Vector2i(rows.find(anim), index)] = boxes[anim][index]
 		reference = _row_height(every)
+	# A redrawn strip can be framed a little smaller or larger than the legacy
+	# cells; the whole kind is measured together so no row pops in size.
+	var all_heights := []
+	for anim in rows:
+		for index in boxes[anim].keys():
+			all_heights.append(boxes[anim][index].size.y)
+	var pooled := _median(all_heights)
+	if pooled > reference:
+		reference = pooled
 	var grown := 0
 	for anim in rows:
 		for index in boxes[anim].keys():
@@ -215,10 +233,12 @@ func build(kind: String) -> void:
 			"anim": anim, "row": row, "frames": indices.size(),
 			"dropped": dropped[anim], "detail": details,
 			"fps": FPS.get(anim, 8.0), "loop": not ONCE.has(anim),
-			"usable": indices.size() > 0 and not clipped and not ROWS_OFF.get(kind, []).has(anim),
+			"usable": indices.size() > 0 and not clipped and (
+				patched.has(anim) or not ROWS_OFF.get(kind, []).has(anim)),
 		})
-		print("  row %d %-9s %d kept, %d dropped %s" % [
-			row, anim, indices.size(), dropped[anim].size(), str(dropped[anim])])
+		print("  row %d %-9s %d kept, %d dropped %s%s" % [
+			row, anim, indices.size(), dropped[anim].size(), str(dropped[anim]),
+			" (drawn again)" if patched.has(anim) else ""])
 	var out_png := "res://art/enemies/%s-sheet.png" % kind
 	sheet.save_png(ProjectSettings.globalize_path(out_png))
 	var file := FileAccess.open(ProjectSettings.globalize_path("res://art/enemies/%s-sheet.json" % kind), FileAccess.WRITE)
@@ -360,10 +380,14 @@ func _one_pose(image: Image, label: String) -> Image:
 			if image.get_pixel(x, y).a > 0.04:
 				count += 1
 		counts[y] = count
+	# A gap between two poses is any run of rows where the frame nearly empties
+	# out. Counting only fully empty rows misses a gap that a stray pixel of a
+	# fire trail bridges, which is how the grunt's wind-up kept both bodies.
+	var thin := int(_median(counts) * 0.2)
 	var bands := []
 	var start := -1
 	for y in height:
-		if counts[y] >= 2:
+		if counts[y] > thin:
 			if start < 0:
 				start = y
 		elif start >= 0:
@@ -396,6 +420,27 @@ func _one_pose(image: Image, label: String) -> Image:
 				continue
 			kept.set_pixel(x, y, colour)
 	return kept
+
+
+## Slices a redrawn row strip into cell-sized frames, or returns an empty array
+## when that row was not drawn again. The strip is a row of square cells, so the
+## frame count is its width over its height.
+func _strip(kind: String, anim: String, cell: Vector2i) -> Array:
+	var path := "res://art/enemies/%s-%s.png" % [kind, anim]
+	if not FileAccess.file_exists(path):
+		return []
+	var strip := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if strip == null:
+		return []
+	strip.convert(Image.FORMAT_RGBA8)
+	var side := strip.get_height()
+	var count := maxi(1, strip.get_width() / side)
+	var frames := []
+	for index in count:
+		var piece := strip.get_region(Rect2i(index * side, 0, side, side))
+		piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
+		frames.append(piece)
+	return frames
 
 
 ## Median height of the content in a set of boxes.

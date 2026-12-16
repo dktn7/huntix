@@ -24,6 +24,26 @@ The legacy repo has **no 3D models**: no `.glb`, `.gltf`, `.fbx`, `.obj` or
 a 2D billboard sprite with UV frame stepping. The zone backgrounds are parallax
 layers, not geometry.
 
+## Rows drawn again
+
+The generator that made the atlases also damaged some rows: bodies cut off at a
+cell edge, two poses stacked in one cell, a burst drawn over the character, a
+frame number burnt into the art. Those rows were redrawn from the good legacy
+frames as references, on the owner's fal account with Google Nano Banana 3, and
+landed as `art/enemies/<kind>-<anim>.png`: one horizontal strip of four square
+cells, transparent, the same creature and palette as the reference.
+
+| Enemy | Rows drawn again | Kept from the atlas |
+|---|---|---|
+| Grunt | idle, walk, telegraph, recover | attack, hurt, dead |
+| Ranged | idle, telegraph, recover, retreat | walk, attack, strafe, hurt, dead |
+| Bruiser | idle, walk, attack, recover, shove, hurt | telegraph, dead |
+
+Fourteen strips cost **$0.85** in total, at 5 to 7 cents each. The strips are
+source files: `tools/build_enemy_sheets.gd` slices each into the kind's cell size
+and the strip wins over the atlas row it replaces. Delete a strip and the atlas
+row comes back.
+
 ## The pipeline
 
 `tools/build_enemy_sheets.gd` turns one atlas into the grid sheet the scenes
@@ -84,29 +104,29 @@ a wrapper never plays an empty animation and turns invisible.
 
 Rows the atlas cannot support today:
 
-| Enemy | Rows off | Why |
-|---|---|---|
-| Grunt | idle, recover | two drawn half-bodies per cell instead of one pose |
-| Ranged | idle, telegraph, recover | idle is two miniatures side by side, the other two put a burst over the character |
-| Bruiser | attack, recover, shove, hurt | effect fragments in place of the body, and a frame number burnt into the art |
+The build tool still carries a `ROWS_OFF` list of the rows the atlas alone cannot
+support, and the game still falls back when a row is missing, but every one of
+them now has a strip, so nothing falls back in practice. The list is the safety
+net: delete a strip and its row goes back to being skipped rather than played as
+broken art.
 
-Every one of those falls back to a neighbouring row, so no state renders as
-broken art. They are what the next pass regenerates.
+What is still legacy art, and reads acceptably: the grunt's attack, hurt and dead
+rows, the ranged walk, attack, strafe, hurt and dead rows, and the bruiser's
+telegraph and dead rows.
 
 ## What still needs art work
 
-- **The rows in the table above** need their frames drawn again: a complete
-  grunt idle and recover, a ranged idle, wind-up and recover, and a bruiser
-  attack, recover, shove and hurt.
+- **The remaining legacy rows** carry the old generator's style, which sits a
+  little softer and darker than the redrawn strips. They read fine; they are next
+  if the set should be uniform.
 - **No directional variants.** Every enemy faces the camera. The legacy atlases
   have no back or side views, so the enemies cannot turn the way Dabik does.
 - **Zone variants exist but are not wired.** `grunt-zone-variant`,
   `ranged-zone-variant` and `bruiser-zone-variant` are in the legacy repo and
   would cover Ruin Den, Shadow Core and Thunder Spire.
 
-The next pass draws those rows again against the good frames as references, then
-re-runs the build tool and drops the row from `ROWS_OFF`. Nothing about the wiring
-changes.
+The redraw pass ran: see "Rows drawn again" above. Nothing about the wiring
+changed, which is what the pipeline was built for.
 
 ## Checks run
 

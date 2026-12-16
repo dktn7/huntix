@@ -638,7 +638,9 @@ func _play_for_state() -> void:
 	if _sprite.animation == anim and _sprite.is_playing():
 		_pending_anim = ""
 		return
-	if _holding() and anim != _sprite.animation:
+	# A hit or a death interrupts a swing; only the ordinary follow-ups wait for
+	# it to finish, so a flinch never queues behind the attack it should cut.
+	if _holding() and anim != _sprite.animation and not ONCE_ANIM.has(anim):
 		_pending_anim = anim
 		return
 	_pending_anim = ""
