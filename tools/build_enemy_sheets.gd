@@ -50,6 +50,11 @@ const DESATURATE := 0.5
 ## same two colours Dabik's rim throws.
 const SHADE_TINT := Color(0.94, 0.97, 1.08, 1.0)
 const LIGHT_TINT := Color(1.07, 1.0, 0.93, 1.0)
+## Cel pass: an ink line around the silhouette, flat colour bands inside it, so
+## the enemies read in Dabik's painted-cel style instead of as soft renders.
+const INK_SHADE := 0.38
+## Colour levels per channel after posterising.
+const INK_LEVELS := 10
 ## How far a frame may be slid sideways to put its feet on the middle of the
 ## cell, as a share of the cell. Beyond this the cut edge costs more than the
 ## drift it fixes.
@@ -161,7 +166,9 @@ func build(kind: String) -> void:
 					luma_sum += (colour.r + colour.g + colour.b) / 3.0
 					luma_count += 1
 	var mean_luma := luma_sum / maxf(1.0, float(luma_count))
-	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 0.95)
+	# A curve under 1 lifts the darks, over 1 darkens: a kind that already comes
+	# out brighter than the target has to be pulled down, not lifted further.
+	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 1.5)
 	print("  grade mean luma %.3f, curve %.2f" % [mean_luma, curve])
 	for anim in rows:
 		for index in composed[anim].keys():
@@ -195,6 +202,23 @@ func build(kind: String) -> void:
 			composed[anim][index] = _grow(composed[anim][index], box, factor)
 			boxes[anim][index] = _box(composed[anim][index])
 			print("  scale %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
+	# A drawing wider or taller than its cell cannot be placed whole, so it is
+	# shrunk until it fits. Without this the cell clip trims its outer columns and
+	# a limb disappears for one frame.
+	for anim in rows:
+		for index in composed[anim].keys():
+			var box: Rect2i = boxes[anim][index]
+			if box.size.x <= cell.x and box.size.y <= cell.y:
+				continue
+			var fit := minf(float(cell.x) / maxf(1.0, float(box.size.x)),
+				float(cell.y) / maxf(1.0, float(box.size.y)))
+			composed[anim][index] = _grow(composed[anim][index], box, fit)
+			boxes[anim][index] = _box(composed[anim][index])
+			print("  fit %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, fit])
+	# Ink the frames after the grade, so the outline is drawn on the final colour.
+	for anim in rows:
+		for index in composed[anim].keys():
+			composed[anim][index] = _ink(composed[anim][index])
 	var ground := float(cell.y - BASELINE_MARGIN)
 	var widths := []
 	var areas := []
@@ -241,9 +265,15 @@ func build(kind: String) -> void:
 			# drifts sideways away from its own hitbox frame by frame. A bounding
 			# box centre is wrong here: a raised fist or a long bow pulls it off.
 			var drift: int = cell.x / 2 - _foot_centre(image, box)
-			# A shift that would cut the drawing away is not worth the centring:
-			# the frames that need the biggest correction are also the widest.
-			drift = clampi(drift, -int(cell.x * FOOT_SHIFT), int(cell.x * FOOT_SHIFT))
+			# Never slide a drawing out of its own cell: a centred frame that loses
+			# a strip of itself to the clip is worse than an off-centre one. A
+			# drawing that already fills the cell keeps the loose cap instead.
+			var room_left := box.position.x
+			var room_right := cell.x - (box.position.x + box.size.x)
+			if room_left >= 0 and room_right >= 0:
+				drift = clampi(drift, -room_left, room_right)
+			else:
+				drift = clampi(drift, -int(cell.x * FOOT_SHIFT), int(cell.x * FOOT_SHIFT))
 			var at := Vector2i(
 				column * cell.x + drift,
 				clampi(floor_y - (box.position.y + box.size.y),
@@ -523,6 +553,47 @@ func _grow(image: Image, box: Rect2i, factor: float) -> Image:
 		clampi(box.position.y - (content.get_height() - box.size.y),
 			0, image.get_height() - content.get_height()))
 	out.blit_rect(content, Rect2i(Vector2i.ZERO, content.get_size()), at)
+	return out
+
+
+## Draws an ink line where a frame's silhouette meets its transparent margin and
+## flattens the colours into bands, which is the look Dabik's sheet carries: an
+## outline, a light plane and a shade plane, rather than a soft render.
+func _ink(image: Image) -> Image:
+	var out := image.duplicate() as Image
+	var width := out.get_width()
+	var height := out.get_height()
+	var edge := []
+	for y in height:
+		for x in width:
+			if out.get_pixel(x, y).a <= 0.5:
+				continue
+			var open := false
+			for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var next: Vector2i = Vector2i(x, y) + step
+				if next.x < 0 or next.y < 0 or next.x >= width or next.y >= height:
+					open = true
+					break
+				if out.get_pixelv(next).a <= 0.5:
+					open = true
+					break
+			if open:
+				edge.append(Vector2i(x, y))
+	# Where the outline lands, use the shade colour rather than black: the ink on
+	# Dabik's sheet is a dark violet, not a void.
+	for point in edge:
+		var colour := out.get_pixelv(point)
+		var shade := (colour.r + colour.g + colour.b) / 3.0 * INK_SHADE
+		out.set_pixelv(point, Color(shade * 0.92, shade * 0.9, shade * 1.12, colour.a))
+	for y in height:
+		for x in width:
+			var colour := out.get_pixel(x, y)
+			if colour.a <= 0.04:
+				continue
+			out.set_pixel(x, y, Color(
+				roundf(colour.r * INK_LEVELS) / INK_LEVELS,
+				roundf(colour.g * INK_LEVELS) / INK_LEVELS,
+				roundf(colour.b * INK_LEVELS) / INK_LEVELS, colour.a))
 	return out
 
 
