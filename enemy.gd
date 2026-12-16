@@ -158,6 +158,9 @@ var holding_token := false
 @onready var shape: CollisionShape3D = $CollisionShape3D
 
 var _material: StandardMaterial3D
+## Steering: seek and arrive toward a slot, separation from the other bodies, and
+## a wall slide that keeps the body on the road.
+var _steering := EnemySteering.new()
 var _sprite: AnimatedSprite3D
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
@@ -425,22 +428,50 @@ func _circle(mult: float) -> void:
 
 
 func _move_to(point: Vector3, mult: float) -> void:
-	var to := point - global_position
-	to.y = 0.0
-	if to.length() < 0.08:
+	var desired := _steering.arrive(global_position, point, speed * mult, )
+	desired += _neighbour_push()
+	desired = _stay_on_road(desired)
+	if desired.length() < 0.08:
 		_stop()
 		return
-	direction = to.normalized()
-	velocity.x = direction.x * speed * mult
-	velocity.z = direction.z * speed * mult
+	direction = desired.normalized()
+	velocity.x = desired.x
+	velocity.z = desired.z
+
+
+## The steer that keeps this body out of the other bodies' space.
+func _neighbour_push() -> Vector3:
+	var others: Array = []
+	if director:
+		others = director.enemies()
+	if others.size() <= 1:
+		return Vector3.ZERO
+	var crowd := []
+	for other in others:
+		if other != self:
+			crowd.append(other)
+	return _steering.separate(global_position, crowd)
+
+
+## Keeps a desired velocity inside the walkable rectangle.
+func _stay_on_road(desired: Vector3) -> Vector3:
+	var area: Rect2 = director.bounds if director else playfield
+	return _steering.inside(global_position, desired, area, _body_radius())
+
+
+func _body_radius() -> float:
+	if shape and shape.shape is CapsuleShape3D:
+		return (shape.shape as CapsuleShape3D).radius
+	return 0.0
 
 
 func _retreat() -> void:
 	var away := -direction
 	if away.length() < 0.01:
 		away = Vector3.LEFT
-	velocity.x = away.x * speed * 1.4
-	velocity.z = away.z * speed * 1.4
+	var flee := _stay_on_road(away * speed * 1.4 + _neighbour_push())
+	velocity.x = flee.x
+	velocity.z = flee.z
 	_strafe_time = 0.0
 
 
@@ -450,8 +481,9 @@ func _strafe_step(dt: float) -> void:
 		_strafe_time = STRAFE_TIME
 		_strafe = -_strafe
 	var side := Vector3(-direction.z, 0.0, direction.x) * _strafe
-	velocity.x = side.x * speed * 0.6
-	velocity.z = side.z * speed * 0.6
+	var sidestep := _stay_on_road(side * speed * 0.6 + _neighbour_push())
+	velocity.x = sidestep.x
+	velocity.z = sidestep.z
 
 
 ## One bounded back-away step. A continuous retreat would let a ranged enemy
@@ -536,13 +568,9 @@ func _clamp_to_playfield() -> void:
 	var area: Rect2 = director.bounds if director else playfield
 	# Stay the body's own width inside the edge of the road, so a wider brute
 	# cannot hang half of itself over the lane.
-	var body_radius := 0.0
-	if shape and shape.shape is CapsuleShape3D:
-		body_radius = (shape.shape as CapsuleShape3D).radius
-	var x := clampf(global_position.x, area.position.x + body_radius, area.end.x - body_radius)
-	var z := clampf(global_position.z, area.position.y + body_radius, area.end.y - body_radius)
-	if x != global_position.x or z != global_position.z:
-		global_position = Vector3(x, global_position.y, z)
+	var kept := _steering.clamp_inside(global_position, area, _body_radius())
+	if not kept.is_equal_approx(global_position):
+		global_position = kept
 
 
 func _face_target() -> void:
