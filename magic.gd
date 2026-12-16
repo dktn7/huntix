@@ -294,7 +294,9 @@ func _cast_step() -> bool:
 		push = push.normalized() * STEP_PUSH
 	else:
 		push = Vector3.ZERO
-	target.health.damage(STEP_DAMAGE, actor, push)
+	var landed: bool = target.health.damage(STEP_DAMAGE, actor, push)
+	if landed and stage != null and target == stage.boss:
+		stage.note_boss_move(&"step")
 	if mod_siphon:
 		var health := actor.get_node_or_null("Health") as Health
 		if health:

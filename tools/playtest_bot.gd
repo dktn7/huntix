@@ -67,6 +67,7 @@ var purchases: Array = []
 var buy_next_tick := 0
 var cards_picked: Array = []
 var card_index := -1
+var next_step_tick := 0
 
 
 func _initialize() -> void:
@@ -421,6 +422,16 @@ func try_buy() -> void:
 			return
 
 
+## Casts Shadow Step when the target is in spell range and it is ready.
+func try_step(gap: float) -> void:
+	if tick < next_step_tick or gap > 5.5:
+		return
+	var magic := actor.get_node_or_null("Magic") as Magic
+	if magic and magic.can_cast(Magic.STEP):
+		tap(KEY_E)
+		next_step_tick = tick + 6
+
+
 func play_aggressive(target) -> void:
 	if target == null:
 		# No enemy yet: hold the middle of the deck.
@@ -429,6 +440,7 @@ func play_aggressive(target) -> void:
 		return
 	var to := flat_to(target.global_position)
 	var gap := to.length()
+	try_step(gap)
 	if gap > 1.5:
 		steer(to)
 		if gap > 3.6 and actor.cooldown <= 0:
@@ -450,6 +462,7 @@ func play_cautious(target) -> void:
 		return
 	var to := flat_to(target.global_position)
 	var gap := to.length()
+	try_step(gap)
 	var low: bool = actor.health.current_health < 45.0
 	if low and gap < 4.5:
 		retreat_ticks += 1
@@ -535,6 +548,10 @@ func report() -> void:
 		note("Too easy: the stage cleared with almost no damage taken.")
 	elif won and down_ticks.size() >= 2:
 		note("Close run: the player went down %d times." % down_ticks.size())
+	if won and stage.boss_grade == "C":
+		note("Boss rank C: the boss took long or the fight used few moves.")
+	elif won and stage.boss_grade == "S":
+		note("Boss rank S: fast kill with a varied moveset.")
 	if swings > 0 and rate < 35.0:
 		note("Many swings miss: only %d of %d landed." % [landed, swings])
 	if misses > 0 and miss_gap > 2.7:
@@ -596,6 +613,13 @@ func report() -> void:
 	lines.append("| Essence left | %d |" % left)
 	lines.append("| Upgrades bought | %s |" % (", ".join(purchases) if not purchases.is_empty() else "none"))
 	lines.append("| Cards picked | %s |" % (", ".join(cards_picked) if not cards_picked.is_empty() else "none"))
+	if stage.boss_grade != "":
+		var moves: Array = []
+		for move in stage.boss_moves:
+			moves.append(str(move))
+		lines.append("| Boss fight time | %.1f s |" % stage.boss_fight_time)
+		lines.append("| Boss moves that hit | %s |" % (", ".join(moves) if not moves.is_empty() else "none"))
+		lines.append("| Boss rank | %s (+%d essence, +%d xp) |" % [stage.boss_grade, stage.boss_bonus_essence, stage.boss_bonus_xp])
 	if pause_tested:
 		lines.append("| Pause test | paused %s at %s, moved %.2f units while paused |" % [seconds(pause_spent), seconds(pause_start_tick), pause_move])
 	else:

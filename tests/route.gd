@@ -1,5 +1,7 @@
 extends SceneTree
 
+const IDLE_SHEET = preload("res://base/idle.png")
+
 var tick := 0
 var actor
 var misses := 0
@@ -73,7 +75,7 @@ func _physics_process(_delta):
 			check(actor.blink_time<=0 and actor.cooldown>0,"cooldown")
 			button(JOY_BUTTON_B,false)
 		132:
-			check(actor.sprite.frame==24,"no running at wall")
+			check(actor.sprite.texture==IDLE_SHEET and actor.sprite.frame>=8 and actor.sprite.frame<16,"no running at wall")
 			check(actor.position.x<=15.51 and actor.position.x>15,"right boundary")
 			stick(JOY_AXIS_LEFT_X,0)
 			key(KEY_A,true)
@@ -88,7 +90,7 @@ func _physics_process(_delta):
 			key(KEY_A,false)
 			key(KEY_S,false)
 		260:
-			check(actor.position.z>-1 and actor.is_on_floor() and actor.sprite.frame==24,"stop and idle")
+			check(actor.position.z>-1 and actor.is_on_floor() and actor.sprite.texture==IDLE_SHEET,"stop and idle")
 			key(KEY_S,true)
 		300:
 			check(actor.position.z>4 and actor.position.z<=4.11,"front boundary")

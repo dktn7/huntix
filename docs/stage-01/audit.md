@@ -16,8 +16,10 @@ and compared movement and environment against the legacy docs. No file in
 ## 1. Current status
 
 - Zone loop works end to end in the real scene: 11 wave enemies -> 1.2 s
-  gap -> VRAEL (600 HP, two phases) -> `ZONE CLEAR`, 12 kills, 335 essence,
-  500 boss XP.
+  gap -> VRAEL (600 HP, two phases) -> `ZONE CLEAR`, 12 kills. The boss base
+  drop is 200 essence / 500 XP plus a rank bonus (S to C) from clear speed,
+  moves that hit and downs; zone 1 to 4 scaling is in `progression.md`. Base
+  rank A clear: 435 essence.
 - 18 suites pass, 0 failures, 0 script errors: `boss` 59, `stage` 51,
   `stats` 51, `audio` 69, `cards` 103, `magic` 95, `upgrades` 70,
   `health` 43, `depth` 44, and 9 more (route, facing, attack, enemy,
@@ -27,6 +29,10 @@ and compared movement and environment against the legacy docs. No file in
   63.6 s, 0 kills, 3/3 downs.
 - Four boss frames were captured and viewed (`docs/stage-01/boss-*.png`):
   banner, Flame Charge telegraph, phase 2 pools, `ZONE CLEAR` splash.
+- Presentation now draws Dabik from the animation kit (`base/` sheets and
+  signal-driven clips; see `animation.md`). Movement rules in section 2 are
+  unchanged: Blink still has no i-frames, attacks and spells still move at full
+  speed, and air attacks and spells are still allowed.
 - Not checked: human players, physical keyboard/gamepad, real audio output,
   fullscreen on real hardware, export, `tests/cloud.sh` (needs
   `/workspace/huntix-tools`, which is missing). Bots are scripts, not people.

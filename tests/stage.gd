@@ -156,7 +156,7 @@ func _physics_process(_delta):
 				verify(stage.kills == 12, "all twelve enemies counted")
 				verify(stage.enemies.is_empty() and stage.boss == null, "enemies and boss are gone after the win")
 				verify(hud.result_visible and hud.result_title == "ZONE CLEAR", "hud shows the clear panel")
-				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 12 / 12", "clear panel shows the kills")
+				verify(hud.result_lines.size() == 7 and hud.result_lines[0] == "KILLS 12 / 12", "clear panel shows the kills and the boss rank")
 				verify(stage.elapsed > 7.0, "run time is counted")
 				verify(hud.stage_time.begins_with("TIME 0:"), "hud shows the run time")
 				frozen_elapsed = stage.elapsed

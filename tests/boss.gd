@@ -128,6 +128,11 @@ func _physics_process(_delta):
 			verify(hud.boss == boss and hud.boss_ratio == 1.0 and hud.boss_phase == 1, "the HUD boss bar starts full")
 			verify(hud.stage_wave == "BOSS FIGHT" and hud.stage_kills == "KILLS 11 / 12", "the HUD plate reads BOSS FIGHT during the fight")
 			verify(hud.result_visible == false, "no result panel during the boss fight")
+			# Two different moves hit the boss; a repeat counts once.
+			stage.note_boss_move(&"light")
+			stage.note_boss_move(&"heavy")
+			stage.note_boss_move(&"light")
+			verify(stage.boss_moves == [&"light", &"heavy"], "the boss fight records unique moves that hit")
 			place_actor(boss.global_position + Vector3(-3.2, 0.0, 0.0))
 			mark_hp = actor.health.current_health
 			sub = "wait_charge"
@@ -275,10 +280,14 @@ func _physics_process(_delta):
 				verify(stage.state == Stage.WON, "defeating VRAEL clears the zone")
 				verify(stage.kills == 12 and stats.kills == 12, "the boss counts as the twelfth kill")
 				verify(stage.boss == null, "the boss leaves the stage")
-				verify(stage.essence.amount == 335 and stats.essence_earned == 335, "the boss pays 200 essence on top of the waves")
+				verify(stage.boss_grade == "S" and stage.boss_bonus_essence == 150 and stage.boss_bonus_xp == 250, "a fast two-move boss kill earns rank S and its drop bonus")
+				verify(stage.boss_moves == [&"light", &"heavy"], "the boss rank keeps the moves that hit it")
+				verify(stage.essence.amount == 485 and stats.essence_earned == 485, "the boss pays 200 base plus 150 rank S essence on top of the waves")
 				verify(hud.result_visible and hud.result_title == "ZONE CLEAR", "the result panel says ZONE CLEAR")
-				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 12 / 12", "the panel shows twelve kills")
-				verify(hud.result_lines[5] == "ESSENCE 335", "the panel shows the boss reward")
+				verify(hud.result_lines.size() == 7 and hud.result_lines[0] == "KILLS 12 / 12", "the panel shows twelve kills and the rank line")
+				verify(hud.result_lines[5] == "ESSENCE 485", "the panel shows the boss reward and bonus")
+				verify(hud.result_lines[6] == "VRAEL RANK S   +150 ESSENCE   +250 XP", "the panel shows the VRAEL rank and drop bonus")
+				verify(hud.result_rank == "S" and hud.result_bonus_essence == 150 and hud.result_bonus_xp == 250, "the HUD keeps the rank for the clear splash")
 				phase = 2
 				t = 0
 		return false
