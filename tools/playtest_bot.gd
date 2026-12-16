@@ -65,6 +65,8 @@ var max_attackers := 0
 var miss_dot_sum := 0.0
 var purchases: Array = []
 var buy_next_tick := 0
+var cards_picked: Array = []
+var card_index := -1
 
 
 func _initialize() -> void:
@@ -120,6 +122,8 @@ func start_run() -> void:
 	stage.finished.connect(_on_finished)
 	if stage.upgrades:
 		stage.upgrades.bought.connect(_on_bought)
+	if stage.cards:
+		stage.cards.picked.connect(_on_card_picked)
 	print("BOT ", profile, " started, stage ", stage.state, " wave ", stage.wave)
 
 
@@ -201,6 +205,10 @@ func _on_finished(result: bool) -> void:
 
 func _on_bought(id: StringName, level: int) -> void:
 	purchases.append("%s LV %d" % [stage.upgrades.title_of(id), level])
+
+
+func _on_card_picked(id: StringName, _level: int) -> void:
+	cards_picked.append(stage.cards.title_of(id))
 
 
 func finish(result: bool) -> void:
@@ -332,6 +340,11 @@ func run_pause_test() -> void:
 
 
 func decide() -> void:
+	# A level-up card pick pauses the tree. Pick with real key presses.
+	var screen := current_scene.get_node_or_null("HUD/CardScreen") as CardScreen
+	if screen and screen.active:
+		play_cards(screen)
+		return
 	if paused:
 		# The tree is paused; the bot just waits for the resume key.
 		return
@@ -348,6 +361,28 @@ func decide() -> void:
 			play_cautious(target)
 		_:
 			play_masher()
+
+
+func play_cards(screen: CardScreen) -> void:
+	if card_index < 0:
+		var want: Array = []
+		match profile:
+			"aggressive":
+				want = [&"stat-sharpened-edge", &"dabik-phantom-trail", &"dabik-double-blink"]
+			"cautious":
+				want = [&"stat-iron-skin", &"dabik-soul-siphon", &"stat-swift-soles"]
+			_:
+				want = [&"stat-swift-soles", &"stat-iron-skin", &"dabik-soul-siphon"]
+		card_index = 0
+		for id in want:
+			if screen.choices.has(id):
+				card_index = screen.choices.find(id)
+				break
+	if screen.selected == card_index:
+		tap(KEY_ENTER)
+		card_index = -1
+	else:
+		tap(KEY_RIGHT)
 
 
 func try_buy() -> void:
@@ -544,6 +579,7 @@ func report() -> void:
 	lines.append("| Essence spent | %d |" % maxi(0, earned - left))
 	lines.append("| Essence left | %d |" % left)
 	lines.append("| Upgrades bought | %s |" % (", ".join(purchases) if not purchases.is_empty() else "none"))
+	lines.append("| Cards picked | %s |" % (", ".join(cards_picked) if not cards_picked.is_empty() else "none"))
 	if pause_tested:
 		lines.append("| Pause test | paused %s at %s, moved %.2f units while paused |" % [seconds(pause_spent), seconds(pause_start_tick), pause_move])
 	else:

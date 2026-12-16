@@ -3,7 +3,8 @@ extends SceneTree
 # Checks the legacy pause menu in the real scene: Esc opens it on Resume and
 # pauses the tree, Up/Down moves the menu, Run Stats and Controls open the right
 # sheet without resuming, Esc and pad B close the sheet first, Esc at the root
-# resumes, and Quit to Title asks for a confirm and returns to the title screen.
+# resumes, Quit to Title and Abandon Run each ask for a confirm and return to
+# the title screen.
 # The suite checks the flow, the state and the bindings, not the rendered look.
 
 var tick := 0
@@ -16,6 +17,7 @@ var stage: Stage
 var hud
 var menu: PauseMenu
 var title: TitleScreen
+var abandoned := false
 
 
 func _initialize():
@@ -59,6 +61,10 @@ func tap_pad(button: int):
 	Input.flush_buffered_events()
 
 
+func _on_abandoned():
+	abandoned = true
+
+
 func grab():
 	game = current_scene.get_node("GameState") as GameState
 	stage = current_scene.get_node("Stage") as Stage
@@ -76,10 +82,12 @@ func _physics_process(_delta):
 			1:
 				grab()
 				scene_id = current_scene.get_instance_id()
+				menu.run_abandoned.connect(_on_abandoned)
 				title.begin()
 				stage.stop()
 				verify(menu is PauseMenu, "the scene has the PauseMenu node")
 				verify(not menu.active and not menu.visible, "the pause menu stays closed during the run")
+				verify(PauseMenu.ITEMS.size() == 6 and PauseMenu.ITEMS[4] == "Abandon Run" and PauseMenu.ITEMS[5] == "Quit to Title", "the pause menu has six rows with Abandon Run before Quit to Title")
 				verify(InputMap.has_action("pause_confirm") and InputMap.has_action("pause_up") and InputMap.has_action("pause_down"), "the pause menu actions exist")
 			3:
 				tap_key(KEY_ESCAPE)
@@ -121,14 +129,26 @@ func _physics_process(_delta):
 			30:
 				tap_key(KEY_DOWN)
 			32:
-				verify(menu.selected == 4, "Down moves to Settings then Quit to Title")
-				tap_key(KEY_ENTER)
+				tap_key(KEY_DOWN)
 			34:
-				verify(menu.confirm and not menu.confirm_yes and game.paused and paused, "Quit to Title asks for a confirm with No selected")
+				verify(menu.selected == 5, "Down moves past Settings and Abandon Run to Quit to Title")
+				tap_key(KEY_ENTER)
 			36:
-				tap_key(KEY_LEFT)
+				verify(menu.confirm and not menu.confirm_yes and game.paused and paused, "Quit to Title asks for a confirm with No selected")
+				verify(menu.confirm_title() == "Quit to Title?" and menu.confirm_message() == PauseMenu.CONFIRM_MESSAGE, "Quit to Title shows its own confirm copy")
+				tap_key(KEY_ESCAPE)
 			38:
-				verify(menu.confirm and menu.confirm_yes, "Left moves the confirm to Yes")
+				verify(not menu.confirm and menu.confirm_action == "" and menu.active and game.paused and paused, "Esc closes the confirm and keeps the run paused")
+				tap_key(KEY_UP)
+			40:
+				verify(menu.selected == 4, "Up moves to Abandon Run")
+				tap_key(KEY_ENTER)
+			42:
+				verify(menu.confirm and menu.confirm_action == "abandon" and not menu.confirm_yes and game.paused and paused, "Abandon Run asks for a confirm with No selected")
+				verify(menu.confirm_title() == "Abandon Run?" and menu.confirm_message() == PauseMenu.ABANDON_MESSAGE, "Abandon Run shows the title-screen confirm copy")
+				tap_key(KEY_LEFT)
+			44:
+				verify(menu.confirm and menu.confirm_yes, "Left moves the Abandon Run confirm to Yes")
 				tap_key(KEY_ENTER)
 				phase = 1
 				wait = 0
@@ -136,14 +156,15 @@ func _physics_process(_delta):
 		wait += 1
 		if current_scene.get_instance_id() == scene_id:
 			if wait > 30:
-				verify(false, "Quit to Title reloads the scene")
+				verify(false, "Abandon Run reloads the scene")
 				quit(1)
-			return false
+				return false
 		if current_scene.get_node_or_null("HUD/PauseMenu") == null:
 			return false
 		grab()
-		verify(title is TitleScreen and title.active and title.visible, "Quit to Title shows the title screen again")
-		verify(game.at_title and not game.begun, "Quit to Title clears the run and holds the title")
+		verify(abandoned, "Abandon Run emits run_abandoned before the reload")
+		verify(title is TitleScreen and title.active and title.visible, "Abandon Run shows the title screen again")
+		verify(game.at_title and not game.begun, "Abandon Run clears the run and holds the title")
 		verify(not menu.active and not menu.visible, "the pause menu is closed at the title screen")
 		verify(stage.state == Stage.IDLE, "the stage is idle at the title screen")
 		quit(1 if missed else 0)

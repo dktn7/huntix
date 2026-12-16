@@ -3,21 +3,26 @@ extends Control
 
 ## Legacy pause menu adapted to the solo Stage 01 build. It opens on
 ## `GameState.paused_changed` while a run is live and uses the legacy pause art
-## and layout: the PAUSED panel with Resume, Run Stats, Controls, Settings and
-## Quit to Title on the left, and the run stats or controls sheet on the right.
-## Run Stats and Controls open inside the right sheet; Esc or gamepad B closes
-## that sheet first. Settings opens the shared settings card over the pause
-## screen. Quit to Title asks for a Yes/No confirm and then reloads the scene at
-## the title screen. The full legacy menu items (Abandon Run, hub context,
-## co-op quick pause) are left out until they exist.
+## and layout: the PAUSED panel with Resume, Run Stats, Controls, Settings,
+## Abandon Run and Quit to Title on the left, and the run stats or controls
+## sheet on the right. Run Stats and Controls open inside the right sheet; Esc
+## or gamepad B closes that sheet first. Settings opens the shared settings
+## card over the pause screen. Abandon Run and Quit to Title each ask for a
+## Yes/No confirm and then reload the scene at the title screen; the solo build
+## has no hub, so both return to the title with a fresh run. Hub context and
+## co-op quick pause are left out until they exist.
 
 ## The player resumed the run from the menu.
 signal resumed
+## The player confirmed Abandon Run. Emitted before the scene reloads.
+signal run_abandoned
 ## The player confirmed Quit to Title. Emitted before the scene reloads.
 signal quit_to_title_requested
 
 const BACKGROUND := preload("res://art/ui/bg-pause.jpeg")
-const ITEMS := ["Resume", "Run Stats", "Controls", "Settings", "Quit to Title"]
+const ITEMS := ["Resume", "Run Stats", "Controls", "Settings", "Abandon Run", "Quit to Title"]
+const ABANDON_TITLE := "Abandon Run?"
+const ABANDON_MESSAGE := "End this run and return to the title? Current zone progress will reset."
 const CONFIRM_TITLE := "Quit to Title?"
 const CONFIRM_MESSAGE := "Quit to title? Current run progress will be lost for this session."
 
@@ -42,10 +47,12 @@ var active := false
 var selected := 0
 ## Right sheet: "", "stats" or "controls".
 var panel := ""
-## True while the Quit to Title confirm is open.
+## True while a confirm is open (Abandon Run or Quit to Title).
 var confirm := false
 ## Confirm choice: false is No, true is Yes.
 var confirm_yes := false
+## Which confirm is open: "abandon" or "quit". Empty when none is open.
+var confirm_action := ""
 
 var game: GameState
 var stage: Stage
@@ -92,6 +99,7 @@ func _open() -> void:
 	panel = ""
 	confirm = false
 	confirm_yes = false
+	confirm_action = ""
 	_time = 0.0
 	queue_redraw()
 
@@ -103,6 +111,7 @@ func _close() -> void:
 	visible = false
 	panel = ""
 	confirm = false
+	confirm_action = ""
 	queue_redraw()
 
 
@@ -152,6 +161,7 @@ func handle_back() -> bool:
 		return false
 	if confirm:
 		confirm = false
+		confirm_action = ""
 		_ui_sound(&"menu_back")
 		queue_redraw()
 		return true
@@ -191,16 +201,41 @@ func _activate() -> void:
 		4:
 			confirm = true
 			confirm_yes = false
+			confirm_action = "abandon"
 			queue_redraw()
+		5:
+			confirm = true
+			confirm_yes = false
+			confirm_action = "quit"
+			queue_redraw()
+
+
+## Heading of the open confirm. Empty when no confirm is open.
+func confirm_title() -> String:
+	if not confirm:
+		return ""
+	return ABANDON_TITLE if confirm_action == "abandon" else CONFIRM_TITLE
+
+
+## Body text of the open confirm. Empty when no confirm is open.
+func confirm_message() -> String:
+	if not confirm:
+		return ""
+	return ABANDON_MESSAGE if confirm_action == "abandon" else CONFIRM_MESSAGE
 
 
 func _resolve_confirm() -> void:
 	if not confirm:
 		return
+	var action := confirm_action
 	confirm = false
+	confirm_action = ""
 	_ui_sound(&"menu_confirm" if confirm_yes else &"menu_back")
 	if confirm_yes:
-		quit_to_title_requested.emit()
+		if action == "abandon":
+			run_abandoned.emit()
+		else:
+			quit_to_title_requested.emit()
 		if game:
 			game.quit_to_title()
 	queue_redraw()
@@ -360,6 +395,7 @@ func _draw_right(rect: Rect2, k: float) -> void:
 			["PAUSE", "ESC", "START"],
 			["RESTART", "R", "BACK"],
 			["UPGRADES", "1 / 2", "-"],
+			["CARDS", "A / D, ENTER", "D-PAD, A"],
 		]
 		var table_y := y0 + 48.0 * k
 		var col_action := x
@@ -403,8 +439,8 @@ func _draw_confirm(w: float, h: float, k: float) -> void:
 	draw_rect(card, Color(0.071, 0.047, 0.122, 0.96))
 	draw_rect(card, Color(0.91, 0.85, 1.0, 0.32), false, 1.0)
 	var pad := 28.0 * k
-	draw_string(font, Vector2(card.position.x + pad, card.position.y + 46.0 * k), CONFIRM_TITLE.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * k), BODY_TEXT)
-	draw_multiline_string(font, Vector2(card.position.x + pad, card.position.y + 76.0 * k), CONFIRM_MESSAGE, HORIZONTAL_ALIGNMENT_LEFT, card_w - pad * 2.0, int(13.0 * k), 2, Color(0.91, 0.85, 1.0, 0.85))
+	draw_string(font, Vector2(card.position.x + pad, card.position.y + 46.0 * k), confirm_title().to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * k), BODY_TEXT)
+	draw_multiline_string(font, Vector2(card.position.x + pad, card.position.y + 76.0 * k), confirm_message(), HORIZONTAL_ALIGNMENT_LEFT, card_w - pad * 2.0, int(13.0 * k), 2, Color(0.91, 0.85, 1.0, 0.85))
 	var btn_gap := 12.0 * k
 	var btn_w := (card_w - pad * 2.0 - btn_gap) * 0.5
 	var btn_h := 38.0 * k

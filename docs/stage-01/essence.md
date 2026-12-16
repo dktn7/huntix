@@ -15,7 +15,7 @@ essence earned in the run.
 |---|---|---|
 | `essence.gd` | new | Class `Essence`: the spendable wallet of one run |
 | `upgrades.gd` | new | Class `Upgrades`: two upgrades, prices, level effects, keys 1 and 2 |
-| `enemy.gd` | changed | New export `essence_reward`, default 10 |
+| `enemy.gd` | changed | New export `essence_reward`, default 10; later per-kind rewards 10, 15 and 30 in the three enemy scenes (see `docs/stage-01/magic.md`) |
 | `stage.gd` | changed | Finds the `Essence` and `Upgrades` children; pays kills; resets both |
 | `run_stats.gd` | changed | New value `essence_earned` and `add_essence(value)` |
 | `city_breach.tscn` | changed | `Essence` and `Upgrades` nodes under `Stage` |

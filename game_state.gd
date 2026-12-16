@@ -48,6 +48,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if at_title:
 		return
+	# A level-up card pick owns the input: pause and restart wait until it ends.
+	var card_screen := get_node_or_null("../HUD/CardScreen") as CardScreen
+	if card_screen and card_screen.is_open():
+		return
 	if event.is_action_pressed("pause"):
 		var menu := get_node_or_null("../HUD/PauseMenu") as PauseMenu
 		if paused and menu and menu.is_open() and menu.handle_back():

@@ -6,8 +6,10 @@ extends Control
 const INK = Color("0b0d1ae8")
 const GOLD = Color("ffc277")
 const VIOLET = Color("c3a0ff")
+const MANA = Color("8b7bff")
 const HP_LOW = Color("ff6b78")
 const MUTED = Color("c9c2d6")
+const LOCKED = Color("6d6680")
 # Cached from the health signal so drawing never reads gameplay state directly.
 var health_ratio := 1.0
 var health_text := ""
@@ -32,6 +34,19 @@ var essence: Essence
 var upgrades: Upgrades
 var essence_text := ""
 var upgrade_lines := PackedStringArray()
+# Mana and spells, cached from the Magic node.
+var magic: Magic
+var mana_ratio := 1.0
+var mana_text := ""
+var spell_lines := PackedStringArray()
+# Hunter level and XP, cached from the Levels node.
+var levels: Levels
+var level_text := ""
+var xp_ratio := 0.0
+# Level-up flash: time left, title and sub line.
+var level_flash_time := 0.0
+var level_flash_title := ""
+var level_flash_sub := ""
 
 func _ready():
 	if health:
@@ -53,8 +68,22 @@ func _ready():
 			essence.changed.connect(_on_essence_changed)
 		if upgrades:
 			upgrades.changed.connect(_on_essence_changed)
+		levels = stage.get_node_or_null("Levels") as Levels
+		if levels:
+			levels.changed.connect(_refresh_levels)
+			levels.leveled.connect(_on_leveled)
+		var cards := stage.get_node_or_null("Cards") as Cards
+		if cards:
+			cards.changed.connect(_refresh_spells)
+			cards.offered.connect(_on_cards_offered)
 		_refresh_stage()
 		_refresh_essence()
+		_refresh_levels()
+	magic = actor.get_node_or_null("Magic") as Magic
+	if magic:
+		magic.mana_changed.connect(_on_mana_changed)
+		magic.spell_cast.connect(_on_spell_cast)
+		_on_mana_changed(magic.mana, magic.max_mana)
 
 func _on_health_changed(current: float, maximum: float):
 	health_ratio = clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
@@ -104,6 +133,56 @@ func _refresh_essence():
 			index += 1
 	queue_redraw()
 
+func _on_mana_changed(current: float, maximum: float):
+	mana_ratio = clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
+	mana_text = "MANA %d / %d" % [roundi(current), roundi(maximum)]
+	_refresh_spells()
+	queue_redraw()
+
+
+func _on_spell_cast(_id: StringName):
+	_refresh_spells()
+	queue_redraw()
+
+
+func _refresh_spells():
+	spell_lines = PackedStringArray()
+	if magic == null:
+		return
+	for id in [Magic.STEP, Magic.CLONE]:
+		var line := "%s  %s" % [magic.hint_of(id), magic.title_of(id)]
+		if not magic.is_unlocked(id):
+			line += "  LV %d" % Magic.CLONE_LEVEL
+		elif id == Magic.STEP and magic.mod_double_blink:
+			line += "  x%d" % magic.step_charges
+		spell_lines.append(line)
+	queue_redraw()
+
+
+func _refresh_levels():
+	if levels == null:
+		return
+	xp_ratio = levels.progress()
+	if levels.is_max():
+		level_text = "LEVEL %d   MAX" % levels.level
+	else:
+		level_text = "LEVEL %d   XP %d / %d" % [levels.level, levels.xp, levels.next_threshold()]
+	queue_redraw()
+
+
+func _on_cards_offered(_choices: Array, _level: int):
+	# The card screen replaces the level-up flash while a pick is open.
+	level_flash_time = 0.0
+	queue_redraw()
+
+
+func _on_leveled(level: int):
+	level_flash_time = 2.0
+	level_flash_title = "LEVEL %d" % level
+	level_flash_sub = "SHADOW CLONE UNLOCKED" if level >= Magic.CLONE_LEVEL else "+%d MAX MANA" % int(Magic.LEVEL_MANA_BONUS)
+	queue_redraw()
+
+
 func _on_stage_finished(won: bool):
 	result_visible = true
 	result_time = 0.0
@@ -135,6 +214,8 @@ func _process(dt):
 		downed_left = respawn.time_left
 	if result_visible:
 		result_time += dt
+	if level_flash_time > 0.0:
+		level_flash_time = maxf(0.0, level_flash_time - dt)
 	queue_redraw()
 
 func label_at(pos, text, height, tint):
@@ -169,11 +250,18 @@ func _draw():
 	draw_rect(Rect2(30,110,4,10),VIOLET)
 	draw_rect(Rect2(38,113,233*health_ratio,4),HP_LOW.lerp(GOLD,clampf(health_ratio*2.0,0.0,1.0)))
 	label_at(Vector2(30,134),health_text,11,Color("9d94ad"))
+	# Mana shares the health line: bar under it, value on the right.
+	if mana_text != "":
+		var manaw := ThemeDB.fallback_font.get_string_size(mana_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
+		label_at(Vector2(275-manaw,134),mana_text,11,MANA)
+		draw_rect(Rect2(30,140,245,10),INK)
+		draw_rect(Rect2(30,140,4,10),VIOLET)
+		draw_rect(Rect2(38,143,233*mana_ratio,4),MANA)
 	# Essence and the two upgrades; keys 1 and 2 buy them.
 	if essence_text != "":
-		draw_rect(Rect2(30,144,245,64),INK)
-		draw_rect(Rect2(30,144,4,64),VIOLET)
-		label_at(Vector2(44,162),essence_text,13,GOLD)
+		draw_rect(Rect2(30,158,245,64),INK)
+		draw_rect(Rect2(30,158,4,64),VIOLET)
+		label_at(Vector2(44,176),essence_text,13,GOLD)
 		var row := 0
 		for line in upgrade_lines:
 			var tint := MUTED
@@ -183,8 +271,26 @@ func _draw():
 					tint = VIOLET
 				elif upgrades.can_buy(id):
 					tint = GOLD
-			label_at(Vector2(44,178+row*16),line,11,tint)
+			label_at(Vector2(44,192+row*16),line,11,tint)
 			row += 1
+	# Hunter level, XP bar and the two shadow spells.
+	if level_text != "":
+		draw_rect(Rect2(30,230,245,62),INK)
+		draw_rect(Rect2(30,230,4,62),VIOLET)
+		label_at(Vector2(44,248),level_text,13,GOLD)
+		draw_rect(Rect2(44,254,217,4),Color("484354"))
+		draw_rect(Rect2(44,254,217*xp_ratio,4),GOLD)
+		var spell_row := 0
+		for line in spell_lines:
+			var tint := MUTED
+			if magic and spell_row < 2:
+				var sid: StringName = Magic.STEP if spell_row == 0 else Magic.CLONE
+				if not magic.is_unlocked(sid):
+					tint = LOCKED
+				elif magic.can_cast(sid):
+					tint = GOLD
+			label_at(Vector2(44,271+spell_row*15),line,11,tint)
+			spell_row += 1
 	var x := size.x-250
 	draw_rect(Rect2(x,28,220,46),INK)
 	label_at(Vector2(x+16,58),"01",19,GOLD)
@@ -195,8 +301,8 @@ func _draw():
 		draw_rect(Rect2(x,82,220,46),INK)
 		label_at(Vector2(x+16,104),stage_wave + "   " + stage_kills,13,Color.WHITE)
 		label_at(Vector2(x+16,120),stage_time + "   " + stage_downs,12,Color("9d94ad"))
-	var prompt := "L STICK   Move      A   Jump      B   Blink      X   Light      Y   Heavy" if actor.using_pad else "WASD   Move      SPACE   Jump      SHIFT   Blink      J   Light      K   Heavy"
-	draw_rect(Rect2(30,size.y-66,600,36),INK)
+	var prompt := "L STICK Move    A Jump    B Blink    X Light    Y Heavy    RB Spell" if actor.using_pad else "WASD Move    SPACE Jump    SHIFT Blink    J Light    K Heavy    E Spell"
+	draw_rect(Rect2(30,size.y-66,640,36),INK)
 	label_at(Vector2(44,size.y-42),prompt,15,Color.WHITE)
 	var hint := "ESC   PAUSE      R   RESTART"
 	var hint_width := ThemeDB.fallback_font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
@@ -207,8 +313,32 @@ func _draw():
 	if downed and not result_visible:
 		centered("DOWNED",size.y*0.5,44,HP_LOW)
 		centered("RESPAWN IN %.1f" % maxf(downed_left,0.0),size.y*0.5+28,16,MUTED)
+	if level_flash_time > 0.0 and not result_visible:
+		_draw_level_flash()
 	if result_visible:
 		_draw_result()
+
+
+func _draw_level_flash() -> void:
+	var font := ThemeDB.fallback_font
+	var alpha := 1.0
+	var rise := 0.0
+	var age := 2.0 - level_flash_time
+	if age < 0.2:
+		alpha = clampf(age / 0.2, 0.0, 1.0)
+		rise = 10.0 * (1.0 - alpha)
+	elif level_flash_time < 0.4:
+		alpha = clampf(level_flash_time / 0.4, 0.0, 1.0)
+	if alpha <= 0.0:
+		return
+	var w := 340.0
+	var h := 78.0
+	var rect := Rect2((size.x - w) * 0.5, size.y * 0.77 - h * 0.5 + rise, w, h)
+	draw_rect(rect, _fade(INK, alpha))
+	draw_rect(rect, Color(1, 1, 1, 0.16 * alpha), false, 1.0)
+	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), _fade(VIOLET, alpha))
+	centered(level_flash_title, rect.position.y + 38, 28, _fade(GOLD, alpha))
+	centered(level_flash_sub, rect.position.y + 60, 12, _fade(VIOLET, alpha))
 
 
 func _result_rect() -> Rect2:

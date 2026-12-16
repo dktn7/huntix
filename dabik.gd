@@ -14,6 +14,8 @@ const DEPTH_WALK = 6
 const PIVOT = 0.1
 var cooldown := 0.0
 var blink_time := 0.0
+# Movement speed multiplier. The Swift Soles level-up card raises it.
+var speed_mult := 1.0
 var direction := Vector3.RIGHT
 enum Facing { SIDE, FRONT, BACK }
 var facing := Facing.SIDE
@@ -43,6 +45,7 @@ func _ready():
 		"blink": [KEY_SHIFT, KEY_NONE, JOY_BUTTON_B],
 		"light": [KEY_J, KEY_NONE, JOY_BUTTON_X],
 		"heavy": [KEY_K, KEY_NONE, JOY_BUTTON_Y],
+		"spell": [KEY_E, KEY_NONE, JOY_BUTTON_RIGHT_SHOULDER],
 	}
 	for action in bindings:
 		if InputMap.has_action(action):
@@ -105,7 +108,8 @@ func _physics_process(dt: float):
 		velocity = direction * 23
 		velocity.y = -0.5
 	else:
-		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(SPEED).move_toward(wish * SPEED, dt * 65)
+		var top_speed := SPEED * speed_mult
+		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed).move_toward(wish * top_speed, dt * 65)
 		velocity.x = speed.x
 		velocity.z = speed.z
 		if Input.is_action_just_pressed("jump") and is_on_floor():
@@ -189,6 +193,29 @@ func _physics_process(dt: float):
 	if material:
 		material.set_shader_parameter("yaw", yaw)
 		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
+
+## Turns Dabik toward a world point without moving him. Spell teleports use it.
+func face_point(point: Vector3):
+	var to := Vector3(point.x - position.x, 0.0, point.z - position.z)
+	if to.length() <= 0.01:
+		return
+	direction = to.normalized()
+	# Same axis preference as movement, so diagonals keep the side pose.
+	if absf(direction.z) > absf(direction.x) * 1.15:
+		facing = Facing.BACK if direction.z < 0 else Facing.FRONT
+	else:
+		facing = Facing.SIDE
+		if absf(direction.x) > 0.15:
+			sprite.flip_h = direction.x < 0
+	turn_time = 0.0
+
+
+## Keeps a point inside the street limits. Shadow Step uses it.
+func clamp_to_arena(point: Vector3) -> Vector3:
+	point.x = clampf(point.x, -LIMIT.x, LIMIT.x)
+	point.z = clampf(point.z, -LIMIT.y, LIMIT.y)
+	return point
+
 
 func reset_state():
 	# Clears combat and movement state after a respawn. Art and animation stay put.
