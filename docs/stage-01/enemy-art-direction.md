@@ -1,50 +1,57 @@
 # Enemy art direction
 
-City Breach is a neon-brutalist street: a sunset sky over a barricaded overpass,
-violet-grey concrete, amber street paint, and **Dabik** on it — a masked street
-ninja, white hair, violet and teal armour, chrome daggers, ink outline, flat cel
-shading and a warm rim from the sun.
+The direction is set in the legacy docs, not invented here. This file quotes what
+applies and records what the sheets have to do to meet it.
 
-The enemies were fantasy monsters: a stone golem, a crystal archer, an armoured
-brute. Nothing about them belonged to that street. This is the direction that puts
-them in it.
+Sources: `huntix-legacy/docs/ENEMIES.md` (the three archetypes and their look),
+`huntix-legacy/docs/ART-DIRECTION-OBLIQUE.md` (camera, sprite shape, palette).
 
-## The Wardens
+## What the legacy docs say
 
-The city has enforcement, and the hunter is the thing it enforces against. Three
-archetypes, each a silhouette you can name from across the road:
+**Camera and sprite shape**, from ART-DIRECTION-OBLIQUE.md:
 
-| Role | Enemy | Silhouette |
-|---|---|---|
-| Melee mook | **Enforcer** | riot plate over a violet uniform, visor band, shock baton, shoulder lamp |
-| Ranged | **Spotter** | lean hooded techwear, cyan optic, coil bow, chest lantern |
-| Heavy | **Warden** | exosuit, slab shield on one arm, magenta hazard stripes, back-mounted battery |
+- fixed oblique framing, floor receding upward, camera tilt 10–12° (11° default);
+- characters are upright billboard sprites, authored for a 15–20° viewing intent,
+  camera-facing at runtime;
+- character sprites are portrait-oriented, about 2:3, upright and *slightly
+  downward-facing*;
+- no pure side-on framing, no top-down framing, no perspective distortion on the
+  billboards.
 
-## The rules the art has to follow
+**Palette**, per zone. City Breach is **charcoal, ember orange, neon pink accents**.
 
-- **One render style**: ink outline, flat cel shading with two or three planes,
-  thin interior lines, warm rim from the upper right and a violet bounce from the
-  left — the same treatment Dabik's sheet gets.
-- **One palette**: violet, teal and concrete grey for the bodies; amber and
-  magenta only as warning accents. Nothing else in the scene uses a fourth hue.
-- **Human proportions**: these are people in kit, not monsters. The Enforcer
-  stands 2.0-2.2 units, the Spotter 2.35, the Warden 2.9-3.0, against Dabik's
-  2.4.
-- **Read at a glance**: each role is distinguishable by silhouette alone — the
-  baton arm, the raised bow, the shield slab.
-- **Faces stay hidden**: visors and hoods, so the same three bodies can come back
-  in later zones with different kit colours.
+**The three creatures**, from ENEMIES.md:
 
-## Motion
+| Enemy | Legacy line |
+|---|---|
+| Grunt | "Low-poly humanoid, cracked gate energy on skin, dull grey/brown tones. Variant: red-tinged for Zone 2+." |
+| Ranged | "Slender low-poly figure, energy crystal embedded in chest/arm. Glows brighter when charging." |
+| Bruiser | "Hulking low-poly mass, cracked gate ore plating. Dark stone/metal tones. 2× player height." |
 
-Eight frames for a walk and for an attack; four to six for a wind-up, a flinch and
-a death. Four-frame cycles read as sliding, which is what the first pass looked
-like. A walk is two contacts, two passing poses and four in-betweens; an attack is
-a wind-up, a drive, a contact, a follow-through and a recovery.
+The three archetypes, their numbers and their silhouettes are fixed by that doc:
+a low-poly humanoid, a slender crystal bearer, and a hulking mass at twice the
+player's height. They are creatures of the gate, not people.
 
-## What this replaces
+## What the sheets have to do
 
-The golem, the crystal archer and the armoured brute were carried over from the
-legacy build. They are reference for scale and framing only; the design comes from
-this brief. Keep their roles and numbers exactly as they are — the AI, the director
-and the balance do not change.
+1. **Low-poly forms.** Faceted planes, hard edges, visible angular facets. The
+   current sheets are soft painted renders, which is the main thing that reads
+   wrong against the world.
+2. **Cracked gate energy.** Glowing fissures through the stone and the plating —
+   ember orange in City Breach — that brighten during a wind-up. That glow is the
+   telegraph language the ENEMIES.md telegraph table asks for.
+3. **Charcoal, ember, neon pink.** Not the mid-brown and mid-blue the generator
+   drifted into. The figures should be dark, with the ember glow and a pink accent
+   reading against the road.
+4. **Portrait cells, slightly downward-facing.** The frames are authored a little
+   from above, as the oblique direction asks, and stay camera-facing.
+5. **Eight frames for a walk and an attack**, four to six for a wind-up, a flinch
+   and a death. Four-frame cycles read as sliding.
+
+## Correction on the record
+
+An earlier draft of this file invented a "city enforcement" direction — riot
+police, spotters, wardens — on the assumption that the enemies had to match the
+hunter's job. The legacy docs say the opposite: the enemies are gate creatures,
+and their look is low-poly, cracked and dark. That draft is withdrawn; the
+creature designs stay as they are.
