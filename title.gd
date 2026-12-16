@@ -37,6 +37,7 @@ var active := true
 var selected := 0
 
 var settings: SettingsMenu
+var audio: GameAudio
 var _leaving := false
 var _time := 0.0
 var _spawn_timer := 0.0
@@ -53,6 +54,7 @@ func _ready() -> void:
 	_ensure_action("title_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN])
 	_ensure_action("title_back", [KEY_ESCAPE], [JOY_BUTTON_B])
 	settings = get_node_or_null("../SettingsMenu") as SettingsMenu
+	audio = get_node_or_null("../../Audio") as GameAudio
 	# A restart reloads the scene after the first start: skip the title then.
 	if GameState.begun:
 		active = false
@@ -90,22 +92,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("title_quit"):
+		_ui_sound(&"menu_back")
 		quit_game()
 		get_viewport().set_input_as_handled()
 
 
 func _move(step: int) -> void:
 	selected = (selected + step + MENU_ITEMS.size()) % MENU_ITEMS.size()
+	_ui_sound(&"menu_move")
 	queue_redraw()
 
 
 func _confirm() -> void:
 	if selected == 0:
+		_ui_sound(&"menu_confirm")
 		begin()
 	elif selected == 1:
+		_ui_sound(&"menu_confirm")
 		if settings:
 			settings.open()
 	else:
+		_ui_sound(&"menu_confirm")
 		quit_game()
 
 
@@ -129,6 +136,11 @@ func begin() -> void:
 
 
 ## Ends the game from the title screen.
+func _ui_sound(id: StringName) -> void:
+	if audio:
+		audio.play(id)
+
+
 func quit_game() -> void:
 	if _leaving:
 		return

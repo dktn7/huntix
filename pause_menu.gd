@@ -50,6 +50,7 @@ var confirm_yes := false
 var game: GameState
 var stage: Stage
 var settings: SettingsMenu
+var audio: GameAudio
 
 var _time := 0.0
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	game = get_node_or_null("../../GameState") as GameState
 	stage = get_node_or_null("../../Stage") as Stage
 	settings = get_node_or_null("../SettingsMenu") as SettingsMenu
+	audio = get_node_or_null("../../Audio") as GameAudio
 	if game:
 		game.paused_changed.connect(_on_paused_changed)
 	_ensure_action("pause_confirm", [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J], [JOY_BUTTON_A])
@@ -95,6 +97,8 @@ func _open() -> void:
 
 
 func _close() -> void:
+	if active:
+		_ui_sound(&"menu_back")
 	active = false
 	visible = false
 	panel = ""
@@ -122,6 +126,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if confirm:
 		if event.is_action_pressed("pause_left") or event.is_action_pressed("pause_right") or event.is_action_pressed("pause_up") or event.is_action_pressed("pause_down"):
 			confirm_yes = not confirm_yes
+			_ui_sound(&"menu_move")
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("pause_confirm"):
@@ -147,10 +152,12 @@ func handle_back() -> bool:
 		return false
 	if confirm:
 		confirm = false
+		_ui_sound(&"menu_back")
 		queue_redraw()
 		return true
 	if panel != "":
 		panel = ""
+		_ui_sound(&"menu_back")
 		queue_redraw()
 		return true
 	return false
@@ -158,10 +165,13 @@ func handle_back() -> bool:
 
 func _move(step: int) -> void:
 	selected = (selected + step + ITEMS.size()) % ITEMS.size()
+	_ui_sound(&"menu_move")
 	queue_redraw()
 
 
 func _activate() -> void:
+	if selected != 0:
+		_ui_sound(&"menu_confirm")
 	match selected:
 		0:
 			if game:
@@ -188,11 +198,17 @@ func _resolve_confirm() -> void:
 	if not confirm:
 		return
 	confirm = false
+	_ui_sound(&"menu_confirm" if confirm_yes else &"menu_back")
 	if confirm_yes:
 		quit_to_title_requested.emit()
 		if game:
 			game.quit_to_title()
 	queue_redraw()
+
+
+func _ui_sound(id: StringName) -> void:
+	if audio:
+		audio.play(id)
 
 
 func _stat_rows() -> Array:
