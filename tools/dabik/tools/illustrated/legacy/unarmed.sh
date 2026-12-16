@@ -13,5 +13,5 @@ cd "$work"
 zip -qr "$out/unarmed-sprites.zip" base
 zip -qr "$out/unarmed-godot.zip" project.godot *.gd *.tscn *.gdshader art base
 godot --headless --import >import.log 2>&1
-cp "$OLDPWD/unarmed_check.gd" .
+cp "$OLDPWD"/unarmed_{check,reel}.gd .
 godot --headless --fixed-fps 60 --script unarmed_check.gd

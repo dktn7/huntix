@@ -42,6 +42,7 @@ function guard(c,i){
  const t=i*Math.PI/4
  c.save();c.translate(6*Math.sin(t+.4)/3.2,(2.5+2.5*Math.cos(t)+2.5*Math.sin(t+.7))/3.2)
  shape(c,'M88 69 L107 69 L113 86 L90 84 L86 75Z')
+ shape(c,'M55 71 L68 71 L65 77 L62 81 L56 83Z')
  shape(c,'M72 66 L85 69 L84 78 L68 81 L61 83 L67 76Z','#12111a')
  shape(c,'M70 70 L80 72 L82 76 L68 79 L65 81Z','#2c2931')
  shape(c,'M67 78 L77 77 L77 80 L63 82Z','#1d1d24')
@@ -96,4 +97,4 @@ async function build(){
   fs.writeFileSync(dir+name+'.png',canvas.toBuffer('image/png'))
  }
 }
-build().then(()=>require("./base_library")(dir))
+build().then(()=>require("./base_combat")(dir)).then(()=>require("./base_library")(dir))

@@ -71,10 +71,13 @@ func _input(event):
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.2):
 		using_pad = true
 
+func movement_input() -> Vector2:
+	return Input.get_vector("left", "right", "up", "down")
+
 func _physics_process(dt: float):
 	var grounded := is_on_floor()
 	landing_time = maxf(0, landing_time - dt)
-	var input := Input.get_vector("left", "right", "up", "down")
+	var input := movement_input()
 	var wish := Vector3(input.x, 0, input.y)
 	cooldown = maxf(0, cooldown - dt)
 	blink_time = maxf(0, blink_time - dt)
