@@ -20,6 +20,8 @@ height = 1.75
 [node name="Grunt" type="CharacterBody3D"]
 script = ExtResource("1")
 kind = &"grunt"
+essence_reward = 10
+xp_reward = 15
 speed = 4.2
 notice_range = 34.0
 attack_range = 1.5

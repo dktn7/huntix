@@ -89,6 +89,10 @@ var stats: RunStats
 var essence: Essence
 ## Upgrades bought with essence. Null when the scene has no `Upgrades` child.
 var upgrades: Upgrades
+## Hunter XP and level of this run. Null when the scene has no `Levels` child.
+var levels: Levels
+## Dabik's shadow magic. Null when the player has no `Magic` child.
+var magic: Magic
 ## Attack tokens and position slots for the live enemies.
 var director: EnemyDirector
 
@@ -104,6 +108,9 @@ func _ready() -> void:
 	stats = get_node_or_null("Stats") as RunStats
 	essence = get_node_or_null("Essence") as Essence
 	upgrades = get_node_or_null("Upgrades") as Upgrades
+	levels = get_node_or_null("Levels") as Levels
+	if player:
+		magic = player.get_node_or_null("Magic") as Magic
 	director = EnemyDirector.new()
 	director.tokens_max = attackers
 	director.bounds = slot_bounds
@@ -133,6 +140,10 @@ func start() -> void:
 		essence.reset()
 	if stats:
 		stats.reset()
+	if levels:
+		levels.reset()
+	if magic:
+		magic.reset()
 	changed.emit()
 	_next_wave()
 
@@ -151,6 +162,10 @@ func stop() -> void:
 		essence.reset()
 	if stats:
 		stats.reset()
+	if levels:
+		levels.reset()
+	if magic:
+		magic.reset()
 	set_physics_process(false)
 	changed.emit()
 
@@ -165,7 +180,9 @@ func _physics_process(dt: float) -> void:
 		_shown_second = int(elapsed)
 		changed.emit()
 	if director and player:
-		director.tick(player.global_position)
+		# A live Shadow Clone pulls every enemy slot toward it while it lasts.
+		var taunt: Variant = magic.taunt_position() if magic else null
+		director.tick(taunt if taunt != null else player.global_position)
 	if _waiting_for_wave:
 		_gap_timer -= dt
 		if _gap_timer <= 0.0:
@@ -240,6 +257,8 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 			essence.add(reward)
 		if stats:
 			stats.add_essence(reward)
+	if levels and enemy.xp_reward > 0:
+		levels.add_xp(enemy.xp_reward)
 	enemy_killed.emit(kills)
 	# The placeholder body has no death pose. Hide it and free it at once.
 	enemy.activate(false)
@@ -280,6 +299,8 @@ func _finish(won: bool) -> void:
 	state = WON if won else LOST
 	_waiting_for_wave = false
 	_queue.clear()
+	if magic:
+		magic.end_clone()
 	_clear_enemies()
 	changed.emit()
 	finished.emit(won)

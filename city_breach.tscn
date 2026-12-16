@@ -19,6 +19,8 @@
 [ext_resource type="Script" path="res://wave_banner.gd" id="18"]
 [ext_resource type="Script" path="res://pause_menu.gd" id="19"]
 [ext_resource type="Script" path="res://settings_menu.gd" id="20"]
+[ext_resource type="Script" path="res://magic.gd" id="21"]
+[ext_resource type="Script" path="res://levels.gd" id="22"]
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
@@ -56,6 +58,9 @@ respawn_delay = 2.0
 
 [node name="Attack" type="Node" parent="Dabik"]
 script = ExtResource("9")
+
+[node name="Magic" type="Node" parent="Dabik"]
+script = ExtResource("21")
 
 [node name="Hunter" type="Sprite3D" parent="Dabik"]
 texture = ExtResource("4")
@@ -141,6 +146,9 @@ script = ExtResource("14")
 
 [node name="Upgrades" type="Node" parent="Stage"]
 script = ExtResource("15")
+
+[node name="Levels" type="Node" parent="Stage"]
+script = ExtResource("22")
 
 [node name="SpawnLeft" type="Marker3D" parent="Stage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0.2, 1.6)

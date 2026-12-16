@@ -134,7 +134,7 @@ func _physics_process(_delta):
 						verify(hud.result_visible and hud.result_lines.size() == 6, "result panel shows six lines")
 						verify(hud.result_lines[3] == "DAMAGE DEALT %d" % int(stats.damage_dealt), "panel shows damage dealt")
 						verify(hud.result_lines[4] == "DAMAGE TAKEN 15", "panel shows damage taken")
-						verify(hud.result_lines[5] == "ESSENCE 110", "panel shows the essence earned")
+						verify(hud.result_lines[5] == "ESSENCE 135", "panel shows the essence earned")
 						frozen_elapsed = stats.elapsed
 					119:
 						verify(stats.elapsed == frozen_elapsed, "the record clock stops after the result")
