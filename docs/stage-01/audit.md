@@ -29,6 +29,10 @@ and compared movement and environment against the legacy docs. No file in
   63.6 s, 0 kills, 3/3 downs.
 - Four boss frames were captured and viewed (`docs/stage-01/boss-*.png`):
   banner, Flame Charge telegraph, phase 2 pools, `ZONE CLEAR` splash.
+- Presentation now draws Dabik from the animation kit (`base/` sheets and
+  signal-driven clips; see `animation.md`). Movement rules in section 2 are
+  unchanged: Blink still has no i-frames, attacks and spells still move at full
+  speed, and air attacks and spells are still allowed.
 - Not checked: human players, physical keyboard/gamepad, real audio output,
   fullscreen on real hardware, export, `tests/cloud.sh` (needs
   `/workspace/huntix-tools`, which is missing). Bots are scripts, not people.
