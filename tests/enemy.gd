@@ -12,7 +12,7 @@ const SPAWN := Vector3(6, 0.2, 0.5)
 var tick := 0
 var actor
 var enemy: Enemy
-var body: MeshInstance3D
+var body: Node3D
 var missed := 0
 var start_gap := 0.0
 var other: Enemy

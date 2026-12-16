@@ -219,8 +219,9 @@ of its wind-up with a bolt in flight.
 
 ## Unverified
 
-- The bodies are capsules, not art. The glow is an emission on the placeholder
-  material; with sprites it will need a shader or a `Sprite3D` modulate instead.
+- The bodies carry the real legacy art since `feat/enemy-art`; see
+  `docs/stage-01/enemy-art.md` for the sheet pipeline and what still needs an art
+  pass.
 - The captures are from a laptop GPU, not the AYN Thor.
 - No physical gamepad.
 - The bots are not people. Balance is tuned to them, not to human players.

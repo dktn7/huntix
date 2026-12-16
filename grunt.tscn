@@ -2,18 +2,10 @@
 
 [ext_resource type="Script" path="res://enemy.gd" id="1"]
 [ext_resource type="Script" path="res://health.gd" id="2"]
-[ext_resource type="Script" path="res://attack.gd" id="3"]
+[ext_resource type="Texture2D" path="res://art/enemies/grunt-sheet.png" id="3"]
+[ext_resource type="Script" path="res://attack.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
-radius = 0.3
-height = 1.75
-
-[sub_resource type="StandardMaterial3D" id="Skin"]
-albedo_color = Color(0.42, 0.37, 0.3, 1)
-roughness = 0.9
-
-[sub_resource type="CapsuleMesh" id="Mesh"]
-material = SubResource("Skin")
 radius = 0.3
 height = 1.75
 
@@ -30,15 +22,19 @@ hurt_time = 0.17
 backoff_speed = 3.0
 stagger_hits = 1
 poise_time = 0.6
+sheet_texture = ExtResource("3")
+sheet_data = "res://art/enemies/grunt-sheet.json"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 disabled = true
 position = Vector3(0, 0.875, 0)
 shape = SubResource("Body")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.875, 0)
-mesh = SubResource("Mesh")
+[node name="Body" type="AnimatedSprite3D" parent="."]
+position = Vector3(0, 0.93, 0)
+pixel_size = 0.0097
+billboard = 1
+alpha_cut = 2
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")
@@ -46,7 +42,7 @@ max_health = 80.0
 invulnerability_time = 0.0
 
 [node name="Attack" type="Node" parent="."]
-script = ExtResource("3")
+script = ExtResource("4")
 light_damage = 7.0
 heavy_damage = 10.0
 light_reach = 1.2

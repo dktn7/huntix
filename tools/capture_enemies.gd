@@ -40,7 +40,7 @@ func _physics_process(_delta):
 			place("res://grunt.tscn", Vector3(2.2, 0, 0.6))
 			place("res://ranged.tscn", Vector3(6.0, 0, -0.8))
 			bruiser = place("res://bruiser.tscn", Vector3(-3.4, 0, -0.2))
-		16:
+		10:
 			shot("enemy-roster")
 		40:
 			shot("enemy-telegraph")

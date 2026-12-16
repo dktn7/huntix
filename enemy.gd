@@ -35,6 +35,18 @@ const TELEGRAPH_COLOURS := {
 }
 ## Colour of the armoured bruiser wind-up.
 const ARMOUR_GLOW := Color(0.9, 0.15, 0.1)
+## Animation to play for each state. The sheet rows come from the build tool.
+const STATE_ANIM := {
+	State.IDLE: "idle",
+	State.AGGRO: "walk",
+	State.WAIT: "idle",
+	State.TELEGRAPH: "telegraph",
+	State.ATTACK: "attack",
+	State.RECOVER: "recover",
+	State.HURT: "hurt",
+	State.DEAD: "dead",
+	State.RETREAT: "retreat",
+}
 ## Gravity, matching the player.
 const GRAVITY := 24.0
 ## Seconds between two token requests while waiting.
@@ -93,6 +105,10 @@ const HEAVY_PUSH := 6.0
 @export var bolt_scene: PackedScene
 ## Ranged only: damage of one bolt.
 @export var bolt_damage := 8.0
+## Sheet built by `tools/build_enemy_sheets.gd`. Empty keeps the placeholder.
+@export var sheet_texture: Texture2D
+## Manifest that goes with `sheet_texture`: rows, frame counts, fps, looping.
+@export_file("*.json") var sheet_data := ""
 ## Path to the player node.
 @export var target_path: NodePath = ^"../Dabik"
 ## False keeps the enemy hidden and switched off. The stage turns it on.
@@ -119,10 +135,12 @@ var holding_token := false
 
 @onready var health: Health = $Health
 @onready var attack: Attack = get_node_or_null("Attack") as Attack
-@onready var body: MeshInstance3D = $Body
+@onready var body: Node3D = $Body
 @onready var shape: CollisionShape3D = $CollisionShape3D
 
 var _material: StandardMaterial3D
+var _sprite: AnimatedSprite3D
+var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
 var _retry := 0.0
 var _fire_left := 0.0
@@ -142,8 +160,11 @@ func _ready() -> void:
 	if health:
 		health.died.connect(_on_died)
 		health.damaged.connect(_on_damaged)
+	_sprite = body as AnimatedSprite3D
+	_build_frames()
 	_capture_material()
 	activate(active)
+	_play_for_state()
 
 
 func _physics_process(dt: float) -> void:
@@ -534,21 +555,68 @@ func _set_state(next: State) -> void:
 	var previous := state
 	state = next
 	state_time = 0.0
+	_play_for_state()
 	state_changed.emit(next, previous)
 
 
-func _capture_material() -> void:
-	if body == null or body.mesh == null:
+## Turns the grid sheet and its manifest into the animations of the sprite.
+func _build_frames() -> void:
+	if _sprite == null or sheet_texture == null or sheet_data.is_empty():
 		return
-	var source := body.get_active_material(0) as StandardMaterial3D
+	var text := FileAccess.get_file_as_string(sheet_data)
+	if text.is_empty():
+		return
+	var data: Dictionary = JSON.parse_string(text)
+	if data == null or not data.has("rows"):
+		return
+	var cell: Array = data["cell"]
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for row in data["rows"]:
+		var anim := str(row["anim"])
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, float(row.get("fps", 8.0)))
+		frames.set_animation_loop(anim, bool(row.get("loop", true)))
+		for column in int(row["frames"]):
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet_texture
+			atlas.region = Rect2(
+				column * int(cell[0]), int(row["row"]) * int(cell[1]),
+				int(cell[0]), int(cell[1]))
+			frames.add_frame(anim, atlas)
+	_sprite.sprite_frames = frames
+	_sprite.play("idle")
+
+
+## Shows the animation that belongs to the current state.
+func _play_for_state() -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	var anim := str(STATE_ANIM.get(state, "idle"))
+	if not _sprite.sprite_frames.has_animation(anim):
+		anim = "idle"
+	if _sprite.animation == anim and _sprite.is_playing():
+		return
+	_sprite.play(anim)
+
+
+func _capture_material() -> void:
+	var mesh := body as MeshInstance3D
+	if mesh == null or mesh.mesh == null:
+		return
+	var source := mesh.get_active_material(0) as StandardMaterial3D
 	if source == null:
 		return
 	_material = source.duplicate() as StandardMaterial3D
-	body.set_surface_override_material(0, _material)
-	_base_scale = body.scale
+	mesh.set_surface_override_material(0, _material)
+	_base_scale = mesh.scale
 
 
 func _glow(colour: Color) -> void:
+	_glow_colour = colour
+	if _sprite:
+		_sprite.modulate = Color.WHITE.lerp(colour, 0.45)
+		return
 	if _material == null:
 		return
 	_material.emission_enabled = true
@@ -559,7 +627,9 @@ func _glow(colour: Color) -> void:
 ## Ramps the glow and a small grow toward the active frame, so the wind-up
 ## reads at a glance even with a placeholder body.
 func _pulse(progress: float, dt: float) -> void:
-	if _material:
+	if _sprite:
+		_sprite.modulate = Color.WHITE.lerp(_glow_colour, 0.35 + 0.65 * progress)
+	elif _material:
 		_material.emission_energy_multiplier = 0.6 + 2.2 * progress
 	_pop = maxf(0.0, _pop - dt * 1.2)
 	if body:
@@ -567,6 +637,8 @@ func _pulse(progress: float, dt: float) -> void:
 
 
 func _glow_off() -> void:
+	if _sprite:
+		_sprite.modulate = Color.WHITE
 	if _material:
 		_material.emission_enabled = false
 		_material.emission_energy_multiplier = 0.0
