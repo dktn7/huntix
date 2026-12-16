@@ -6,35 +6,34 @@ Run on the real scene with keyboard input events, the same path a person uses.
 | Measure | Value |
 |---|---|
 | Result | STAGE CLEAR |
-| Result time | 44.9 s |
+| Result time | 31.4 s |
 | Kills | 11 / 11 |
 | Kills by kind | grunt 9, ranged 1, bruiser 1 |
-| Downs | 1 / 3 |
-| Hits taken | 17 |
-| Hits taken by kind | grunt 13, ranged 1, bruiser 3 |
-| Attacks fired by kind | grunt 15, ranged 1, bruiser 4 |
+| Downs | 0 / 3 |
+| Hits taken | 10 |
+| Hits taken by kind | grunt 8, ranged 1, bruiser 1 |
+| Attacks fired by kind | grunt 10, ranged 1, bruiser 1 |
 | Most attackers at once | 2 |
-| Damage taken | 132 |
-| Swings | 84 |
-| Swings that landed | 71 (85%) |
+| Damage taken | 78 |
+| Swings | 78 |
+| Swings that landed | 74 (95%) |
 | Hits landed | 74 (one swing can hit two) |
-| Missed swings | 13, mean gap 1.74, mean aim 0.49 |
-| Blinks | 16 |
+| Missed swings | 4, mean gap 1.67, mean aim -0.45 |
+| Blinks | 0 |
 | Most enemies at once | 4 |
-| First hit taken | 1.7 s |
-| First kill | 3.3 s |
-| Longest time without a kill | 15.8 s |
-| Wave times | wave 1: 15.8 s, wave 2: 9.8 s, wave 3: 19.3 s |
+| First hit taken | 3.1 s |
+| First kill | 3.0 s |
+| Longest time without a kill | 4.5 s |
+| Wave times | wave 1: 11.9 s, wave 2: 9.8 s, wave 3: 9.8 s |
 | Essence earned | 110 |
 | Essence spent | 60 |
 | Essence left | 50 |
 | Upgrades bought | IRON SKIN LV 1, BLADES LV 1 |
-| Pause test | paused 0.3 s at 4.0 s, moved 0.00 units while paused |
-| Downs at | 39.0 s |
+| Pause test | paused 0.3 s at 4.0 s, moved 0.11 units while paused |
 
 ## Review
 
-- Missed swings often pointed away from the enemy: mean aim 0.49 (1.0 is straight at it).
-- The first enemy reached the player before the first kill.
+- Missed swings often pointed away from the enemy: mean aim -0.45 (1.0 is straight at it).
+- The player moved during the pause: 0.11 units.
 - The run ended with 50 essence unspent.
 
