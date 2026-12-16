@@ -52,7 +52,7 @@ const STATE_ANIM := {
 ## borrows a neighbour instead of playing hugged fragments.
 const ANIM_FALLBACK := {
 	"idle": ["walk", "telegraph", "hurt"],
-	"walk": ["idle", "telegraph"],
+	"walk": ["run", "idle", "telegraph"],
 	"telegraph": ["attack", "walk", "idle"],
 	"attack": ["telegraph", "walk", "idle"],
 	"recover": ["walk", "idle", "telegraph"],
