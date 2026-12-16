@@ -1,9 +1,12 @@
 extends SceneTree
 
-# Checks the audio hooks in the real scene: every sound has a stream, and the
-# real events play the right sound: wave start, light and heavy swings, a hit,
-# hurt, a kill, an upgrade bought, a down, a win and a loss. Headless with the
-# dummy audio driver, so this checks the hooks only, not the sound itself.
+# Checks the audio system in the real scene: every sound and music loop is a
+# loaded WAV, the buses route to Master, title and combat music switch and keep
+# playing under pause, menu, movement and enemy hooks play their sounds, and the
+# real gameplay events play the right effects: wave start, light and heavy
+# swings, a hit, hurt, a kill, an upgrade bought, a down, a respawn, a win and a
+# loss. Headless with the dummy audio driver, so this checks the hooks and
+# streams only, not how the mix sounds to the ear.
 
 var tick := 0
 var phase := 0
@@ -16,6 +19,8 @@ var audio: GameAudio
 var enemy: Enemy
 var frozen := {}
 var counts_before := 0
+var step_before := 0
+var land_before := 0
 
 
 func _initialize():
@@ -68,7 +73,18 @@ func _physics_process(_delta):
 			if tick == 1:
 				first_id = current_scene.get_instance_id()
 				setup()
-				current_scene.get_node("HUD/Title").begin()
+				step_before = audio.count_of(&"step")
+				land_before = audio.count_of(&"land")
+				var title := current_scene.get_node("HUD/Title") as TitleScreen
+				verify(audio.current_music == &"title_music" and audio.music_target == &"title_music", "the title screen starts the title music")
+				verify((audio.get_node("Music") as AudioStreamPlayer).bus == &"Music", "music plays on the Music bus")
+				# Title menu navigation and confirm go through the real methods.
+				title._move(1)
+				title._move(-1)
+				verify(title.selected == 0, "Down and Up return to Enter the Hunt")
+				verify(audio.count_of(&"menu_move") == 2, "moving the title menu plays the move sound")
+				title._confirm()
+				verify(audio.count_of(&"menu_confirm") == 1, "confirming Enter the Hunt plays the confirm sound")
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
 				stage.wave_gap = 0.1
@@ -77,7 +93,8 @@ func _physics_process(_delta):
 				if audio == null:
 					quit(1)
 					return false
-				verify(audio.IDS.size() == 10, "ten sounds are defined")
+				verify(audio.IDS.size() == 21, "21 sounds are defined")
+				verify(audio.SFX_IDS.size() == 19 and audio.MUSIC_IDS.size() == 2, "19 sound effects and 2 music loops are defined")
 				var missing := 0
 				var bad := 0
 				for id in audio.IDS:
@@ -88,9 +105,32 @@ func _physics_process(_delta):
 						bad += 1
 				verify(missing == 0, "every sound has a stream")
 				verify(bad == 0, "every stream is a WAV with a length")
+				var loops_ok := true
+				for id in audio.MUSIC_IDS:
+					var wav := audio.stream_for(id) as AudioStreamWAV
+					if wav == null or wav.loop_mode != AudioStreamWAV.LOOP_FORWARD or wav.loop_begin != 0 or wav.loop_end <= 0:
+						loops_ok = false
+				verify(loops_ok, "both music loops are set to loop forward")
+				var title_wav := audio.stream_for(&"title_music") as AudioStreamWAV
+				var combat_wav := audio.stream_for(&"combat_music") as AudioStreamWAV
+				verify(title_wav != null and title_wav.get_length() > 10.0, "the title loop is longer than ten seconds")
+				verify(combat_wav != null and combat_wav.get_length() > 10.0, "the combat loop is longer than ten seconds")
+				verify(AudioServer.get_bus_index(&"SFX") >= 0 and AudioServer.get_bus_send(AudioServer.get_bus_index(&"SFX")) == &"Master", "the SFX bus sends to Master")
+				var music_bus := AudioServer.get_bus_index(&"Music")
+				verify(music_bus >= 0 and AudioServer.get_bus_send(music_bus) == &"Master", "the Music bus sends to Master")
+				verify(absf(AudioServer.get_bus_volume_db(music_bus) - GameAudio.MUSIC_BUS_DB) < 0.05, "the Music bus sits at its mix level")
+				verify(not audio.play(&"title_music"), "play() refuses a music id")
+				verify(audio.current_music == &"combat_music" and audio.music_target == &"combat_music", "starting the run switches to the combat music")
 				verify(audio.count_of(&"wave") == 1, "wave 1 plays the wave sound when the run starts")
 				verify(audio.count_of(&"hit") == 0, "no hit sound before any hit")
 				verify(audio.count_of(&"upgrade") == 0, "no upgrade sound before any buy")
+				# The Settings card makes its own move and back sounds.
+				var settings := current_scene.get_node("HUD/SettingsMenu") as SettingsMenu
+				settings.open()
+				settings._move(1)
+				settings.close()
+				verify(audio.count_of(&"menu_move") == 3, "moving the Settings card plays the move sound")
+				verify(audio.count_of(&"menu_back") == 1, "closing the Settings card plays the back sound")
 			elif tick >= 3:
 				freeze_enemies()
 				match tick:
@@ -99,11 +139,24 @@ func _physics_process(_delta):
 						if stage.enemies.is_empty():
 							return false
 						enemy = stage.enemies[0]
+						# Movement hooks: a light contact is a step, a hard one a landing.
+						actor.ground_contact.emit(actor.global_position, 0.18)
+						actor.ground_contact.emit(actor.global_position, 0.8)
+						# Respawn hook.
+						(actor.get_node("Respawn") as Respawn).respawned.emit()
+						# Enemy telegraph and melee swing hooks on the first grunt.
+						enemy.state_changed.emit(Enemy.State.TELEGRAPH, Enemy.State.AGGRO)
+						enemy.attacked.emit(enemy.global_position)
 						# Move the enemy in one tick and swing on the next, so the
 						# physics space sees the new body position first.
 						enemy.global_position = actor.global_position + Vector3(1.6, 0.2, 0.0)
 						actor.direction = Vector3.RIGHT
 					4:
+						verify(audio.count_of(&"step") == step_before + 1, "a light ground contact plays the step sound")
+						verify(audio.count_of(&"land") == land_before + 1, "a hard landing plays the land sound")
+						verify(audio.count_of(&"respawn") == 1, "a respawn plays the respawn sound")
+						verify(audio.count_of(&"enemy_windup") == 1, "an enemy telegraph plays the wind-up sound")
+						verify(audio.count_of(&"enemy_swing") == 1 and audio.count_of(&"bolt_fire") == 0, "a melee enemy attack plays the swing sound, not the bolt sound")
 						actor.attack.clear_cooldown()
 						verify(actor.attack.light(), "the light swing starts")
 					5:
@@ -141,9 +194,13 @@ func _physics_process(_delta):
 			t += 1
 			if stage.state == Stage.WON:
 				verify(audio.count_of(&"kill") == Stage.TOTAL, "every kill plays the kill sound")
+				verify(audio.count_of(&"enemy_windup") == Stage.TOTAL, "every enemy telegraph plays the wind-up sound")
+				verify(audio.count_of(&"enemy_swing") == 10, "each melee attack plays the enemy swing sound")
+				verify(audio.count_of(&"bolt_fire") == 1, "the ranged attack plays the bolt sound")
 				verify(audio.count_of(&"win") == 1, "a won stage plays the win sound")
 				verify(audio.count_of(&"loss") == 0, "a won stage plays no loss sound")
 				verify(audio.count_of(&"wave") == 3, "each of the three waves plays the wave sound")
+				verify(audio.music_target == &"", "the run music fades out at the win")
 				counts_before = audio.count_of(&"wave")
 				phase = 2
 				t = 0
@@ -155,6 +212,10 @@ func _physics_process(_delta):
 				return false
 			for e in stage.enemies:
 				e.set_physics_process(false)
+				# Fire each enemy's telegraph and attack signals before the kill,
+				# so the hook counts cover every spawned enemy.
+				e.state_changed.emit(Enemy.State.TELEGRAPH, Enemy.State.AGGRO)
+				e.attacked.emit(e.global_position)
 				e.health.kill()
 		2:
 			if current_scene.get_instance_id() == first_id:
@@ -164,15 +225,33 @@ func _physics_process(_delta):
 				setup()
 				stage.max_deaths = 1
 				verify(audio is GameAudio, "a loaded scene has its own Audio node")
+				verify(audio.current_music == &"combat_music", "a reloaded scene in a live run starts the combat music")
 				verify(audio.count_of(&"wave") == 1, "a loaded scene plays the wave sound once")
 				verify(audio.count_of(&"win") == 0 and audio.count_of(&"loss") == 0, "a loaded scene starts with no result sound")
 				verify(counts_before == 3, "the previous scene played three wave sounds")
 			elif t == 2:
-				actor.health.kill()
+				var game := current_scene.get_node("GameState") as GameState
+				var pause_menu := current_scene.get_node("HUD/PauseMenu") as PauseMenu
+				var moves := audio.count_of(&"menu_move")
+				var confirms := audio.count_of(&"menu_confirm")
+				var backs := audio.count_of(&"menu_back")
+				game.set_paused(true)
+				verify(pause_menu.is_open(), "the pause menu opens")
+				verify(audio.current_music == &"combat_music" and (audio.get_node("Music") as AudioStreamPlayer).playing, "the combat music keeps playing while paused")
+				pause_menu._move(1)
+				verify(audio.count_of(&"menu_move") == moves + 1, "moving the pause menu plays the move sound")
+				pause_menu._activate()
+				verify(pause_menu.panel == "stats" and audio.count_of(&"menu_confirm") == confirms + 1, "opening a pause sheet plays the confirm sound")
+				verify(pause_menu.handle_back() and pause_menu.panel == "" and audio.count_of(&"menu_back") == backs + 1, "closing a pause sheet plays the back sound")
+				game.set_paused(false)
+				verify(not pause_menu.is_open() and audio.count_of(&"menu_back") == backs + 2, "resuming from the pause menu plays the back sound")
 			elif t == 3:
+				actor.health.kill()
+			elif t == 4:
 				verify(stage.state == Stage.LOST, "the last down loses the stage")
 				verify(audio.count_of(&"down") == 1, "the down plays the down sound")
 				verify(audio.count_of(&"loss") == 1, "a lost stage plays the loss sound")
 				verify(audio.count_of(&"win") == 0, "a lost stage plays no win sound")
+				verify(audio.music_target == &"", "the run music fades out at the loss")
 				quit(1 if missed else 0)
 	return false

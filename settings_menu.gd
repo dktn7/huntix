@@ -26,6 +26,7 @@ const TRACK := Color(0.91, 0.85, 1.0, 0.16)
 var active := false
 ## Selected row: 0 is VOLUME, 1 is FULLSCREEN.
 var selected := 0
+var audio: GameAudio
 var _time := 0.0
 
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	SaveData.ensure_loaded()
+	audio = get_node_or_null("../../Audio") as GameAudio
 	_ensure_action("settings_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP])
 	_ensure_action("settings_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN])
 	_ensure_action("settings_left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT])
@@ -55,6 +57,7 @@ func open() -> void:
 func close() -> void:
 	if not active:
 		return
+	_ui_sound(&"menu_back")
 	active = false
 	visible = false
 	queue_redraw()
@@ -94,21 +97,30 @@ func _input(event: InputEvent) -> void:
 
 func _move(step: int) -> void:
 	selected = (selected + step + ITEMS.size()) % ITEMS.size()
+	_ui_sound(&"menu_move")
 	queue_redraw()
 
 
 func _adjust(step: int) -> void:
 	if selected == 0:
 		SaveData.set_volume(SaveData.master_volume + float(step) * SaveData.VOLUME_STEP)
+		_ui_sound(&"menu_move")
 	elif selected == 1:
 		SaveData.set_fullscreen(not SaveData.fullscreen)
+		_ui_sound(&"menu_confirm")
 	queue_redraw()
 
 
 func _confirm() -> void:
 	if selected == 1:
 		SaveData.set_fullscreen(not SaveData.fullscreen)
+		_ui_sound(&"menu_confirm")
 		queue_redraw()
+
+
+func _ui_sound(id: StringName) -> void:
+	if audio:
+		audio.play(id)
 
 
 func _right(font: Font, text: String, right_x: float, y: float, height: int, tint: Color) -> void:
