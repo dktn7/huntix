@@ -29,6 +29,7 @@ Run on the real scene with keyboard input events, the same path a person uses.
 | Essence spent | 0 |
 | Essence left | 0 |
 | Upgrades bought | none |
+| Cards picked | none |
 | Pause test | paused 0.3 s at 4.0 s, moved 0.00 units while paused |
 | Downs at | 20.6 s, 39.8 s |
 
