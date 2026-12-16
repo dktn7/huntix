@@ -72,9 +72,11 @@ Per frame it:
    height of the standing row, never past the cell;
 5. drops frames that are a slice or a fragment of the character (the grunt lost
    4 of 24);
-6. stands every frame on one ground line per kind, taken from the first usable
-   standing row, so a walk cycle does not bob and an effect frame does not lift
-   the body;
+6. stands every frame's own feet on one ground line per kind, taken from the
+   first usable standing row, so a walk cycle does not bob and an effect frame
+   does not lift the body — the offset is measured per frame, and the sheets are
+   checked by reading back the lowest opaque row of every cell, which now agrees
+   across each kind;
 7. marks a row unusable when the atlas cannot support it, and writes
    `art/enemies/<kind>-sheet.json` with the rows, frame counts, fps, loop flag,
    dropped indices and that usable flag.

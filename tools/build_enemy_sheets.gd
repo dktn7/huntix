@@ -211,13 +211,16 @@ func build(kind: String) -> void:
 			# The generator placed each frame on its own canvas at a slightly
 			# different height, so every frame is stood on the same ground line.
 			var box := _box(image)
-			# Stand the frame on the shared ground line, but never push content
-			# past the bottom of the cell: a frame that fills its canvas keeps
-			# its own placement.
-			var want := row * cell.y + cell.y - BASELINE_MARGIN - int(ground)
+			# Stand the frame's own feet on the shared ground line. The offset
+			# has to account for where this frame's content sits in its canvas:
+			# a flat offset per row left a frame whose drawing ends higher up
+			# floating above the road, which bobbed every walk cycle.
+			var floor_y := row * cell.y + int(ground) - BASELINE_MARGIN
 			var at := Vector2i(
 				column * cell.x + (cell.x - box.size.x) / 2 - box.position.x,
-				mini(want, row * cell.y + cell.y - (box.position.y + box.size.y)))
+				clampi(floor_y - (box.position.y + box.size.y),
+					row * cell.y - box.position.y,
+					row * cell.y + cell.y - (box.position.y + box.size.y)))
 			_stamp(sheet, image, at)
 			details.append({"index": indices[column], "w": box.size.x, "h": box.size.y,
 				"x": at.x + box.position.x, "y": at.y + box.position.y})
