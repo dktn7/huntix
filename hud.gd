@@ -43,6 +43,12 @@ var spell_lines := PackedStringArray()
 var levels: Levels
 var level_text := ""
 var xp_ratio := 0.0
+# Zone boss, cached from stage.boss_started and its health signal.
+var boss: Boss
+var boss_name := ""
+var boss_title := ""
+var boss_ratio := 1.0
+var boss_phase := 1
 # Level-up flash: time left, title and sub line.
 var level_flash_time := 0.0
 var level_flash_title := ""
@@ -68,6 +74,7 @@ func _ready():
 			essence.changed.connect(_on_essence_changed)
 		if upgrades:
 			upgrades.changed.connect(_on_essence_changed)
+		stage.boss_started.connect(_on_boss_started)
 		levels = stage.get_node_or_null("Levels") as Levels
 		if levels:
 			levels.changed.connect(_refresh_levels)
@@ -106,7 +113,12 @@ func _refresh_stage():
 	if stage == null:
 		return
 	var total: int = Stage.WAVES.size()
-	stage_wave = "WAVE %d / %d" % [clampi(stage.wave, 1, total), total] if stage.state != Stage.IDLE else ""
+	if stage.state == Stage.IDLE:
+		stage_wave = ""
+	elif stage.boss_alive():
+		stage_wave = "BOSS FIGHT"
+	else:
+		stage_wave = "WAVE %d / %d" % [clampi(stage.wave, 1, total), total]
 	stage_kills = "KILLS %d / %d" % [stage.kills, Stage.TOTAL]
 	stage_downs = "DOWNS %d / %d" % [stage.deaths, stage.max_deaths]
 	stage_time = "TIME %s" % clock_text(stage.elapsed)
@@ -176,6 +188,29 @@ func _on_cards_offered(_choices: Array, _level: int):
 	queue_redraw()
 
 
+func _on_boss_started(started: Boss):
+	boss = started
+	boss_name = Boss.DISPLAY_NAME
+	boss_title = Boss.DISPLAY_TITLE
+	boss_phase = started.phase
+	boss_ratio = 1.0
+	if started.health:
+		boss_ratio = clampf(started.health.current_health / started.health.max_health, 0.0, 1.0) if started.health.max_health > 0.0 else 0.0
+		started.health.health_changed.connect(_on_boss_health_changed)
+	started.phase_changed.connect(_on_boss_phase_changed)
+	queue_redraw()
+
+
+func _on_boss_health_changed(current: float, maximum: float):
+	boss_ratio = clampf(current / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
+	queue_redraw()
+
+
+func _on_boss_phase_changed(phase: int):
+	boss_phase = phase
+	queue_redraw()
+
+
 func _on_leveled(level: int):
 	level_flash_time = 2.0
 	level_flash_title = "LEVEL %d" % level
@@ -187,7 +222,7 @@ func _on_stage_finished(won: bool):
 	result_visible = true
 	result_time = 0.0
 	result_won = won
-	result_title = "STAGE CLEAR" if won else "STAGE FAILED"
+	result_title = "ZONE CLEAR" if won else "STAGE FAILED"
 	var dealt := 0
 	var taken := 0
 	var gained := 0
@@ -313,10 +348,33 @@ func _draw():
 	if downed and not result_visible:
 		centered("DOWNED",size.y*0.5,44,HP_LOW)
 		centered("RESPAWN IN %.1f" % maxf(downed_left,0.0),size.y*0.5+28,16,MUTED)
+	if boss != null and is_instance_valid(boss) and stage and stage.state == Stage.RUNNING and not result_visible:
+		_draw_boss_bar()
 	if level_flash_time > 0.0 and not result_visible:
 		_draw_level_flash()
 	if result_visible:
 		_draw_result()
+
+
+func _draw_boss_bar() -> void:
+	var font := ThemeDB.fallback_font
+	var w := maxf(360.0, minf(460.0, size.x - 600.0))
+	var rect := Rect2((size.x - w) * 0.5, 24, w, 56)
+	var fire := Color("ff7a3c")
+	draw_rect(rect, INK)
+	draw_rect(rect, Color(1, 1, 1, 0.16), false, 1.0)
+	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), fire)
+	label_at(Vector2(rect.position.x + 16, rect.position.y + 22), boss_name, 16, GOLD)
+	var phase_text := "PHASE 2" if boss_phase >= 2 else "PHASE 1"
+	var pw := font.get_string_size(phase_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	label_at(Vector2(rect.end.x - 16 - pw, rect.position.y + 20), phase_text, 10, HP_LOW if boss_phase >= 2 else MUTED)
+	var tw := font.get_string_size(boss_title, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	label_at(Vector2(rect.end.x - 16 - tw, rect.position.y + 30), boss_title, 10, MUTED)
+	var bar := Rect2(rect.position.x + 16, rect.position.y + 40, rect.size.x - 32, 8)
+	draw_rect(bar, Color("484354"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * boss_ratio, bar.size.y)), fire.lerp(Color("ff3c2e"), clampf(1.0 - boss_ratio, 0.0, 1.0)))
+	var mark := bar.position.x + bar.size.x * Boss.PHASE_TWO_AT
+	draw_line(Vector2(mark, bar.position.y - 2), Vector2(mark, bar.end.y + 2), Color(1, 1, 1, 0.55), 1.0)
 
 
 func _draw_level_flash() -> void:
@@ -395,4 +453,4 @@ func _draw_clear_splash() -> void:
 	var right_start := (size.x + title_width) * 0.5 + 28.0
 	draw_line(Vector2(left_end - 90.0, rule_y), Vector2(left_end, rule_y), _fade(VIOLET, alpha), 1.0)
 	draw_line(Vector2(right_start, rule_y), Vector2(right_start + 90.0, rule_y), _fade(VIOLET, alpha), 1.0)
-	centered("ALL WAVES CLEARED", cy + 58, 13, _fade(MUTED, alpha))
+	centered("VRAEL DEFEATED", cy + 58, 13, _fade(MUTED, alpha))

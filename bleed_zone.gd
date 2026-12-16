@@ -66,8 +66,9 @@ func _physics_process(delta: float) -> void:
 func _tick() -> void:
 	if stage == null:
 		return
-	for enemy in stage.enemies.duplicate():
-		if not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead:
+	var targets: Array = stage.live_targets() if stage.has_method("live_targets") else stage.enemies.duplicate()
+	for enemy in targets:
+		if enemy == null or not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead:
 			continue
 		var gap := Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length()
 		if gap <= RADIUS:

@@ -18,6 +18,8 @@ extends Node
 signal wave_started(index: int, total: int, count: int)
 ## An enemy joined the fight.
 signal enemy_spawned(enemy: Enemy)
+## The zone boss entered the fight after the last wave.
+signal boss_started(boss: Boss)
 ## The kill count changed.
 signal enemy_killed(kills: int)
 ## A value the HUD shows changed: wave, kills, time or downs.
@@ -36,8 +38,12 @@ const WAVES := [
 	[&"grunt", &"grunt", &"grunt", &"ranged"],
 	[&"grunt", &"grunt", &"bruiser"],
 ]
-## Sum of the enemies in WAVES.
-const TOTAL := 11
+## Sum of the enemies in WAVES plus the zone boss.
+const TOTAL := 12
+## Boss scene used after the last wave.
+const BOSS_SCENE := preload("res://vrael.tscn")
+## Where the boss enters the lane, deep on the right side.
+const BOSS_SPAWN := Vector3(11.2, 0.0, -0.6)
 ## Spawn points used when this node has no Marker3D children.
 const FALLBACK_POINTS := [
 	Vector3(-11, 0.2, 1.6),
@@ -64,6 +70,8 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 @export var spawn_gap := 0.6
 ## Seconds between clearing a wave and the next one.
 @export var wave_gap := 1.2
+## Seconds between clearing the last wave and the boss entering.
+@export var boss_gap := 1.2
 ## Enemies allowed to attack at the same time.
 @export var attackers := 2
 ## Playfield in x and z. Enemy slots are kept inside it.
@@ -95,6 +103,8 @@ var levels: Levels
 var cards: Cards
 ## Dabik's shadow magic. Null when the player has no `Magic` child.
 var magic: Magic
+## Live zone boss. Null during the waves and after the fight.
+var boss: Boss
 ## Attack tokens and position slots for the live enemies.
 var director: EnemyDirector
 
@@ -102,6 +112,8 @@ var _queue: Array[Dictionary] = []
 var _spawn_timer := 0.0
 var _gap_timer := 0.0
 var _waiting_for_wave := false
+var _waiting_for_boss := false
+var _boss_timer := 0.0
 var _shown_second := -1
 
 
@@ -137,6 +149,9 @@ func start() -> void:
 	deaths = 0
 	elapsed = 0.0
 	_shown_second = -1
+	_waiting_for_boss = false
+	_boss_timer = 0.0
+	_clear_boss()
 	if cards:
 		cards.reset()
 	if upgrades:
@@ -159,8 +174,10 @@ func stop() -> void:
 		return
 	state = IDLE
 	_waiting_for_wave = false
+	_waiting_for_boss = false
 	_queue.clear()
 	_clear_enemies()
+	_clear_boss()
 	if cards:
 		cards.reset()
 	if upgrades:
@@ -190,6 +207,11 @@ func _physics_process(dt: float) -> void:
 		# A live Shadow Clone pulls every enemy slot toward it while it lasts.
 		var taunt: Variant = magic.taunt_position() if magic else null
 		director.tick(taunt if taunt != null else player.global_position)
+	if _waiting_for_boss:
+		_boss_timer -= dt
+		if _boss_timer <= 0.0001:
+			_waiting_for_boss = false
+			_spawn_boss()
 	if _waiting_for_wave:
 		_gap_timer -= dt
 		if _gap_timer <= 0.0:
@@ -273,7 +295,10 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	changed.emit()
 	if enemies.is_empty() and _queue.is_empty() and state == RUNNING:
 		if wave >= WAVES.size():
-			_finish(true)
+			if boss == null and not _waiting_for_boss:
+				_waiting_for_boss = true
+				_boss_timer = boss_gap
+				changed.emit()
 		else:
 			_waiting_for_wave = true
 			_gap_timer = wave_gap
@@ -305,12 +330,14 @@ func _finish(won: bool) -> void:
 		return
 	state = WON if won else LOST
 	_waiting_for_wave = false
+	_waiting_for_boss = false
 	_queue.clear()
 	if cards:
 		cards.reset()
 	if magic:
 		magic.end_clone()
 	_clear_enemies()
+	_clear_boss()
 	changed.emit()
 	finished.emit(won)
 
@@ -323,6 +350,66 @@ func _clear_enemies() -> void:
 	enemies.clear()
 	if director:
 		director.clear()
+
+
+## True while the zone boss is alive.
+func boss_alive() -> bool:
+	return boss != null and is_instance_valid(boss) and boss.alive and boss.health != null and not boss.health.is_dead
+
+
+## Live bodies the player's spells and bleed zones may hit: enemies and boss.
+func live_targets() -> Array:
+	var out := []
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.health != null and not enemy.health.is_dead:
+			out.append(enemy)
+	if boss_alive():
+		out.append(boss)
+	return out
+
+
+func _spawn_boss() -> void:
+	if boss != null or state != RUNNING:
+		return
+	var b := BOSS_SCENE.instantiate() as Boss
+	if b == null:
+		return
+	get_parent().add_child(b)
+	b.global_position = BOSS_SPAWN
+	b.target = player
+	b.stage = self
+	b.health.died.connect(_on_boss_died)
+	b.health.damaged.connect(_on_enemy_damaged)
+	boss = b
+	boss_started.emit(b)
+	changed.emit()
+
+
+func _on_boss_died(_source: Node) -> void:
+	if state != RUNNING or boss == null:
+		return
+	var b := boss
+	kills += 1
+	if stats:
+		stats.add_kill()
+	var reward := b.essence_reward
+	if reward > 0:
+		if essence:
+			essence.add(reward)
+		if stats:
+			stats.add_essence(reward)
+	if levels and b.xp_reward > 0:
+		levels.add_xp(b.xp_reward)
+	enemy_killed.emit(kills)
+	changed.emit()
+	_finish(true)
+
+
+func _clear_boss() -> void:
+	if boss != null and is_instance_valid(boss):
+		boss.dismiss()
+		boss.queue_free()
+	boss = null
 
 
 func _points() -> Array:

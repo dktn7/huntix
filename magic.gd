@@ -263,7 +263,7 @@ func end_clone() -> void:
 
 
 func _cast_step() -> bool:
-	var target := _nearest_enemy(STEP_RANGE)
+	var target = _nearest_enemy(STEP_RANGE)
 	if target == null:
 		return false
 	mana -= STEP_COST
@@ -272,12 +272,12 @@ func _cast_step() -> bool:
 	step_cooldown = 0.0 if step_charges > 0 else STEP_COOLDOWN
 	# `away` points from the target back to where the hunter stood. Land on the
 	# far side of the target, opposite that vector.
-	var away := _flat(actor.global_position - target.global_position)
+	var away: Vector3 = _flat(actor.global_position - target.global_position)
 	if away.length() <= 0.01:
 		var raw_facing = actor.get("direction")
 		away = raw_facing if raw_facing is Vector3 and raw_facing.length() > 0.01 else Vector3.LEFT
 	away = away.normalized()
-	var landing := target.global_position - away * STEP_BEHIND
+	var landing: Vector3 = target.global_position - away * STEP_BEHIND
 	landing.y = actor.global_position.y
 	if actor.has_method("clamp_to_arena"):
 		landing = actor.call("clamp_to_arena", landing)
@@ -289,7 +289,7 @@ func _cast_step() -> bool:
 		actor.call("face_point", target.global_position)
 	if actor.has_method("leave_echo"):
 		actor.call("leave_echo")
-	var push := _flat(target.global_position - landing)
+	var push: Vector3 = _flat(target.global_position - landing)
 	if push.length() > 0.01:
 		push = push.normalized() * STEP_PUSH
 	else:
@@ -342,13 +342,14 @@ func _cast_clone() -> bool:
 	return true
 
 
-func _nearest_enemy(reach: float) -> Enemy:
+func _nearest_enemy(reach: float):
 	if stage == null or actor == null:
 		return null
-	var best: Enemy = null
+	var candidates: Array = stage.live_targets() if stage.has_method("live_targets") else stage.enemies
+	var best = null
 	var best_gap := reach
-	for enemy in stage.enemies:
-		if not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead:
+	for enemy in candidates:
+		if enemy == null or not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead:
 			continue
 		var gap := _flat(enemy.global_position - actor.global_position).length()
 		if gap <= best_gap:
