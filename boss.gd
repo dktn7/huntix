@@ -71,6 +71,8 @@ const PHASE_FREEZE := 0.55
 @export var idle_phase_one := 0.9
 ## Seconds of idle before an attack in phase 2.
 @export var idle_phase_two := 0.7
+## Damage multiplier from the zone curve. 1.0 at zone 1.
+@export var damage_mult := 1.0
 ## Essence paid when the boss dies (legacy boss value).
 @export var essence_reward := 200
 ## XP paid when the boss dies (legacy boss value).
@@ -305,6 +307,7 @@ func _drop_pools() -> void:
 	for offset in [-POOL_OFFSET, 0.0, POOL_OFFSET]:
 		var pool := FirePool.new()
 		pool.setup(self, stage)
+		pool.damage_mult = damage_mult
 		holder.add_child(pool)
 		pool.global_position = Vector3(
 			clampf(center.x + offset, BOUNDS.position.x, BOUNDS.end.x),
@@ -330,7 +333,7 @@ func _hit_player(damage: float, push: Vector3) -> bool:
 	var health_node := target.get_node_or_null("Health") as Health
 	if health_node == null or health_node.is_dead:
 		return false
-	return health_node.damage(damage, self, push)
+	return health_node.damage(damage * damage_mult, self, push)
 
 
 func _target_alive() -> bool:

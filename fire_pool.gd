@@ -20,6 +20,8 @@ const JUMP_CLEAR := 0.7
 
 ## Boss the damage is credited to.
 var source: Boss
+## Damage multiplier from the zone curve through the boss. 1.0 at zone 1.
+var damage_mult := 1.0
 ## Stage that holds the player.
 var stage: Stage
 ## Seconds left before the pool frees itself.
@@ -77,4 +79,4 @@ func _tick() -> void:
 		return
 	var gap := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
 	if gap <= RADIUS:
-		health.damage(TICK_DAMAGE, source)
+		health.damage(TICK_DAMAGE * damage_mult, source)

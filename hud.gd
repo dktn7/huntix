@@ -29,6 +29,10 @@ var result_title := ""
 var result_lines := PackedStringArray()
 # Seconds since the stage ended, for the result animation.
 var result_time := 0.0
+# Boss kill rank and drop bonus shown on the clear splash and result panel.
+var result_rank := ""
+var result_bonus_essence := 0
+var result_bonus_xp := 0
 # Essence and upgrades, cached from their signals.
 var essence: Essence
 var upgrades: Upgrades
@@ -223,6 +227,9 @@ func _on_stage_finished(won: bool):
 	result_time = 0.0
 	result_won = won
 	result_title = "ZONE CLEAR" if won else "STAGE FAILED"
+	result_rank = ""
+	result_bonus_essence = 0
+	result_bonus_xp = 0
 	var dealt := 0
 	var taken := 0
 	var gained := 0
@@ -238,6 +245,11 @@ func _on_stage_finished(won: bool):
 		"DAMAGE TAKEN %d" % taken,
 		"ESSENCE %d" % gained,
 	])
+	if won and stage.boss_grade != "":
+		result_rank = stage.boss_grade
+		result_bonus_essence = stage.boss_bonus_essence
+		result_bonus_xp = stage.boss_bonus_xp
+		result_lines.append("VRAEL RANK %s   +%d ESSENCE   +%d XP" % [result_rank, result_bonus_essence, result_bonus_xp])
 	_refresh_stage()
 
 func clock_text(seconds: float) -> String:
@@ -401,7 +413,7 @@ func _draw_level_flash() -> void:
 
 func _result_rect() -> Rect2:
 	var w := 460.0
-	var h := 244.0
+	var h := 244.0 + 24.0 * maxf(0.0, float(result_lines.size() - 6))
 	return Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
 
 
@@ -454,3 +466,5 @@ func _draw_clear_splash() -> void:
 	draw_line(Vector2(left_end - 90.0, rule_y), Vector2(left_end, rule_y), _fade(VIOLET, alpha), 1.0)
 	draw_line(Vector2(right_start, rule_y), Vector2(right_start + 90.0, rule_y), _fade(VIOLET, alpha), 1.0)
 	centered("VRAEL DEFEATED", cy + 58, 13, _fade(MUTED, alpha))
+	if result_rank != "":
+		centered("RANK %s   +%d ESSENCE   +%d XP" % [result_rank, result_bonus_essence, result_bonus_xp], cy + 82, 12, _fade(GOLD, alpha))

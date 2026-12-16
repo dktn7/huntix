@@ -16,8 +16,10 @@ and compared movement and environment against the legacy docs. No file in
 ## 1. Current status
 
 - Zone loop works end to end in the real scene: 11 wave enemies -> 1.2 s
-  gap -> VRAEL (600 HP, two phases) -> `ZONE CLEAR`, 12 kills, 335 essence,
-  500 boss XP.
+  gap -> VRAEL (600 HP, two phases) -> `ZONE CLEAR`, 12 kills. The boss base
+  drop is 200 essence / 500 XP plus a rank bonus (S to C) from clear speed,
+  moves that hit and downs; zone 1 to 4 scaling is in `progression.md`. Base
+  rank A clear: 435 essence.
 - 18 suites pass, 0 failures, 0 script errors: `boss` 59, `stage` 51,
   `stats` 51, `audio` 69, `cards` 103, `magic` 95, `upgrades` 70,
   `health` 43, `depth` 44, and 9 more (route, facing, attack, enemy,

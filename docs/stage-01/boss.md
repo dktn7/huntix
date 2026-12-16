@@ -28,7 +28,7 @@ and `src/gameplay/EnemySpawner.js` / `BossEncounter.js`. The legacy miniboss
 | `wave_banner.gd` | changed | Boss banner: `BOSS / CITY BREACH`, `VRAEL`, `FIRE BRUISER` |
 | `audio.gd` | changed | Boss entrance plays the wave sound; boss telegraph plays the wind-up sound; `swipe`/charge play the swing sound; `fire-pools` plays the bolt sound |
 | `magic.gd`, `bleed_zone.gd` | changed | Shadow Step and Phantom Trail target the boss too |
-| `tests/boss.gd` | new | 59 headless checks (see below) |
+| `tests/boss.gd` | new | 64 headless checks (see below) |
 | `tests/stage.gd`, `tests/stats.gd`, `tests/audio.gd` | changed | Last-wave step now waits for the boss, clears on boss death, counts 12 kills, 335 essence, `ZONE CLEAR` |
 | `tools/playtest_bot.gd` | changed | Bots target the boss, count `boss` kills and do not crash on the typed enemy list |
 | `tools/capture_boss.gd` | new | Saves boss frames |
@@ -54,7 +54,7 @@ All numbers are in `boss.gd` as constants. The legacy values come from
 | Fire Pools | 0.85 s telegraph, drops 3 pools around the player (x offset 2.2, clamped to lane), 8 damage every 0.6 s, radius 1.6, lasts 5 s, 0.55 s recover | telegraph 0.85, recover 0.55, count 3, radius 1.8; legacy doc says 8 s |
 | Flame Charge+ | 0.65 s telegraph, 0.5 s dash at 18 m/s, 52 damage, 4.0 push, 0.4 s recover | telegraph 0.65, recover 0.4, dmg 52, knockback 4.0 |
 | Phase change | 0.55 s freeze with a white flare, then phase 2 idle | legacy "stops mid-arena, aura flares white" |
-| Rewards | 200 essence, 500 XP | ZoneManager reward values |
+| Rewards | 200 essence, 500 XP base plus rank bonus (S +150/+250, A +100/+150, B +50/+75, C +0/+0); see `progression.md` | ZoneManager values plus rank drop |
 | Idle between attacks | 0.9 s phase 1, 0.7 s phase 2 | adapted; legacy uses per-attack cooldowns |
 | Arena bounds | x -14.2 to 14.2, z -3.4 to 3.4 | inside the player lane |
 | Spawn | `(11.2, 0, -0.6)`, deep on the right | legacy "deep in the right side of the lane" |
@@ -77,10 +77,12 @@ entities in `Stage.enemies`.
   wires `health.died` and `health.damaged`, and emits `boss_started(boss)`.
 - The boss does not use `EnemyDirector` tokens or slots. It always targets
   the player, ignores Shadow Clone taunts, and is not staggered.
-- `boss.health.died -> _on_boss_died`: kills +1, `RunStats.add_kill()`,
-  essence +200 (`essence.add`, `stats.add_essence`), `levels.add_xp(500)`,
-  `enemy_killed.emit(kills)`, then `_finish(true)`. The boss counts as the
-  twelfth kill and the clear run ends with `ZONE CLEAR`.
+- `boss.health.died -> _on_boss_died`: ranks the kill with `HuntGrade` (speed,
+  moves that hit, downs during the fight), then kills +1, `RunStats.add_kill()`,
+  essence +200 base + rank bonus (`essence.add`, `stats.add_essence`),
+  `levels.add_xp(500 + rank bonus)`, `enemy_killed.emit(kills)`, then
+  `_finish(true)`. The boss counts as the twelfth kill and the clear run ends
+  with `ZONE CLEAR`. Ranks, bonuses and zone scaling are in `progression.md`.
 - `_finish` and `stop` call `_clear_boss()`; `start()` and the scene reload
   reset the boss fields. `boss_alive()` and `live_targets()` are the shared
   helpers for spells, bleed zones, HUD and bots.
@@ -95,9 +97,11 @@ entities in `Stage.enemies`.
   `KILLS 11 / 12` etc. stay live.
 - Wave banner: `BOSS / CITY BREACH` overline, `VRAEL` title, `FIRE BRUISER`
   footer, same speed and fade as wave banners.
-- Result splash: `ZONE CLEAR` with `VRAEL DEFEATED` under it for 2.4 s, then
-  the result panel (`ZONE CLEAR`, `KILLS 12 / 12`, `TIME`, `DOWNS`,
-  `DAMAGE DEALT`, `DAMAGE TAKEN`, `ESSENCE 335`).
+- Result splash: `ZONE CLEAR` with `VRAEL DEFEATED` and the rank bonus line
+  (`RANK A   +100 ESSENCE   +150 XP`) under it for 2.4 s, then the result panel
+  (`ZONE CLEAR`, `KILLS 12 / 12`, `TIME`, `DOWNS`, `DAMAGE DEALT`,
+  `DAMAGE TAKEN`, `ESSENCE`, `VRAEL RANK ...`). A rank C kill shows
+  `ESSENCE 335`; rank A shows 435; rank S shows 485.
 - Result title for a loss stays `STAGE FAILED`.
 
 ## Audio
@@ -112,7 +116,8 @@ No new sound files were made.
 ## Tests
 
 `tests/boss.gd` runs the real scene, auto-kills the three waves, picks the
-level cards, then checks the boss in order:
+level cards, then checks the boss in order (it records two moves that hit so
+the kill ranks S):
 
 - entrance after wave 3, 600 HP, idle phase 1, targeting the player, banner
   `VRAEL`, HUD bar full, `BOSS FIGHT` plate, no result panel;
@@ -125,16 +130,18 @@ level cards, then checks the boss in order:
   while jumping above 0.7, pools end with the zone;
 - Flame Charge+: phase 2 idle 0.7 s, telegraph 0.65 s, 0.5 s dash, 52 damage,
   0.4 s recover;
-- kill: stage `WON`, 12 kills, 200 extra essence (335 total), result title
-  `ZONE CLEAR`, `KILLS 12 / 12`, `ESSENCE 335`.
+- kill: stage `WON`, 12 kills, rank S bonus +150 essence / +250 XP, 485
+  essence total, result title `ZONE CLEAR`, `KILLS 12 / 12`, `ESSENCE 485`,
+  `VRAEL RANK S   +150 ESSENCE   +250 XP`.
 
 All suites after the boss pass (exit 0, no script errors):
 
 | Suite | Checks |
 |---|---|
-| `tests/boss.gd` | 59 |
+| `tests/boss.gd` | 64 |
+| `tests/zone.gd` | 38 |
 | `tests/stage.gd` | 51 |
-| `tests/stats.gd` | 51 |
+| `tests/stats.gd` | 52 |
 | `tests/audio.gd` | 69 |
 | `tests/cards.gd` | 103 |
 | `tests/magic.gd` | 95 |
@@ -152,8 +159,8 @@ them.
 
 | Profile | Result | Time | Kills | Downs | Hits taken | Boss hits | Cards |
 |---|---|---|---|---|---|---|---|
-| `aggressive` | ZONE CLEAR | 61.9 s | 12 / 12 | 2 / 3 | 28 | 9 by boss | Sharpened Edge, Phantom Trail |
-| `cautious` | ZONE CLEAR | 71.4 s | 12 / 12 | 2 / 3 | 28 | 16 by boss | Iron Skin, Soul Siphon |
+| `aggressive` | ZONE CLEAR | 45.2 s | 12 / 12 | 1 / 3 | 19 | boss | Sharpened Edge, Phantom Trail, rank S |
+| `cautious` | ZONE CLEAR | 90.4 s | 12 / 12 | 1 / 3 | 37 | boss | Iron Skin, Soul Siphon, rank A |
 | `masher` | STAGE FAILED | 63.6 s | 0 / 12 | 3 / 3 | 45 | never reached | none |
 
 Both focused bots clear the zone with two downs and `ZONE CLEAR`; the random
@@ -173,8 +180,10 @@ DISPLAY=:0 godot --path . --rendering-driver opengl3 --audio-driver Dummy \
   the boss spawns.
 - `boss-telegraph.png`: Flame Charge wind-up glow, `BOSS FIGHT` plate, boss bar.
 - `boss-pools.png`: phase 2 bar at 60%, three orange fire pools, base boss body.
-- `boss-clear.png`: `ZONE CLEAR / VRAEL DEFEATED` splash, `KILLS 12 / 12`,
-  `ESSENCE 335`.
+- `boss-clear.png`: `ZONE CLEAR / VRAEL DEFEATED` splash with the rank bonus
+  line, `KILLS 12 / 12`, `ESSENCE 435`.
+- `boss-rank.png`: the result panel after the splash with the rank line
+  `VRAEL RANK A   +100 ESSENCE   +150 XP`.
 
 All four frames were viewed. The capture sets the player's invulnerability
 very high so the boss does not end the run during the shots; it does not
