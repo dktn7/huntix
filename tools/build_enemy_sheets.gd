@@ -145,6 +145,56 @@ func build(kind: String) -> void:
 	# old median of the idle row's content bottoms held the legacy art in place but
 	# left the redrawn strips, which are drawn with a margin, hovering half a metre
 	# above the road.
+	# Grade the whole kind together: a generator that draws one enemy in warm
+	# brown and another almost black leaves them looking like another game's art
+	# next to Dabik's near-neutral violet.
+	var luma_sum := 0.0
+	var luma_count := 0
+	for anim in rows:
+		for index in composed[anim].keys():
+			var image: Image = composed[anim][index]
+			for y in range(0, image.get_height(), 3):
+				for x in range(0, image.get_width(), 3):
+					var colour := image.get_pixel(x, y)
+					if colour.a < 0.6:
+						continue
+					luma_sum += (colour.r + colour.g + colour.b) / 3.0
+					luma_count += 1
+	var mean_luma := luma_sum / maxf(1.0, float(luma_count))
+	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 0.95)
+	print("  grade mean luma %.3f, curve %.2f" % [mean_luma, curve])
+	for anim in rows:
+		for index in composed[anim].keys():
+			composed[anim][index] = _grade(composed[anim][index], curve)
+	# Frames in these atlases are drawn at different sizes: one row fills the
+	# canvas, another is drawn at a third of it. The longest side of a drawing is
+	# the honest measure of its scale, because a crouch widens the box without
+	# shrinking the drawing itself. Every frame is matched to the kind's median so
+	# a small drawing cannot make the enemy pop in size between its states.
+	for anim in rows:
+		boxes[anim] = {}
+		for index in composed[anim].keys():
+			boxes[anim][index] = _box(composed[anim][index])
+	var longest := []
+	for anim in rows:
+		for index in boxes[anim].keys():
+			var box: Rect2i = boxes[anim][index]
+			longest.append(maxi(box.size.x, box.size.y))
+	var scale_ref := _median(longest)
+	for anim in rows:
+		for index in boxes[anim].keys():
+			var box: Rect2i = boxes[anim][index]
+			var extent := float(maxi(box.size.x, box.size.y))
+			if extent <= 0.0 or scale_ref <= 0.0:
+				continue
+			var factor := clampf(scale_ref / extent, SCALE_MIN, SCALE_MAX)
+			if absf(factor - 1.0) <= 0.05:
+				continue
+			# Never grow a pose past the cell it has to live in.
+			factor = minf(factor, minf(float(cell.x) / box.size.x, float(cell.y) / box.size.y))
+			composed[anim][index] = _grow(composed[anim][index], box, factor)
+			boxes[anim][index] = _box(composed[anim][index])
+			print("  scale %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
 	var ground := float(cell.y - BASELINE_MARGIN)
 	var widths := []
 	var areas := []
@@ -199,7 +249,8 @@ func build(kind: String) -> void:
 				clampi(floor_y - (box.position.y + box.size.y),
 					row * cell.y - box.position.y,
 					row * cell.y + cell.y - (box.position.y + box.size.y)))
-			_stamp(sheet, image, at)
+			_stamp(sheet, image, at,
+				Rect2i(column * cell.x, row * cell.y, cell.x, cell.y))
 			details.append({"index": indices[column], "w": box.size.x, "h": box.size.y,
 				"x": at.x + box.position.x, "y": at.y + box.position.y})
 		# A row is usable only when its frames share the ground line. The
@@ -545,13 +596,17 @@ func _box(image: Image) -> Rect2i:
 
 
 ## Copies the visible pixels of `image` onto `sheet` at `at`.
-func _stamp(sheet: Image, image: Image, at: Vector2i) -> void:
+func _stamp(sheet: Image, image: Image, at: Vector2i, clip: Rect2i) -> void:
 	for y in image.get_height():
 		for x in image.get_width():
 			var colour := image.get_pixel(x, y)
 			if colour.a <= 0.04:
 				continue
 			var target := Vector2i(at.x + x, at.y + y)
+			# A frame may be slid sideways to centre its feet; the overhang must
+			# not land in the neighbouring frame's cell.
+			if not clip.has_point(target):
+				continue
 			if target.x < 0 or target.y < 0 or target.x >= sheet.get_width() or target.y >= sheet.get_height():
 				continue
 			sheet.set_pixelv(target, colour)
