@@ -47,6 +47,25 @@ const STATE_ANIM := {
 	State.DEAD: "dead",
 	State.RETREAT: "retreat",
 }
+## Rows to fall back to when a state's row is missing or unusable in the sheet.
+## The build tool marks the rows the legacy atlas cannot support, and the enemy
+## borrows a neighbour instead of playing hugged fragments.
+const ANIM_FALLBACK := {
+	"idle": ["walk", "telegraph", "hurt"],
+	"walk": ["idle", "telegraph"],
+	"telegraph": ["attack", "walk", "idle"],
+	"attack": ["telegraph", "walk", "idle"],
+	"recover": ["walk", "idle", "telegraph"],
+	"hurt": ["walk", "telegraph", "idle"],
+	"dead": ["hurt", "walk", "idle"],
+	"retreat": ["walk", "idle"],
+	"strafe": ["walk", "idle"],
+	"shove": ["telegraph", "attack", "walk", "idle"],
+}
+## Rows that play once. A state change waits for them, so a swing is not cut off
+## by the recovery that follows it on the same tick.
+const ONCE_ANIM := ["attack", "hurt", "dead"]
+
 ## Gravity, matching the player.
 const GRAVITY := 24.0
 ## Seconds between two token requests while waiting.
@@ -140,6 +159,8 @@ var holding_token := false
 
 var _material: StandardMaterial3D
 var _sprite: AnimatedSprite3D
+## Row asked for while a one-shot row was still playing.
+var _pending_anim := ""
 var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
 var _retry := 0.0
@@ -168,6 +189,7 @@ func _ready() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	_flush_pending()
 	if not active:
 		return
 	if not alive:
@@ -574,6 +596,8 @@ func _build_frames() -> void:
 	frames.remove_animation("default")
 	for row in data["rows"]:
 		var anim := str(row["anim"])
+		if not bool(row.get("usable", true)):
+			continue
 		frames.add_animation(anim)
 		frames.set_animation_speed(anim, float(row.get("fps", 8.0)))
 		frames.set_animation_loop(anim, bool(row.get("loop", true)))
@@ -584,19 +608,70 @@ func _build_frames() -> void:
 				column * int(cell[0]), int(row["row"]) * int(cell[1]),
 				int(cell[0]), int(cell[1]))
 			frames.add_frame(anim, atlas)
+	if frames.get_animation_names().is_empty():
+		return
+	# Every enemy needs an idle row: a wrapper with no body shows nothing at all.
+	if not frames.has_animation("idle"):
+		var stand_in := "walk"
+		for candidate in ["walk", "telegraph", "hurt"]:
+			if frames.has_animation(candidate):
+				stand_in = candidate
+				break
+		if not frames.has_animation(stand_in):
+			stand_in = str(frames.get_animation_names()[0])
+		frames.add_animation("idle")
+		frames.set_animation_speed("idle", frames.get_animation_speed(stand_in) * 0.6)
+		for frame in frames.get_frame_count(stand_in):
+			frames.add_frame("idle", frames.get_frame_texture(stand_in, frame))
 	_sprite.sprite_frames = frames
 	_sprite.play("idle")
 
 
-## Shows the animation that belongs to the current state.
+## Shows the animation that belongs to the current state. A row that plays once
+## is not interrupted: the attack that fires on the first tick of ATTACK hands
+## over to RECOVER straight away, and swapping the row there would cut the swing
+## off after one frame. The row asked for in the meantime plays when it finishes.
 func _play_for_state() -> void:
 	if _sprite == null or _sprite.sprite_frames == null:
 		return
-	var anim := str(STATE_ANIM.get(state, "idle"))
-	if not _sprite.sprite_frames.has_animation(anim):
-		anim = "idle"
+	var anim := _resolve_anim(str(STATE_ANIM.get(state, "idle")))
 	if _sprite.animation == anim and _sprite.is_playing():
+		_pending_anim = ""
 		return
+	if _holding() and anim != _sprite.animation:
+		_pending_anim = anim
+		return
+	_pending_anim = ""
+	_sprite.play(anim)
+
+
+## The row to play for a state, borrowing a neighbour when the sheet cannot
+## support its own row.
+func _resolve_anim(anim: String) -> String:
+	if _sprite.sprite_frames.has_animation(anim):
+		return anim
+	for other in ANIM_FALLBACK.get(anim, []):
+		if _sprite.sprite_frames.has_animation(other):
+			return other
+	var names := _sprite.sprite_frames.get_animation_names()
+	if names.is_empty():
+		return anim
+	return str(names[0])
+
+
+## True while a row that plays once is still running.
+func _holding() -> bool:
+	return _sprite != null and _sprite.is_playing() and ONCE_ANIM.has(_sprite.animation)
+
+
+## Starts the row that was held back once the one-shot row has finished.
+func _flush_pending() -> void:
+	if _pending_anim.is_empty() or _sprite == null or _sprite.sprite_frames == null:
+		return
+	if _sprite.is_playing():
+		return
+	var anim := _resolve_anim(_pending_anim)
+	_pending_anim = ""
 	_sprite.play(anim)
 
 

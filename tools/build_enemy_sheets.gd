@@ -28,8 +28,26 @@ const PANEL_MAX_LUMA := 0.20
 const SLIVER_RATIO := 0.45
 ## A frame with less than this share of the median area is a fragment.
 const FRAGMENT_AREA := 0.20
+## Rows the source atlas cannot support: two half-bodies instead of a pose, two
+## poses in a row that no trim separates, a burst drawn over the character, or a
+## frame number burnt into the art. They are flagged unusable and the game falls
+## back to a neighbouring row until they are regenerated.
+const ROWS_OFF := {
+	"grunt": ["idle", "recover"],
+	"ranged": ["idle", "telegraph", "recover"],
+	"bruiser": ["attack", "recover", "shove", "hurt"],
+}
+## A pose shorter than this share of the idle body is a small drawing and is
+## grown to the idle body's height.
+const POSE_HEIGHT := 0.75
+## Largest grow applied to a small pose; beyond this the drawing is too rough to
+## stand next to the others.
+const MAX_GROW := 2.0
 ## Blank margin under the feet.
 const BASELINE_MARGIN := 0
+## Quarter turn anti-clockwise: Image.rotate_90's 270 degree entry, written as
+## the int the enum needs because the named constant is not exported in 4.8.
+const TURN_BACK := 2
 ## Playback speed per animation, from the legacy AnimationDefinitions.
 const FPS := {
 	"idle": 6.0, "walk": 12.0, "telegraph": 8.0, "attack": 12.0, "recover": 8.0,
@@ -82,36 +100,72 @@ func build(kind: String) -> void:
 		if not ORDER.has(anim):
 			rows.append(anim)
 
-	# First pass: compose every frame on its canvas, clean it up, measure it.
+	# First pass: compose every frame on its canvas, clean it up, keep one pose.
 	var cleared := 0
 	var composed := {}
-	var boxes := {}
-	var widths := []
-	var areas := []
 	for anim in rows:
 		composed[anim] = {}
-		boxes[anim] = {}
 		for index in anims[anim].keys():
 			var frame: Dictionary = anims[anim][index]
 			var image := _compose(src, frame, cell)
 			if _clear_background(image, frame):
 				cleared += 1
-			var box := _box(image)
-			composed[anim][index] = image
-			boxes[anim][index] = box
-			widths.append(box.size.x)
-			areas.append(box.size.x * box.size.y)
-	var median_width := _median(widths)
+			composed[anim][index] = _one_pose(image, "%s_%d" % [anim, index])
+	var boxes := {}
+	for anim in rows:
+		boxes[anim] = {}
+		for index in composed[anim].keys():
+			boxes[anim][index] = _box(composed[anim][index])
 	# One ground line for the whole kind, taken from the idle pose. Per-frame
 	# alignment would stand a telegraph frame on its own ground aura and lift the
 	# body off the road.
+	# The stand-in row is used both for the size of the enemy and for its ground
+	# line, so a broken idle row cannot lift the whole animation off the road.
+	var ground_row := ""
+	for candidate in ["idle", "walk", "telegraph", "attack", "hurt", "dead"]:
+		if boxes.has(candidate) and not ROWS_OFF.get(kind, []).has(candidate):
+			ground_row = candidate
+			break
+	if ground_row.is_empty():
+		ground_row = String(rows[0])
+	# Some cells carry their pose at a fraction of the call canvas. The idle body
+	# sets the size of the enemy, so a small pose is grown to it rather than left
+	# to make the enemy shrink for its wind-up.
+	var reference := _row_height(boxes[ground_row])
+	if reference <= 0.0:
+		var every := {}
+		for anim in rows:
+			for index in boxes[anim].keys():
+				every[Vector2i(rows.find(anim), index)] = boxes[anim][index]
+		reference = _row_height(every)
+	var grown := 0
+	for anim in rows:
+		for index in boxes[anim].keys():
+			var box: Rect2i = boxes[anim][index]
+			if reference <= 0.0 or box.size.y <= 0 or box.size.y >= reference * POSE_HEIGHT:
+				continue
+			var factor := minf(reference / float(box.size.y), MAX_GROW)
+			# Never grow a pose past the cell it has to live in.
+			factor = minf(factor, minf(float(cell.x) / box.size.x, float(cell.y) / box.size.y))
+			if factor <= 1.05:
+				continue
+			composed[anim][index] = _grow(composed[anim][index], box, factor)
+			boxes[anim][index] = _box(composed[anim][index])
+			grown += 1
+			print("  grow %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
+	var widths := []
+	var areas := []
+	for anim in rows:
+		for index in boxes[anim].keys():
+			widths.append(boxes[anim][index].size.x)
+			areas.append(boxes[anim][index].size.x * boxes[anim][index].size.y)
+	var median_width := _median(widths)
+	var median_area := _median(areas)
 	var ground_bottoms := []
-	var ground_row: String = "idle" if boxes.has("idle") else String(rows[0])
 	for index in boxes[ground_row].keys():
 		var b: Rect2i = boxes[ground_row][index]
 		ground_bottoms.append(b.position.y + b.size.y)
 	var ground := _median(ground_bottoms)
-	var median_area := _median(areas)
 	# Second pass: drop the frames that are a slice or a fragment.
 	var dropped := {}
 	for anim in rows:
@@ -161,7 +215,7 @@ func build(kind: String) -> void:
 			"anim": anim, "row": row, "frames": indices.size(),
 			"dropped": dropped[anim], "detail": details,
 			"fps": FPS.get(anim, 8.0), "loop": not ONCE.has(anim),
-			"usable": indices.size() > 0 and not clipped,
+			"usable": indices.size() > 0 and not clipped and not ROWS_OFF.get(kind, []).has(anim),
 		})
 		print("  row %d %-9s %d kept, %d dropped %s" % [
 			row, anim, indices.size(), dropped[anim].size(), str(dropped[anim])])
@@ -175,14 +229,25 @@ func build(kind: String) -> void:
 		rows.size(), columns, cleared])
 
 
-## Puts a trimmed atlas frame back on its source canvas.
+## Puts a trimmed atlas frame back on its source canvas. TexturePacker packs some
+## frames on their side: the rect then names the unrotated sprite, the pixels on
+## disk are that sprite turned a quarter clockwise, and the packed region is the
+## other way round. Those frames are cropped the other way and turned back.
 func _compose(src: Image, frame: Dictionary, cell: Vector2i) -> Image:
 	var image := Image.create(cell.x, cell.y, false, Image.FORMAT_RGBA8)
 	var rect: Dictionary = frame["frame"]
 	var source: Dictionary = frame["spriteSourceSize"]
-	var from := Rect2i(int(rect["x"]), int(rect["y"]), int(rect["w"]), int(rect["h"]))
+	var wide := int(rect["w"])
+	var tall := int(rect["h"])
+	var rotated := bool(frame.get("rotated", false))
+	var from := Rect2i(int(rect["x"]), int(rect["y"]),
+		tall if rotated else wide, wide if rotated else tall)
+	from = from.intersection(Rect2i(0, 0, src.get_width(), src.get_height()))
+	var piece := src.get_region(from)
+	if rotated:
+		piece.rotate_90(TURN_BACK)
 	var at := Vector2i(int(source["x"]), int(source["y"]))
-	image.blit_rect(src, from, at)
+	image.blit_rect(piece, Rect2i(Vector2i.ZERO, piece.get_size()), at)
 	return image
 
 
@@ -277,6 +342,86 @@ func _clear_background(image: Image, frame: Dictionary) -> bool:
 			stack.append(Vector2i(point.x, point.y + 1))
 			stack.append(Vector2i(point.x, point.y - 1))
 	return changed > 0
+
+
+## Keeps one body when a generated cell holds two poses stacked one above the
+## other. The lower pose is kept, because it is the one that stands on the
+## frame's ground line; the upper one reads in game as a ghost enemy floating
+## over the first. A band has to carry a real share of the frame to count as a
+## pose, so a dropped weapon or a puff of dust is left in place.
+func _one_pose(image: Image, label: String) -> Image:
+	var width := image.get_width()
+	var height := image.get_height()
+	var counts := PackedInt32Array()
+	counts.resize(height)
+	for y in height:
+		var count := 0
+		for x in width:
+			if image.get_pixel(x, y).a > 0.04:
+				count += 1
+		counts[y] = count
+	var bands := []
+	var start := -1
+	for y in height:
+		if counts[y] >= 2:
+			if start < 0:
+				start = y
+		elif start >= 0:
+			bands.append(Vector2i(start, y - 1))
+			start = -1
+	if start >= 0:
+		bands.append(Vector2i(start, height - 1))
+	if bands.size() < 2:
+		return image
+	var total := 0
+	for y in height:
+		total += counts[y]
+	var poses := []
+	for band in bands:
+		var count := 0
+		for y in range(band.x, band.y + 1):
+			count += counts[y]
+		if band.y - band.x + 1 >= int(height * 0.15) and count * 6 >= total:
+			poses.append(band)
+	if poses.size() < 2:
+		return image
+	var keep: Vector2i = poses[poses.size() - 1]
+	print("  trim %s to one pose, %d stacked, y %d..%d kept" % [
+		label, poses.size(), keep.x, keep.y])
+	var kept := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	for y in range(keep.x, keep.y + 1):
+		for x in width:
+			var colour := image.get_pixel(x, y)
+			if colour.a <= 0.04:
+				continue
+			kept.set_pixel(x, y, colour)
+	return kept
+
+
+## Median height of the content in a set of boxes.
+func _row_height(boxes: Dictionary) -> float:
+	var heights := []
+	for key in boxes.keys():
+		heights.append(boxes[key].size.y)
+	return _median(heights)
+
+
+## Scales the content of `box` up about its bottom centre, so the grown pose
+## still stands on the ground line it was drawn on.
+func _grow(image: Image, box: Rect2i, factor: float) -> Image:
+	var content := image.get_region(box)
+	content.resize(maxi(1, int(box.size.x * factor)), maxi(1, int(box.size.y * factor)),
+		Image.INTERPOLATE_BILINEAR)
+	var out := Image.create(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8)
+	# Keep the grown pose inside the cell as well: the ground line needs the feet
+	# where they were, and a pose that runs off the side is worse than a small one.
+	var at := Vector2i(
+		clampi(box.position.x - (content.get_width() - box.size.x) / 2,
+			0, image.get_width() - content.get_width()),
+		clampi(box.position.y - (content.get_height() - box.size.y),
+			0, image.get_height() - content.get_height()))
+	out.blit_rect(content, Rect2i(Vector2i.ZERO, content.get_size()), at)
+	return out
 
 
 func _median(values: Array) -> float:
