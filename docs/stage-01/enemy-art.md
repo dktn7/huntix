@@ -84,6 +84,21 @@ Per frame it:
 
 fps comes from `huntix-legacy/src/gameplay/AnimationDefinitions.js`.
 
+## Reading a sequence
+
+A sheet is frames side by side, not motion, so `tools/capture_motion.gd` renders
+one enemy's frames in order, cropped to the same window, into a strip:
+
+```sh
+godot --path . --audio-driver Dummy --resolution 1280x720   --script tools/capture_motion.gd -- --kind=bruiser
+```
+
+It writes `docs/stage-01/enemy-motion-<kind>.png` with a walk, a wind-up and an
+attack row. That is how the sequences in this round were judged: the bruiser's
+walk stomps, its wind-up raises both fists, its punch drives an arm forward; the
+grunt steps, raises a glowing fist and punches; the archer walks, draws and
+looses.
+
 ## In game
 
 Each enemy scene has an `AnimatedSprite3D` named `Body` with `billboard`,
@@ -144,6 +159,20 @@ telegraph and dead rows.
 
 The redraw pass ran: see "Rows drawn again" above. Nothing about the wiring
 changed, which is what the pipeline was built for.
+
+## Known art limits
+
+- The archer's attack frames carry a glowing geometric bow the reference does not
+  have. It reads as the crystal charging the shot, which matches the bolt it
+  fires, but it is a deviation from the plain wooden bow it holds when idle.
+- The grunt's drawn walk is a stomp with a high knee lift, heavier than a golem
+  of that build would walk. The bruiser's is the same, which suits it better.
+- The frames are repaints of the same creatures, not hand-painted animation. A
+  human pass would still beat them.
+- A rim-light shader was tried on the enemies to match Dabik's sunset edge and
+  taken out: the archer is thin enough that every pixel is an edge, so the rim
+  lit the whole body into a glowing stick. The graded sheets carry the look
+  instead.
 
 ## Checks run
 

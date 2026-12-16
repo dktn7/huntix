@@ -40,6 +40,16 @@ const ROWS_OFF := {
 	"ranged": ["idle", "telegraph", "recover"],
 	"bruiser": ["attack", "recover", "shove", "hurt"],
 }
+## Brightness every kind is graded to, so no enemy reads as a black mass against
+## a lit street. Measured on Dabik's own sheet, which sits at 0.18.
+const TARGET_LUMA := 0.21
+## How far each kind is pulled toward grey, to sit nearer Dabik's near-neutral
+## palette than the warm brown or the blue the generator used.
+const DESATURATE := 0.5
+## Split tone across the luminance: violet in the shade, warm in the light, the
+## same two colours Dabik's rim throws.
+const SHADE_TINT := Color(0.94, 0.97, 1.08, 1.0)
+const LIGHT_TINT := Color(1.07, 1.0, 0.93, 1.0)
 ## Scales outside this range are left alone: a frame that far from the kind's
 ## drawn size is a different drawing, not the same one at another size.
 const SCALE_MIN := 0.7
@@ -50,8 +60,8 @@ const BASELINE_MARGIN := 0
 const TURN_BACK := COUNTERCLOCKWISE
 ## Playback speed per animation, from the legacy AnimationDefinitions.
 const FPS := {
-	"idle": 6.0, "walk": 12.0, "telegraph": 8.0, "attack": 12.0, "recover": 8.0,
-	"retreat": 12.0, "strafe": 10.0, "shove": 10.0, "hurt": 8.0, "dead": 12.0,
+	"idle": 4.0, "walk": 8.0, "telegraph": 8.0, "attack": 10.0, "recover": 8.0,
+	"retreat": 9.0, "strafe": 9.0, "shove": 9.0, "hurt": 10.0, "dead": 8.0,
 }
 ## Animations that hold their last frame instead of looping.
 const ONCE := ["attack", "hurt", "dead"]
@@ -135,6 +145,27 @@ func build(kind: String) -> void:
 			break
 	if ground_row.is_empty():
 		ground_row = String(rows[0])
+	# Grade the whole kind together: a generator that draws one enemy in warm
+	# brown and another almost black leaves them looking like another game's art
+	# next to Dabik's near-neutral violet.
+	var luma_sum := 0.0
+	var luma_count := 0
+	for anim in rows:
+		for index in composed[anim].keys():
+			var image: Image = composed[anim][index]
+			for y in range(0, image.get_height(), 3):
+				for x in range(0, image.get_width(), 3):
+					var colour := image.get_pixel(x, y)
+					if colour.a < 0.6:
+						continue
+					luma_sum += (colour.r + colour.g + colour.b) / 3.0
+					luma_count += 1
+	var mean_luma := luma_sum / maxf(1.0, float(luma_count))
+	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 0.95)
+	print("  grade mean luma %.3f, curve %.2f" % [mean_luma, curve])
+	for anim in rows:
+		for index in composed[anim].keys():
+			composed[anim][index] = _grade(composed[anim][index], curve)
 	# Frames in these atlases are drawn at different sizes: one row fills the
 	# canvas, another is drawn at a third of it. The longest side of a drawing is
 	# the honest measure of its scale, because a crouch widens the box without
@@ -205,8 +236,16 @@ func build(kind: String) -> void:
 			# a flat offset per row left a frame whose drawing ends higher up
 			# floating above the road, which bobbed every walk cycle.
 			var floor_y := row * cell.y + int(ground) - BASELINE_MARGIN
+			# Keep the frame where it was drawn. Centring every frame instead
+			# removes the weight shift of a walk and makes the body jump sideways
+			# when two frames have different widths, which reads as jitter.
+			var drift := 0
+			if box.position.x < 0:
+				drift = -box.position.x
+			elif box.position.x + box.size.x > cell.x:
+				drift = cell.x - (box.position.x + box.size.x)
 			var at := Vector2i(
-				column * cell.x + (cell.x - box.size.x) / 2 - box.position.x,
+				column * cell.x + drift,
 				clampi(floor_y - (box.position.y + box.size.y),
 					row * cell.y - box.position.y,
 					row * cell.y + cell.y - (box.position.y + box.size.y)))
@@ -412,6 +451,39 @@ func _one_pose(image: Image, label: String) -> Image:
 				continue
 			kept.set_pixel(x, y, colour)
 	return kept
+
+
+## Lifts the darks toward the target brightness, pulls the frame toward grey and
+## splits the tone violet in the shade and warm in the light, so every enemy
+## shares one grade with Dabik. A power curve lifts the darks without blowing the
+## highlights, which a straight multiply did to the archer's crystal.
+func _grade(image: Image, curve: float) -> Image:
+	var out := image.duplicate() as Image
+	var width := out.get_width()
+	var height := out.get_height()
+	for y in height:
+		for x in width:
+			var colour := out.get_pixel(x, y)
+			if colour.a <= 0.04:
+				continue
+			var luma := (colour.r + colour.g + colour.b) / 3.0
+			colour.r = lerpf(colour.r, luma, DESATURATE)
+			colour.g = lerpf(colour.g, luma, DESATURATE)
+			colour.b = lerpf(colour.b, luma, DESATURATE)
+			colour.r = pow(clampf(colour.r, 0.0, 1.0), curve)
+			colour.g = pow(clampf(colour.g, 0.0, 1.0), curve)
+			colour.b = pow(clampf(colour.b, 0.0, 1.0), curve)
+			var light := clampf(luma * 1.6, 0.0, 1.0)
+			var tint := Color(
+				lerpf(SHADE_TINT.r, LIGHT_TINT.r, light),
+				lerpf(SHADE_TINT.g, LIGHT_TINT.g, light),
+				lerpf(SHADE_TINT.b, LIGHT_TINT.b, light))
+			colour = Color(
+				clampf(colour.r * tint.r, 0.0, 1.0),
+				clampf(colour.g * tint.g, 0.0, 1.0),
+				clampf(colour.b * tint.b, 0.0, 1.0), colour.a)
+			out.set_pixel(x, y, colour)
+	return out
 
 
 ## Slices a redrawn row strip into cell-sized frames, or returns an empty array
