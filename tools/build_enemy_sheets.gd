@@ -5,6 +5,9 @@ extends SceneTree
 #
 #   godot --headless --script tools/build_enemy_sheets.gd -- --kind=grunt
 #
+# A kind listed in STRIP_ONLY has no legacy atlas: every row is a redrawn strip,
+# which is how the City Breach boss is built.
+#
 # Per frame it: puts the trimmed rect back on its source canvas, removes an
 # opaque background panel by flood filling from the border, drops frames that
 # are only a slice of the character, and lines every kept frame up on a shared
@@ -28,6 +31,13 @@ const PANEL_MAX_LUMA := 0.20
 const SLIVER_RATIO := 0.45
 ## A frame with less than this share of the median area is a fragment.
 const FRAGMENT_AREA := 0.20
+## Filename suffixes of a redrawn row, in order: the first strip has no suffix.
+const STRIP_PARTS := ["", "-b", "-c"]
+## Kinds drawn entirely as strips, with no legacy atlas to fall back on. The
+## value is the cell size their strips are cut to, in pixels.
+const STRIP_ONLY := {"vrael": 320}
+## Rows a kind may carry beyond ORDER, in the order they are laid out.
+const EXTRA_ROWS := ["run", "charge_windup", "charge_active", "pool_spawn"]
 ## Rows that have been drawn again as their own strip, art/enemies/<kind>-<anim>.png:
 ## four square cells in a row, a repaint of the legacy pose at the same scale. A
 ## strip wins over the atlas row it replaces.
@@ -73,9 +83,10 @@ const TURN_BACK := COUNTERCLOCKWISE
 const FPS := {
 	"idle": 4.0, "walk": 8.0, "telegraph": 8.0, "attack": 10.0, "recover": 8.0,
 	"retreat": 9.0, "strafe": 9.0, "shove": 9.0, "hurt": 10.0, "dead": 8.0,
+	"run": 9.0, "charge_windup": 8.0, "charge_active": 12.0, "pool_spawn": 9.0,
 }
 ## Animations that hold their last frame instead of looping.
-const ONCE := ["attack", "hurt", "dead"]
+const ONCE := ["attack", "hurt", "dead", "charge_windup", "pool_spawn"]
 
 func _initialize() -> void:
 	var kind := "grunt"
@@ -87,38 +98,50 @@ func _initialize() -> void:
 
 
 func build(kind: String) -> void:
-	var json_path := "res://art/enemies/%s-atlas.json" % kind
-	var tex_path := "res://art/enemies/%s-atlas.webp" % kind
-	var text := FileAccess.get_file_as_string(json_path)
-	if text.is_empty():
-		print("MISSING ", json_path)
-		return
-	var data: Dictionary = JSON.parse_string(text)
-	var frames: Dictionary = data["frames"]
-	var src := Image.load_from_file(ProjectSettings.globalize_path(tex_path))
-	if src == null:
-		print("MISSING ", tex_path)
-		return
-	src.convert(Image.FORMAT_RGBA8)
+	var strip_only := STRIP_ONLY.has(kind)
 	var anims := {}
 	var cell := Vector2i(0, 0)
-	for key in frames.keys():
-		var frame: Dictionary = frames[key]
-		var size: Dictionary = frame["sourceSize"]
-		cell.x = maxi(cell.x, int(size["w"]))
-		cell.y = maxi(cell.y, int(size["h"]))
-		var base := String(key).get_basename()
-		var cut := base.rfind("_")
-		var anim := base.substr(0, cut)
-		if not anims.has(anim):
-			anims[anim] = {}
-		anims[anim][int(base.substr(cut + 1))] = frame
-	var rows := []
-	for anim in ORDER:
-		if anims.has(anim):
-			rows.append(anim)
+	var src: Image = null
+	if strip_only:
+		cell = Vector2i(int(STRIP_ONLY[kind]), int(STRIP_ONLY[kind]))
+	else:
+		var json_path := "res://art/enemies/%s-atlas.json" % kind
+		var tex_path := "res://art/enemies/%s-atlas.webp" % kind
+		var text := FileAccess.get_file_as_string(json_path)
+		if text.is_empty():
+			print("MISSING ", json_path)
+			return
+		var data: Dictionary = JSON.parse_string(text)
+		var frames: Dictionary = data["frames"]
+		src = Image.load_from_file(ProjectSettings.globalize_path(tex_path))
+		if src == null:
+			print("MISSING ", tex_path)
+			return
+		src.convert(Image.FORMAT_RGBA8)
+		for key in frames.keys():
+			var frame: Dictionary = frames[key]
+			var size: Dictionary = frame["sourceSize"]
+			cell.x = maxi(cell.x, int(size["w"]))
+			cell.y = maxi(cell.y, int(size["h"]))
+			var base := String(key).get_basename()
+			var cut := base.rfind("_")
+			var anim := base.substr(0, cut)
+			if not anims.has(anim):
+				anims[anim] = {}
+			anims[anim][int(base.substr(cut + 1))] = frame
+	# A strip-only kind has no atlas to name its rows, so a row exists when its
+	# strip does. Reading every candidate once here keeps that check off the
+	# compose pass.
+	var candidates: Array = ORDER.duplicate()
+	candidates.append_array(EXTRA_ROWS)
 	for anim in anims.keys():
-		if not ORDER.has(anim):
+		if not candidates.has(anim):
+			candidates.append(anim)
+	var rows := []
+	var strips := {}
+	for anim in candidates:
+		strips[anim] = _strip(kind, anim, cell)
+		if not strips[anim].is_empty() or anims.has(anim):
 			rows.append(anim)
 
 	# First pass: compose every frame on its canvas, clean it up, keep one pose.
@@ -127,11 +150,10 @@ func build(kind: String) -> void:
 	var patched := {}
 	for anim in rows:
 		composed[anim] = {}
-		var strip := _strip(kind, anim, cell)
-		if not strip.is_empty():
+		if not strips[anim].is_empty():
 			patched[anim] = true
-			for index in strip.size():
-				composed[anim][index] = strip[index]
+			for index in strips[anim].size():
+				composed[anim][index] = strips[anim][index]
 			continue
 		for index in anims[anim].keys():
 			var frame: Dictionary = anims[anim][index]
@@ -244,7 +266,8 @@ func build(kind: String) -> void:
 	for anim in rows:
 		columns = maxi(columns, composed[anim].size())
 	var sheet := Image.create(columns * cell.x, rows.size() * cell.y, false, Image.FORMAT_RGBA8)
-	var manifest := {"cell": [cell.x, cell.y], "columns": columns, "rows": [], "source": "%s-atlas.webp" % kind}
+	var manifest := {"cell": [cell.x, cell.y], "columns": columns, "rows": [],
+		"source": "" if strip_only else "%s-atlas.webp" % kind}
 	for row in rows.size():
 		var anim: String = rows[row]
 		var indices: Array = composed[anim].keys()
@@ -520,21 +543,25 @@ func _grade(image: Image, curve: float) -> Image:
 ## Slices a redrawn row strip into cell-sized frames, or returns an empty array
 ## when that row was not drawn again. The strip is a row of square cells, so the
 ## frame count is its width over its height.
+## A row may be drawn in more than one strip: `-a.png` is the first four frames,
+## `-b.png` continues the cycle, and so on, which is how a walk gets eight frames
+## at a readable resolution instead of squeezing them into one long strip.
 func _strip(kind: String, anim: String, cell: Vector2i) -> Array:
-	var path := "res://art/enemies/%s-%s.png" % [kind, anim]
-	if not FileAccess.file_exists(path):
-		return []
-	var strip := Image.load_from_file(ProjectSettings.globalize_path(path))
-	if strip == null:
-		return []
-	strip.convert(Image.FORMAT_RGBA8)
-	var side := strip.get_height()
-	var count := maxi(1, strip.get_width() / side)
 	var frames := []
-	for index in count:
-		var piece := strip.get_region(Rect2i(index * side, 0, side, side))
-		piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
-		frames.append(piece)
+	for part in STRIP_PARTS:
+		var path := "res://art/enemies/%s-%s%s.png" % [kind, anim, part]
+		if not FileAccess.file_exists(path):
+			continue
+		var strip := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if strip == null:
+			continue
+		strip.convert(Image.FORMAT_RGBA8)
+		var side := strip.get_height()
+		var count := maxi(1, strip.get_width() / side)
+		for index in count:
+			var piece := strip.get_region(Rect2i(index * side, 0, side, side))
+			piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
+			frames.append(piece)
 	return frames
 
 
