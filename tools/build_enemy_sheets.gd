@@ -28,6 +28,8 @@ const PANEL_MAX_LUMA := 0.20
 const SLIVER_RATIO := 0.45
 ## A frame with less than this share of the median area is a fragment.
 const FRAGMENT_AREA := 0.20
+## Filename suffixes of a redrawn row, in order: the first strip has no suffix.
+const STRIP_PARTS := ["", "-b", "-c"]
 ## Rows that have been drawn again as their own strip, art/enemies/<kind>-<anim>.png:
 ## four square cells in a row, a repaint of the legacy pose at the same scale. A
 ## strip wins over the atlas row it replaces.
@@ -520,21 +522,25 @@ func _grade(image: Image, curve: float) -> Image:
 ## Slices a redrawn row strip into cell-sized frames, or returns an empty array
 ## when that row was not drawn again. The strip is a row of square cells, so the
 ## frame count is its width over its height.
+## A row may be drawn in more than one strip: `-a.png` is the first four frames,
+## `-b.png` continues the cycle, and so on, which is how a walk gets eight frames
+## at a readable resolution instead of squeezing them into one long strip.
 func _strip(kind: String, anim: String, cell: Vector2i) -> Array:
-	var path := "res://art/enemies/%s-%s.png" % [kind, anim]
-	if not FileAccess.file_exists(path):
-		return []
-	var strip := Image.load_from_file(ProjectSettings.globalize_path(path))
-	if strip == null:
-		return []
-	strip.convert(Image.FORMAT_RGBA8)
-	var side := strip.get_height()
-	var count := maxi(1, strip.get_width() / side)
 	var frames := []
-	for index in count:
-		var piece := strip.get_region(Rect2i(index * side, 0, side, side))
-		piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
-		frames.append(piece)
+	for part in STRIP_PARTS:
+		var path := "res://art/enemies/%s-%s%s.png" % [kind, anim, part]
+		if not FileAccess.file_exists(path):
+			continue
+		var strip := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if strip == null:
+			continue
+		strip.convert(Image.FORMAT_RGBA8)
+		var side := strip.get_height()
+		var count := maxi(1, strip.get_width() / side)
+		for index in count:
+			var piece := strip.get_region(Rect2i(index * side, 0, side, side))
+			piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
+			frames.append(piece)
 	return frames
 
 
