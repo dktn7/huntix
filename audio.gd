@@ -190,6 +190,7 @@ func _ready() -> void:
 		_stage.enemy_killed.connect(_on_enemy_killed)
 		_stage.enemy_spawned.connect(_on_enemy_spawned)
 		_stage.finished.connect(_on_finished)
+		_stage.boss_started.connect(_on_boss_started)
 		var upgrades_node := _stage.get_node_or_null("Upgrades") as Upgrades
 		if upgrades_node:
 			upgrades_node.bought.connect(_on_bought)
@@ -334,6 +335,22 @@ func _on_enemy_attacked(_at: Vector3, enemy: Enemy) -> void:
 
 func _on_bought(_id: StringName, _level: int) -> void:
 	play(&"upgrade")
+
+
+func _on_boss_started(boss: Boss) -> void:
+	play(&"wave")
+	if boss == null:
+		return
+	boss.telegraph_started.connect(_on_boss_telegraph)
+	boss.attacked.connect(_on_boss_attacked)
+
+
+func _on_boss_telegraph(_attack: StringName) -> void:
+	play(&"enemy_windup")
+
+
+func _on_boss_attacked(attack: StringName) -> void:
+	play(&"bolt_fire" if attack == &"fire-pools" else &"enemy_swing")
 
 
 func _on_finished(won: bool) -> void:

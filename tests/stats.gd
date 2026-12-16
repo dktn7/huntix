@@ -80,6 +80,7 @@ func _physics_process(_delta):
 				verify(stats.damage_dealt == 0.0 and stats.damage_taken == 0.0, "damage starts at zero")
 				stage.spawn_gap = 0.05
 				stage.wave_gap = 0.1
+				stage.boss_gap = 0.05
 			elif tick >= 2:
 				freeze_enemies()
 				match tick:
@@ -131,17 +132,27 @@ func _physics_process(_delta):
 							enemy.health.damage(999.0, actor)
 						expected += removed
 					117:
-						verify(stage.state == Stage.WON, "the stage clears")
-						verify(stats.kills == 11, "all eleven kills are in the record")
+						verify(stage.state == Stage.RUNNING and stage.kills == 11, "wave 3 clears before the boss")
+					120:
+						verify(stage.boss != null and is_instance_valid(stage.boss), "the boss spawns after wave 3")
+						if stage.boss != null:
+							var boss: Boss = stage.boss
+							boss.set_physics_process(false)
+							removed = boss.health.current_health
+							expected += removed
+							boss.health.damage(999.0, actor)
+					122:
+						verify(stage.state == Stage.WON, "defeating the boss clears the zone")
+						verify(stats.kills == 12, "all twelve kills are in the record")
 						verify(stats.damage_dealt == expected, "all damage dealt is in the record")
 						verify(stats.damage_taken == 15.0, "all damage taken is in the record")
 						verify(stats.elapsed == stage.elapsed and stats.elapsed > 1.5, "the record has the run time")
 						verify(hud.result_visible and hud.result_lines.size() == 6, "result panel shows six lines")
 						verify(hud.result_lines[3] == "DAMAGE DEALT %d" % int(stats.damage_dealt), "panel shows damage dealt")
 						verify(hud.result_lines[4] == "DAMAGE TAKEN 15", "panel shows damage taken")
-						verify(hud.result_lines[5] == "ESSENCE 135", "panel shows the essence earned")
+						verify(hud.result_lines[5] == "ESSENCE 335", "panel shows the essence earned")
 						frozen_elapsed = stats.elapsed
-					119:
+					124:
 						verify(stats.elapsed == frozen_elapsed, "the record clock stops after the result")
 						stats.reset()
 						verify(stats.kills == 0 and stats.downs == 0, "reset clears the count")

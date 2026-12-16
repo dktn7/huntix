@@ -16,6 +16,7 @@ var actor
 var hud
 var missed := 0
 var wave_signals := 0
+var boss_signals := 0
 var finished_signals := 0
 var last_won := false
 var frozen_elapsed := 0.0
@@ -35,6 +36,10 @@ func verify(ok: bool, description: String):
 
 func on_wave(_index: int, _total: int, _count: int):
 	wave_signals += 1
+
+func on_boss(_boss: Boss):
+	boss_signals += 1
+
 
 func on_finished(won: bool):
 	finished_signals += 1
@@ -58,6 +63,7 @@ func setup():
 	stage = current_scene.get_node("Stage")
 	hud = current_scene.get_node("HUD/Overlay")
 	stage.wave_started.connect(on_wave)
+	stage.boss_started.connect(on_boss)
 	stage.finished.connect(on_finished)
 
 func _physics_process(_delta):
@@ -87,11 +93,12 @@ func _physics_process(_delta):
 				# Keep the idle test player alive while the run is played out.
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
+				stage.boss_gap = 0.05
 			elif tick == 60:
 				verify(stage.enemies.size() == 4, "wave 1 spawns four enemies")
 				verify(stage.kills == 0, "no kills yet")
 				verify(hud.stage_wave == "WAVE 1 / 3", "hud shows the wave")
-				verify(hud.stage_kills == "KILLS 0 / 11", "hud shows the kills")
+				verify(hud.stage_kills == "KILLS 0 / 12", "hud shows the kills")
 				if stage.enemies.size() == 4:
 					var enemy: Enemy = stage.enemies[0]
 					verify(enemy.active and enemy.body.visible, "spawned enemy is on")
@@ -111,7 +118,7 @@ func _physics_process(_delta):
 			elif tick == 64:
 				verify(stage.kills == 4, "four kills counted")
 				verify(stage.enemies.is_empty(), "killed enemies leave the list")
-				verify(hud.stage_kills == "KILLS 4 / 11", "hud follows the kills")
+				verify(hud.stage_kills == "KILLS 4 / 12", "hud follows the kills")
 				verify(stage.wave == 1 and stage.state == Stage.RUNNING, "wave 1 ends before wave 2")
 			elif tick == 240:
 				verify(wave_signals == 1, "wave 2 is announced")
@@ -131,18 +138,31 @@ func _physics_process(_delta):
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
 			elif tick == 466:
-				verify(stage.state == Stage.WON, "clearing the last wave wins the stage")
+				verify(stage.state == Stage.RUNNING, "clearing the last wave starts the boss wait")
+				verify(stage.kills == 11 and stage.enemies.is_empty(), "all eleven wave enemies counted")
+				verify(stage.boss != null and is_instance_valid(stage.boss), "the boss enters after the last wave")
+				verify(boss_signals == 1, "the boss entrance is announced")
+				verify(stage.boss.health.max_health == 600.0, "the boss has its full health")
+				verify(not hud.result_visible, "the run stays live during the boss fight")
+				if stage.boss != null:
+					verify(hud.boss != null and hud.boss == stage.boss, "hud follows the boss")
+					verify(hud.boss_ratio == 1.0 and hud.boss_phase == 1, "hud boss bar starts full in phase 1")
+			elif tick == 468:
+				if stage.boss != null:
+					stage.boss.health.kill()
+			elif tick == 470:
+				verify(stage.state == Stage.WON, "defeating the boss clears the zone")
 				verify(finished_signals == 1 and last_won, "the win is reported once")
-				verify(stage.kills == 11, "all eleven enemies counted")
-				verify(stage.enemies.is_empty(), "enemies are gone after the win")
-				verify(hud.result_visible and hud.result_title == "STAGE CLEAR", "hud shows the clear panel")
-				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 11 / 11", "clear panel shows the kills")
+				verify(stage.kills == 12, "all twelve enemies counted")
+				verify(stage.enemies.is_empty() and stage.boss == null, "enemies and boss are gone after the win")
+				verify(hud.result_visible and hud.result_title == "ZONE CLEAR", "hud shows the clear panel")
+				verify(hud.result_lines.size() == 6 and hud.result_lines[0] == "KILLS 12 / 12", "clear panel shows the kills")
 				verify(stage.elapsed > 7.0, "run time is counted")
 				verify(hud.stage_time.begins_with("TIME 0:"), "hud shows the run time")
 				frozen_elapsed = stage.elapsed
-			elif tick == 476:
+			elif tick == 478:
 				verify(stage.elapsed == frozen_elapsed, "time stops after the result")
-			elif tick == 480:
+			elif tick == 482:
 				phase = 1
 				t = 0
 				change_scene_to_file("res://city_breach.tscn")

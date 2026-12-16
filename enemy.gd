@@ -52,7 +52,7 @@ const STATE_ANIM := {
 ## borrows a neighbour instead of playing hugged fragments.
 const ANIM_FALLBACK := {
 	"idle": ["walk", "telegraph", "hurt"],
-	"walk": ["run", "idle", "telegraph"],
+	"walk": ["idle", "telegraph"],
 	"telegraph": ["attack", "walk", "idle"],
 	"attack": ["telegraph", "walk", "idle"],
 	"recover": ["walk", "idle", "telegraph"],
@@ -646,48 +646,14 @@ func _enter_state(_next: State, _previous: State) -> void:
 	pass
 
 
-## Turns the grid sheet and its manifest into the animations of the sprite.
+## Turns the grid sheet and its manifest into the animations of the sprite. The
+## boss reads the same manifest through the same class.
 func _build_frames() -> void:
-	if _sprite == null or sheet_texture == null or sheet_data.is_empty():
+	if _sprite == null:
 		return
-	var text := FileAccess.get_file_as_string(sheet_data)
-	if text.is_empty():
+	var frames := SpriteSheet.build(sheet_texture, sheet_data)
+	if frames == null:
 		return
-	var data: Dictionary = JSON.parse_string(text)
-	if data == null or not data.has("rows"):
-		return
-	var cell: Array = data["cell"]
-	var frames := SpriteFrames.new()
-	frames.remove_animation("default")
-	for row in data["rows"]:
-		var anim := str(row["anim"])
-		if not bool(row.get("usable", true)):
-			continue
-		frames.add_animation(anim)
-		frames.set_animation_speed(anim, float(row.get("fps", 8.0)))
-		frames.set_animation_loop(anim, bool(row.get("loop", true)))
-		for column in int(row["frames"]):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet_texture
-			atlas.region = Rect2(
-				column * int(cell[0]), int(row["row"]) * int(cell[1]),
-				int(cell[0]), int(cell[1]))
-			frames.add_frame(anim, atlas)
-	if frames.get_animation_names().is_empty():
-		return
-	# Every enemy needs an idle row: a wrapper with no body shows nothing at all.
-	if not frames.has_animation("idle"):
-		var stand_in := "walk"
-		for candidate in ["walk", "telegraph", "hurt"]:
-			if frames.has_animation(candidate):
-				stand_in = candidate
-				break
-		if not frames.has_animation(stand_in):
-			stand_in = str(frames.get_animation_names()[0])
-		frames.add_animation("idle")
-		frames.set_animation_speed("idle", frames.get_animation_speed(stand_in) * 0.6)
-		for frame in frames.get_frame_count(stand_in):
-			frames.add_frame("idle", frames.get_frame_texture(stand_in, frame))
 	_sprite.sprite_frames = frames
 	_sprite.play("idle")
 
