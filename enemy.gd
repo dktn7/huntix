@@ -148,6 +148,8 @@ const HEAVY_PUSH := 6.0
 @export var active := false
 ## Essence paid to the player when this enemy dies.
 @export var essence_reward := 10
+## Experience paid to the player when this enemy dies.
+@export var xp_reward := 15
 
 ## Team name. `Attack` skips bodies that share the owner's team.
 var team := "enemy"

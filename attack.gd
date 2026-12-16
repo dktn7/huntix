@@ -42,6 +42,8 @@ signal ready_changed(ready: bool)
 var actor: Node3D
 ## Seconds left before another swing.
 var cooldown_left: float = 0.0
+## Multiplier on every swing's damage. Level-up cards raise it; 1.0 is base.
+var damage_mult: float = 1.0
 
 
 func _ready() -> void:
@@ -91,8 +93,9 @@ func swing(damage: float, reach: float, cooldown: float = 0.3, is_heavy: bool = 
 		if my_team != null and body.get("team") == my_team:
 			continue
 		var push := toward * (heavy_push if is_heavy else light_push)
-		if health.damage(damage, actor, push):
-			hit_landed.emit(body, damage, at)
+		var dealt := damage * damage_mult
+		if health.damage(dealt, actor, push):
+			hit_landed.emit(body, dealt, at)
 	return true
 
 

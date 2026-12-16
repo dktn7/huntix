@@ -38,6 +38,8 @@ var essence: Essence
 var attack: Attack
 ## Player health whose maximum the upgrades raise.
 var health: Health
+## Flat maximum-health bonus from level-up cards (Iron Skin).
+var bonus_health: float = 0.0
 ## Current level of each upgrade id. Starts at zero.
 var levels := {}
 
@@ -111,11 +113,21 @@ func buy(id: StringName) -> bool:
 	return true
 
 
+## Adds a flat maximum-health bonus from a level-up card and raises current
+## health by the same amount.
+func add_max_health_bonus(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	bonus_health += amount
+	_apply()
+
+
 ## Sets every level back to zero and restores the base attack damage and
 ## maximum health. Current health is clamped to the restored maximum.
 func reset() -> void:
 	for id in IDS:
 		levels[id] = 0
+	bonus_health = 0.0
 	if attack:
 		attack.light_damage = _base_light
 		attack.heavy_damage = _base_heavy
@@ -130,7 +142,7 @@ func _apply() -> void:
 		attack.heavy_damage = _base_heavy + BLADE_HEAVY_BONUS * level_of(&"blades")
 	if health:
 		var before := health.max_health
-		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron"))
+		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron") + bonus_health)
 		var gained := health.max_health - before
 		if gained > 0.0:
 			health.heal(gained)
