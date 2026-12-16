@@ -6,35 +6,35 @@ Run on the real scene with keyboard input events, the same path a person uses.
 | Measure | Value |
 |---|---|
 | Result | STAGE FAILED |
-| Result time | 63.6 s |
+| Result time | 67.5 s |
 | Kills | 0 / 11 |
 | Kills by kind | none |
 | Downs | 3 / 3 |
 | Hits taken | 45 |
 | Hits taken by kind | grunt 45 |
-| Attacks fired by kind | grunt 75 |
+| Attacks fired by kind | grunt 82 |
 | Most attackers at once | 2 |
 | Damage taken | 300 |
-| Swings | 87 |
-| Swings that landed | 1 (1%) |
-| Hits landed | 1 (one swing can hit two) |
-| Missed swings | 86, mean gap 2.13, mean aim -0.48 |
-| Blinks | 39 |
+| Swings | 94 |
+| Swings that landed | 0 (0%) |
+| Hits landed | 0 (one swing can hit two) |
+| Missed swings | 94, mean gap 1.95, mean aim -0.49 |
+| Blinks | 41 |
 | Most enemies at once | 4 |
 | First hit taken | 1.6 s |
 | First kill | none |
 | Longest time without a kill | 0.0 s |
-| Wave times | wave 1: 63.6 s |
+| Wave times | wave 1: 67.5 s |
 | Essence earned | 0 |
 | Essence spent | 0 |
 | Essence left | 0 |
 | Upgrades bought | none |
 | Pause test | paused 0.3 s at 4.0 s, moved 0.00 units while paused |
-| Downs at | 22.1 s, 43.7 s |
+| Downs at | 19.5 s, 43.8 s |
 
 ## Review
 
-- Many swings miss: only 1 of 87 landed.
-- Missed swings often pointed away from the enemy: mean aim -0.48 (1.0 is straight at it).
+- Many swings miss: only 0 of 94 landed.
+- Missed swings often pointed away from the enemy: mean aim -0.49 (1.0 is straight at it).
 - The stage ended on the down limit (3 of 3).
 

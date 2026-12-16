@@ -6,8 +6,8 @@
 [ext_resource type="PackedScene" path="res://bolt.tscn" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
-radius = 0.28
-height = 1.8
+radius = 0.3
+height = 2.3
 
 [node name="Ranged" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -32,12 +32,12 @@ sheet_data = "res://art/enemies/ranged-sheet.json"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 disabled = true
-position = Vector3(0, 0.9, 0)
+position = Vector3(0, 1.15, 0)
 shape = SubResource("Body")
 
 [node name="Body" type="AnimatedSprite3D" parent="."]
-position = Vector3(0, 1.064, 0)
-pixel_size = 0.0095
+position = Vector3(0, 1.3, 0)
+pixel_size = 0.0116
 billboard = 1
 alpha_cut = 2
 

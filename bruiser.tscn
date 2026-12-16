@@ -6,8 +6,8 @@
 [ext_resource type="Script" path="res://attack.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
-radius = 0.45
-height = 2.4
+radius = 0.5
+height = 2.95
 
 [node name="Bruiser" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -29,12 +29,12 @@ sheet_data = "res://art/enemies/bruiser-sheet.json"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 disabled = true
-position = Vector3(0, 1.2, 0)
+position = Vector3(0, 1.475, 0)
 shape = SubResource("Body")
 
 [node name="Body" type="AnimatedSprite3D" parent="."]
-position = Vector3(0, 1.952, 0)
-pixel_size = 0.0122
+position = Vector3(0, 2.24, 0)
+pixel_size = 0.014
 billboard = 1
 alpha_cut = 2
 
@@ -52,4 +52,4 @@ heavy_reach = 1.7
 light_cooldown = 3.0
 heavy_cooldown = 4.0
 light_push = 5.0
-hit_height = 1.2
+hit_height = 1.5

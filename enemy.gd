@@ -526,7 +526,7 @@ func _shoot() -> void:
 	if holder == null:
 		return
 	holder.add_child(bolt)
-	bolt.global_position = global_position + Vector3.UP * 1.2
+	bolt.global_position = global_position + Vector3.UP * 1.45
 	bolt.setup(self, direction, bolt_damage)
 
 

@@ -40,12 +40,10 @@ const ROWS_OFF := {
 	"ranged": ["idle", "telegraph", "recover"],
 	"bruiser": ["attack", "recover", "shove", "hurt"],
 }
-## A pose shorter than this share of the idle body is a small drawing and is
-## grown to the idle body's height.
-const POSE_HEIGHT := 0.75
-## Largest grow applied to a small pose; beyond this the drawing is too rough to
-## stand next to the others.
-const MAX_GROW := 2.0
+## Scales outside this range are left alone: a frame that far from the kind's
+## drawn size is a different drawing, not the same one at another size.
+const SCALE_MIN := 0.7
+const SCALE_MAX := 1.6
 ## Blank margin under the feet.
 const BASELINE_MARGIN := 0
 ## Quarter turn anti-clockwise, to undo the packing TexturePacker applied.
@@ -137,40 +135,31 @@ func build(kind: String) -> void:
 			break
 	if ground_row.is_empty():
 		ground_row = String(rows[0])
-	# Some cells carry their pose at a fraction of the call canvas. The idle body
-	# sets the size of the enemy, so a small pose is grown to it rather than left
-	# to make the enemy shrink for its wind-up.
-	var reference := _row_height(boxes[ground_row])
-	if reference <= 0.0:
-		var every := {}
-		for anim in rows:
-			for index in boxes[anim].keys():
-				every[Vector2i(rows.find(anim), index)] = boxes[anim][index]
-		reference = _row_height(every)
-	# A redrawn strip can be framed a little smaller or larger than the legacy
-	# cells; the whole kind is measured together so no row pops in size.
-	var all_heights := []
-	for anim in rows:
-		for index in boxes[anim].keys():
-			all_heights.append(boxes[anim][index].size.y)
-	var pooled := _median(all_heights)
-	if pooled > reference:
-		reference = pooled
-	var grown := 0
+	# Frames in these atlases are drawn at different sizes: one row fills the
+	# canvas, another is drawn at a third of it. The longest side of a drawing is
+	# the honest measure of its scale, because a crouch widens the box without
+	# shrinking the drawing itself. Every frame is matched to the kind's median so
+	# a small drawing cannot make the enemy pop in size between its states.
+	var longest := []
 	for anim in rows:
 		for index in boxes[anim].keys():
 			var box: Rect2i = boxes[anim][index]
-			if reference <= 0.0 or box.size.y <= 0 or box.size.y >= reference * POSE_HEIGHT:
+			longest.append(maxi(box.size.x, box.size.y))
+	var scale_ref := _median(longest)
+	for anim in rows:
+		for index in boxes[anim].keys():
+			var box: Rect2i = boxes[anim][index]
+			var extent := float(maxi(box.size.x, box.size.y))
+			if extent <= 0.0 or scale_ref <= 0.0:
 				continue
-			var factor := minf(reference / float(box.size.y), MAX_GROW)
+			var factor := clampf(scale_ref / extent, SCALE_MIN, SCALE_MAX)
+			if absf(factor - 1.0) <= 0.05:
+				continue
 			# Never grow a pose past the cell it has to live in.
 			factor = minf(factor, minf(float(cell.x) / box.size.x, float(cell.y) / box.size.y))
-			if factor <= 1.05:
-				continue
 			composed[anim][index] = _grow(composed[anim][index], box, factor)
 			boxes[anim][index] = _box(composed[anim][index])
-			grown += 1
-			print("  grow %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
+			print("  scale %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
 	var widths := []
 	var areas := []
 	for anim in rows:
@@ -444,14 +433,6 @@ func _strip(kind: String, anim: String, cell: Vector2i) -> Array:
 		piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
 		frames.append(piece)
 	return frames
-
-
-## Median height of the content in a set of boxes.
-func _row_height(boxes: Dictionary) -> float:
-	var heights := []
-	for key in boxes.keys():
-		heights.append(boxes[key].size.y)
-	return _median(heights)
 
 
 ## Scales the content of `box` up about its bottom centre, so the grown pose

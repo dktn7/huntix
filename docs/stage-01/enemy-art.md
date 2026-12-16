@@ -68,8 +68,9 @@ Per frame it:
 3. keeps one pose when a cell holds two complete ones stacked, the lower pose,
    because the upper one reads in game as a second enemy floating over the
    first;
-4. grows a pose that was drawn at a fraction of the call canvas back to the
-   height of the standing row, never past the cell;
+4. matches every frame to the kind's drawn size, measured as the median longest
+   side of its boxes, so a row drawn at a third of the canvas stops making the
+   enemy pop between states while a crouched pose stays crouched;
 5. drops frames that are a slice or a fragment of the character (the grunt lost
    4 of 24);
 6. stands every frame's own feet on one ground line per kind, taken from the
@@ -92,11 +93,25 @@ manifest once per enemy and plays the row for its state (`STATE_ANIM`). The
 telegraph glow is a `modulate` tint instead of a material emission, and the
 armoured bruiser wind-up still switches colour and pops.
 
-| Enemy | pixel_size | World height | Collision |
-|---|---|---|---|
-| Grunt | 0.0097 | ~1.8 | capsule 0.3 x 1.75 |
-| Ranged | 0.0095 | ~1.9 | capsule 0.28 x 1.8 |
-| Bruiser | 0.0122 | ~2.5 | capsule 0.45 x 2.4 |
+Dabik is 320 px of drawn body at `pixel_size` 0.0078, so he stands about 2.4
+units tall. The enemies are scaled against him rather than against their own
+cells: a hulking golem that came up to his chest read as a child, and every kind
+had to be measured to see it.
+
+| Enemy | Drawn body | pixel_size | World height | Collision |
+|---|---|---|---|---|
+| Grunt | 178 px | 0.0124 | 2.20 | capsule 0.36 x 2.2 |
+| Ranged | 203 px | 0.0116 | 2.35 | capsule 0.30 x 2.3 |
+| Bruiser | 215 px | 0.0140 | 3.00 | capsule 0.50 x 2.95 |
+
+The body node sits at half the cell height in pixels so the feet stay on the
+road, and each enemy's own `hit_height` follows its size (grunt 1.15, bruiser
+1.5, bolts leave the ranged enemy at 1.45).
+
+Two things the sizes cost: bigger bodies are easier for Dabik to hit, so the
+aggressive bot playtest got faster and cleaner (38.2 s, no downs, against 43.6 s
+with one down at the old size), and the grunt's crouched attack pose is 25%
+shorter than its idle. Both are balance calls for the next pass, not art bugs.
 
 `enemy.gd` builds a `SpriteFrames` from the manifest and skips a row the manifest
 marks unusable, then resolves each state through a fallback list: a bruiser with
