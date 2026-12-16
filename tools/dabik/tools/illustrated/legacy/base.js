@@ -96,4 +96,4 @@ async function build(){
   fs.writeFileSync(dir+name+'.png',canvas.toBuffer('image/png'))
  }
 }
-build()
+build().then(()=>require("./base_library")(dir))

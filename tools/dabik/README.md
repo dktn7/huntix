@@ -19,6 +19,12 @@ npm test
 
 The scripts print temporary project paths. In Godot, open the first for weaponless movement (G toggles guard) or the second for sparring. The same projects are packaged in tools/dabik/docs/dabik/legacy-polish as unarmed-godot.zip and playtest.zip. [Sparring controls and asset notes](tools/illustrated/legacy/README.md) apply only to this lab.
 
+## Load the weaponless animations in another Godot project
+
+Copy [the entire base directory](docs/dabik/legacy-polish/base) to an unused res://base/ in a test project. Assign res://base/unarmed.tres to the SpriteFrames property on an AnimatedSprite2D or AnimatedSprite3D. Select idle_quarter and play. The resource contains 17 named clips and needs only the six PNGs in that folder.
+
+The resource pads movement frames with AtlasTexture margins. All clips share a 512 × 448 logical canvas and a foot contact at (256,420). For a centered AnimatedSprite3D use a vertical offset of 196. For AnimatedSprite2D use -196. Mirror horizontally for the other side. Default playback rates are for inspection. In gameplay, drive runs by distance and jump phases by vertical speed and landing. The sparring and unarmed demos still use their own movement controllers.
+
 ## Art contract
 
 | Sheet in base/ | Cell | Columns | Playback |
