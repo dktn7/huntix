@@ -534,8 +534,13 @@ func _shoot() -> void:
 ## push it off the deck.
 func _clamp_to_playfield() -> void:
 	var area: Rect2 = director.bounds if director else playfield
-	var x := clampf(global_position.x, area.position.x, area.end.x)
-	var z := clampf(global_position.z, area.position.y, area.end.y)
+	# Stay the body's own width inside the edge of the road, so a wider brute
+	# cannot hang half of itself over the lane.
+	var body_radius := 0.0
+	if shape and shape.shape is CapsuleShape3D:
+		body_radius = (shape.shape as CapsuleShape3D).radius
+	var x := clampf(global_position.x, area.position.x + body_radius, area.end.x - body_radius)
+	var z := clampf(global_position.z, area.position.y + body_radius, area.end.y - body_radius)
 	if x != global_position.x or z != global_position.z:
 		global_position = Vector3(x, global_position.y, z)
 

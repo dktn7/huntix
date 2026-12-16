@@ -73,16 +73,24 @@ Per frame it:
    enemy pop between states while a crouched pose stays crouched;
 5. drops frames that are a slice or a fragment of the character (the grunt lost
    4 of 24);
-6. stands every frame's own feet on one ground line per kind, taken from the
-   first usable standing row, so a walk cycle does not bob and an effect frame
-   does not lift the body — the offset is measured per frame, and the sheets are
-   checked by reading back the lowest opaque row of every cell, which now agrees
-   across each kind;
-7. marks a row unusable when the atlas cannot support it, and writes
+6. stands every frame's feet on the bottom of its cell, which is the road: the
+   body node sits half a cell up, so the cell bottom and the deck are the same
+   plane. The offset is measured per frame, and reading the lowest opaque row of
+   every cell back out of the sheet gives the cell bottom for all of them;
+7. slides each frame sideways so the middle of its feet sits on the middle of the
+   cell, which is where the collision capsule is. A frame is never slid far enough
+   to cut its own drawing: the cap is a twelfth of the cell, and the arrow is
+   centred to within 2 px on the golem and the brute, 13 px on the archer's
+   corpse row;
+8. marks a row unusable when the atlas cannot support it, and writes
    `art/enemies/<kind>-sheet.json` with the rows, frame counts, fps, loop flag,
    dropped indices and that usable flag.
 
-fps comes from `huntix-legacy/src/gameplay/AnimationDefinitions.js`.
+The frame rates in `FPS` are ours. The legacy rates came from
+`huntix-legacy/src/gameplay/AnimationDefinitions.js`, but those rows were six
+frames long and the redrawn ones are four, so the legacy rates would run a cycle
+half again as fast: idle 4, walk 8, telegraph 8, attack 10, recover 8, retreat and
+strafe 9, hurt 10, dead 8.
 
 ## Reading a sequence
 

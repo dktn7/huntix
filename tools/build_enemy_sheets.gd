@@ -50,6 +50,10 @@ const DESATURATE := 0.5
 ## same two colours Dabik's rim throws.
 const SHADE_TINT := Color(0.94, 0.97, 1.08, 1.0)
 const LIGHT_TINT := Color(1.07, 1.0, 0.93, 1.0)
+## How far a frame may be slid sideways to put its feet on the middle of the
+## cell, as a share of the cell. Beyond this the cut edge costs more than the
+## drift it fixes.
+const FOOT_SHIFT := 0.12
 ## Scales outside this range are left alone: a frame that far from the kind's
 ## drawn size is a different drawing, not the same one at another size.
 const SCALE_MIN := 0.7
@@ -58,7 +62,9 @@ const SCALE_MAX := 1.6
 const BASELINE_MARGIN := 0
 ## Quarter turn anti-clockwise, to undo the packing TexturePacker applied.
 const TURN_BACK := COUNTERCLOCKWISE
-## Playback speed per animation, from the legacy AnimationDefinitions.
+## Playback speed per animation, in frames per second. These are ours: the legacy
+## rows were six frames long, the redrawn ones are four, so the legacy rates would
+## run a cycle half again as fast.
 const FPS := {
 	"idle": 4.0, "walk": 8.0, "telegraph": 8.0, "attack": 10.0, "recover": 8.0,
 	"retreat": 9.0, "strafe": 9.0, "shove": 9.0, "hurt": 10.0, "dead": 8.0,
@@ -133,64 +139,13 @@ func build(kind: String) -> void:
 		boxes[anim] = {}
 		for index in composed[anim].keys():
 			boxes[anim][index] = _box(composed[anim][index])
-	# One ground line for the whole kind, taken from the idle pose. Per-frame
-	# alignment would stand a telegraph frame on its own ground aura and lift the
-	# body off the road.
-	# The stand-in row is used both for the size of the enemy and for its ground
-	# line, so a broken idle row cannot lift the whole animation off the road.
-	var ground_row := ""
-	for candidate in ["idle", "walk", "telegraph", "attack", "hurt", "dead"]:
-		if boxes.has(candidate) and (patched.has(candidate) or not ROWS_OFF.get(kind, []).has(candidate)):
-			ground_row = candidate
-			break
-	if ground_row.is_empty():
-		ground_row = String(rows[0])
-	# Grade the whole kind together: a generator that draws one enemy in warm
-	# brown and another almost black leaves them looking like another game's art
-	# next to Dabik's near-neutral violet.
-	var luma_sum := 0.0
-	var luma_count := 0
-	for anim in rows:
-		for index in composed[anim].keys():
-			var image: Image = composed[anim][index]
-			for y in range(0, image.get_height(), 3):
-				for x in range(0, image.get_width(), 3):
-					var colour := image.get_pixel(x, y)
-					if colour.a < 0.6:
-						continue
-					luma_sum += (colour.r + colour.g + colour.b) / 3.0
-					luma_count += 1
-	var mean_luma := luma_sum / maxf(1.0, float(luma_count))
-	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 0.95)
-	print("  grade mean luma %.3f, curve %.2f" % [mean_luma, curve])
-	for anim in rows:
-		for index in composed[anim].keys():
-			composed[anim][index] = _grade(composed[anim][index], curve)
-	# Frames in these atlases are drawn at different sizes: one row fills the
-	# canvas, another is drawn at a third of it. The longest side of a drawing is
-	# the honest measure of its scale, because a crouch widens the box without
-	# shrinking the drawing itself. Every frame is matched to the kind's median so
-	# a small drawing cannot make the enemy pop in size between its states.
-	var longest := []
-	for anim in rows:
-		for index in boxes[anim].keys():
-			var box: Rect2i = boxes[anim][index]
-			longest.append(maxi(box.size.x, box.size.y))
-	var scale_ref := _median(longest)
-	for anim in rows:
-		for index in boxes[anim].keys():
-			var box: Rect2i = boxes[anim][index]
-			var extent := float(maxi(box.size.x, box.size.y))
-			if extent <= 0.0 or scale_ref <= 0.0:
-				continue
-			var factor := clampf(scale_ref / extent, SCALE_MIN, SCALE_MAX)
-			if absf(factor - 1.0) <= 0.05:
-				continue
-			# Never grow a pose past the cell it has to live in.
-			factor = minf(factor, minf(float(cell.x) / box.size.x, float(cell.y) / box.size.y))
-			composed[anim][index] = _grow(composed[anim][index], box, factor)
-			boxes[anim][index] = _box(composed[anim][index])
-			print("  scale %s_%d %dx%d x%.2f" % [anim, index, box.size.x, box.size.y, factor])
+	# Every frame stands on the bottom of its cell. The scenes put the cell's
+	# bottom edge on the road (the body node sits half a cell up), so a shared
+	# pixel row above the canvas bottom is what makes the feet touch the deck. The
+	# old median of the idle row's content bottoms held the legacy art in place but
+	# left the redrawn strips, which are drawn with a margin, hovering half a metre
+	# above the road.
+	var ground := float(cell.y - BASELINE_MARGIN)
 	var widths := []
 	var areas := []
 	for anim in rows:
@@ -199,11 +154,6 @@ func build(kind: String) -> void:
 			areas.append(boxes[anim][index].size.x * boxes[anim][index].size.y)
 	var median_width := _median(widths)
 	var median_area := _median(areas)
-	var ground_bottoms := []
-	for index in boxes[ground_row].keys():
-		var b: Rect2i = boxes[ground_row][index]
-		ground_bottoms.append(b.position.y + b.size.y)
-	var ground := _median(ground_bottoms)
 	# Second pass: drop the frames that are a slice or a fragment.
 	var dropped := {}
 	for anim in rows:
@@ -236,14 +186,14 @@ func build(kind: String) -> void:
 			# a flat offset per row left a frame whose drawing ends higher up
 			# floating above the road, which bobbed every walk cycle.
 			var floor_y := row * cell.y + int(ground) - BASELINE_MARGIN
-			# Keep the frame where it was drawn. Centring every frame instead
-			# removes the weight shift of a walk and makes the body jump sideways
-			# when two frames have different widths, which reads as jitter.
-			var drift := 0
-			if box.position.x < 0:
-				drift = -box.position.x
-			elif box.position.x + box.size.x > cell.x:
-				drift = cell.x - (box.position.x + box.size.x)
+			# Anchor every frame by the middle of its feet. The collision capsule
+			# sits on the node origin, so the feet have to as well, or the body
+			# drifts sideways away from its own hitbox frame by frame. A bounding
+			# box centre is wrong here: a raised fist or a long bow pulls it off.
+			var drift: int = cell.x / 2 - _foot_centre(image, box)
+			# A shift that would cut the drawing away is not worth the centring:
+			# the frames that need the biggest correction are also the widest.
+			drift = clampi(drift, -int(cell.x * FOOT_SHIFT), int(cell.x * FOOT_SHIFT))
 			var at := Vector2i(
 				column * cell.x + drift,
 				clampi(floor_y - (box.position.y + box.size.y),
@@ -523,6 +473,26 @@ func _grow(image: Image, box: Rect2i, factor: float) -> Image:
 			0, image.get_height() - content.get_height()))
 	out.blit_rect(content, Rect2i(Vector2i.ZERO, content.get_size()), at)
 	return out
+
+
+## Horizontal middle of the feet: the mean x of the opaque pixels in the lowest
+## twelfth of the frame's content.
+func _foot_centre(image: Image, box: Rect2i) -> int:
+	if box.size.x <= 0 or box.size.y <= 0:
+		return image.get_width() / 2
+	var bottom := box.position.y + box.size.y
+	var depth := maxi(3, int(box.size.y * 0.12))
+	var from := maxi(box.position.y, bottom - depth)
+	var sum := 0
+	var count := 0
+	for y in range(from, bottom):
+		for x in range(box.position.x, box.position.x + box.size.x):
+			if image.get_pixel(x, y).a > 0.04:
+				sum += x
+				count += 1
+	if count == 0:
+		return box.position.x + box.size.x / 2
+	return int(round(float(sum) / float(count)))
 
 
 func _median(values: Array) -> float:
