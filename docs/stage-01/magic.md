@@ -126,7 +126,7 @@ Results:
 | Suite | Result |
 |---|---|
 | import | 0 errors |
-| `tests/magic.gd` | 89 pass, exit 0 |
+| `tests/magic.gd` | 95 pass, exit 0 |
 | `tests/route.gd` | 18 pass, exit 0 |
 | `tests/facing.gd` | 8 pass, exit 0 |
 | `tests/depth.gd` | 44 pass, exit 0 |
@@ -188,5 +188,5 @@ Rendered 1280 × 720 frames with `tools/capture_magic.gd` on the WSLg display
   events, not a physical keyboard or controller.
 - The clone is a static sprite copy: it does not animate and attacks aimed at it
   simply miss. Its sprite is one frame, so no new art was made.
-- Level-up is automatic; the legacy pick-one-of-three cards, the ultimate and
-  the surge bar are not in this pass.
+- The level-up cards are a later pass; see `docs/stage-01/cards.md`. The
+  ultimate and the surge bar are not in this pass.

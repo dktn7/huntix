@@ -72,6 +72,10 @@ func _ready():
 		if levels:
 			levels.changed.connect(_refresh_levels)
 			levels.leveled.connect(_on_leveled)
+		var cards := stage.get_node_or_null("Cards") as Cards
+		if cards:
+			cards.changed.connect(_refresh_spells)
+			cards.offered.connect(_on_cards_offered)
 		_refresh_stage()
 		_refresh_essence()
 		_refresh_levels()
@@ -149,6 +153,8 @@ func _refresh_spells():
 		var line := "%s  %s" % [magic.hint_of(id), magic.title_of(id)]
 		if not magic.is_unlocked(id):
 			line += "  LV %d" % Magic.CLONE_LEVEL
+		elif id == Magic.STEP and magic.mod_double_blink:
+			line += "  x%d" % magic.step_charges
 		spell_lines.append(line)
 	queue_redraw()
 
@@ -161,6 +167,12 @@ func _refresh_levels():
 		level_text = "LEVEL %d   MAX" % levels.level
 	else:
 		level_text = "LEVEL %d   XP %d / %d" % [levels.level, levels.xp, levels.next_threshold()]
+	queue_redraw()
+
+
+func _on_cards_offered(_choices: Array, _level: int):
+	# The card screen replaces the level-up flash while a pick is open.
+	level_flash_time = 0.0
 	queue_redraw()
 
 

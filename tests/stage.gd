@@ -64,6 +64,11 @@ func _physics_process(_delta):
 	if not current_scene:
 		return false
 	tick += 1
+	# A level-up card pick pauses the stage. This suite checks the stage loop,
+	# so it takes the first card whenever one opens.
+	var card_picker := current_scene.get_node_or_null("Stage/Cards") as Cards
+	if card_picker and card_picker.is_open():
+		card_picker.pick(0)
 	if stage and stage.enemies.size() > 0:
 		for enemy in stage.enemies:
 			if not seen.has(enemy):

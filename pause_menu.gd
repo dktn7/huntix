@@ -395,6 +395,7 @@ func _draw_right(rect: Rect2, k: float) -> void:
 			["PAUSE", "ESC", "START"],
 			["RESTART", "R", "BACK"],
 			["UPGRADES", "1 / 2", "-"],
+			["CARDS", "A / D, ENTER", "D-PAD, A"],
 		]
 		var table_y := y0 + 48.0 * k
 		var col_action := x

@@ -50,6 +50,8 @@ const CLONE_LEVEL := 3
 const HOLD_TIME := 0.35
 ## Push speed of the Shadow Step strike, low enough that grunts stagger.
 const STEP_PUSH := 4.0
+## Health restored by Shadow Step with the Soul Siphon card.
+const SIPHON_HEAL := 8.0
 
 ## Current mana, between zero and `max_mana`.
 var mana: float = BASE_MAX_MANA
@@ -63,6 +65,14 @@ var clone_cooldown: float = 0.0
 var clone_left: float = 0.0
 ## Live clone body, or null.
 var decoy: Decoy
+## True while Phantom Trail leaves a bleed zone on each Shadow Step.
+var mod_trail := false
+## True while Double Blink gives Shadow Step two charges.
+var mod_double_blink := false
+## True while Soul Siphon heals on each Shadow Step.
+var mod_siphon := false
+## Shadow Step charges left before the cooldown starts.
+var step_charges: int = 1
 
 var actor: CharacterBody3D
 var attack: Attack
@@ -105,6 +115,9 @@ func _physics_process(delta: float) -> void:
 func _tick_timers(delta: float) -> void:
 	if step_cooldown > 0.0:
 		step_cooldown = maxf(0.0, step_cooldown - delta)
+		if step_cooldown == 0.0:
+			step_charges = max_step_charges()
+			mana_changed.emit(mana, max_mana)
 	if clone_cooldown > 0.0:
 		clone_cooldown = maxf(0.0, clone_cooldown - delta)
 	if decoy != null:
@@ -134,6 +147,10 @@ func reset() -> void:
 	mana = max_mana
 	step_cooldown = 0.0
 	clone_cooldown = 0.0
+	mod_trail = false
+	mod_double_blink = false
+	mod_siphon = false
+	step_charges = 1
 	_holding = false
 	_hold = 0.0
 	_light_swing = false
@@ -175,6 +192,11 @@ func cooldown_of(id: StringName) -> float:
 	return 0.0
 
 
+## Shadow Step charges the current cards allow: 2 with Double Blink, else 1.
+func max_step_charges() -> int:
+	return 2 if mod_double_blink else 1
+
+
 ## Key hint shown in the HUD for `id`.
 func hint_of(id: StringName) -> String:
 	match id:
@@ -202,7 +224,11 @@ func can_cast(id: StringName) -> bool:
 	if not is_unlocked(id):
 		return false
 	var cost := cost_of(id)
-	return cost >= 0.0 and mana >= cost and cooldown_of(id) <= 0.0
+	if cost < 0.0 or mana < cost or cooldown_of(id) > 0.0:
+		return false
+	if id == STEP and step_charges <= 0:
+		return false
+	return true
 
 
 ## Casts `id`. Returns true when the spell fired. A tap-like call (no hold) is
@@ -241,7 +267,9 @@ func _cast_step() -> bool:
 	if target == null:
 		return false
 	mana -= STEP_COST
-	step_cooldown = STEP_COOLDOWN
+	step_charges = maxi(0, step_charges - 1)
+	# Double Blink keeps the cooldown closed while a second charge remains.
+	step_cooldown = 0.0 if step_charges > 0 else STEP_COOLDOWN
 	# `away` points from the target back to where the hunter stood. Land on the
 	# far side of the target, opposite that vector.
 	var away := _flat(actor.global_position - target.global_position)
@@ -267,9 +295,24 @@ func _cast_step() -> bool:
 	else:
 		push = Vector3.ZERO
 	target.health.damage(STEP_DAMAGE, actor, push)
+	if mod_siphon:
+		var health := actor.get_node_or_null("Health") as Health
+		if health:
+			health.heal(SIPHON_HEAL)
+	if mod_trail:
+		_spawn_trail(landing)
 	mana_changed.emit(mana, max_mana)
 	spell_cast.emit(STEP)
 	return true
+
+
+func _spawn_trail(point: Vector3) -> void:
+	if actor == null or actor.get_parent() == null:
+		return
+	var zone := BleedZone.new()
+	zone.setup(actor, stage)
+	actor.get_parent().add_child(zone)
+	zone.global_position = Vector3(point.x, 0.06, point.z)
 
 
 func _cast_clone() -> bool:

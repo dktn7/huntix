@@ -91,6 +91,8 @@ var essence: Essence
 var upgrades: Upgrades
 ## Hunter XP and level of this run. Null when the scene has no `Levels` child.
 var levels: Levels
+## Level-up cards of this run. Null when the scene has no `Cards` child.
+var cards: Cards
 ## Dabik's shadow magic. Null when the player has no `Magic` child.
 var magic: Magic
 ## Attack tokens and position slots for the live enemies.
@@ -109,6 +111,7 @@ func _ready() -> void:
 	essence = get_node_or_null("Essence") as Essence
 	upgrades = get_node_or_null("Upgrades") as Upgrades
 	levels = get_node_or_null("Levels") as Levels
+	cards = get_node_or_null("Cards") as Cards
 	if player:
 		magic = player.get_node_or_null("Magic") as Magic
 	director = EnemyDirector.new()
@@ -134,6 +137,8 @@ func start() -> void:
 	deaths = 0
 	elapsed = 0.0
 	_shown_second = -1
+	if cards:
+		cards.reset()
 	if upgrades:
 		upgrades.reset()
 	if essence:
@@ -156,6 +161,8 @@ func stop() -> void:
 	_waiting_for_wave = false
 	_queue.clear()
 	_clear_enemies()
+	if cards:
+		cards.reset()
 	if upgrades:
 		upgrades.reset()
 	if essence:
@@ -299,6 +306,8 @@ func _finish(won: bool) -> void:
 	state = WON if won else LOST
 	_waiting_for_wave = false
 	_queue.clear()
+	if cards:
+		cards.reset()
 	if magic:
 		magic.end_clone()
 	_clear_enemies()

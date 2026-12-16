@@ -14,6 +14,8 @@ const DEPTH_WALK = 6
 const PIVOT = 0.1
 var cooldown := 0.0
 var blink_time := 0.0
+# Movement speed multiplier. The Swift Soles level-up card raises it.
+var speed_mult := 1.0
 var direction := Vector3.RIGHT
 enum Facing { SIDE, FRONT, BACK }
 var facing := Facing.SIDE
@@ -106,7 +108,8 @@ func _physics_process(dt: float):
 		velocity = direction * 23
 		velocity.y = -0.5
 	else:
-		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(SPEED).move_toward(wish * SPEED, dt * 65)
+		var top_speed := SPEED * speed_mult
+		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed).move_toward(wish * top_speed, dt * 65)
 		velocity.x = speed.x
 		velocity.z = speed.z
 		if Input.is_action_just_pressed("jump") and is_on_floor():

@@ -68,6 +68,11 @@ func _physics_process(_delta):
 	if not current_scene:
 		return false
 	tick += 1
+	# A level-up card pick pauses the stage. This suite checks the sounds, so it
+	# takes the first card whenever one opens.
+	var card_picker := current_scene.get_node_or_null("Stage/Cards") as Cards
+	if card_picker and card_picker.is_open():
+		card_picker.pick(0)
 	match phase:
 		0:
 			if tick == 1:

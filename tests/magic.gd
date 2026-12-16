@@ -270,8 +270,12 @@ func _physics_process(_delta):
 					verify(is_equal_approx(magic.max_mana, 140.0) and is_equal_approx(magic.mana, 140.0), "level 2 raises maximum mana to 140 and refills it")
 					verify(hud.level_text == "LEVEL 2   XP 60 / 160", "hud shows level 2")
 					verify(hud.mana_text == "MANA 140 / 140", "hud shows the larger mana pool")
-					verify(hud.level_flash_time > 0.0 and hud.level_flash_title == "LEVEL 2", "the level 2 flash shows")
+					verify(hud.level_flash_time == 0.0 and hud.level_flash_title == "LEVEL 2", "the level 2 card pick replaces the flash")
 					verify(hud.level_flash_sub == "+20 MAX MANA", "the level 2 flash names the mana gain")
+					var cards := stage.get_node("Cards") as Cards
+					verify(cards.is_open() and cards.offer_level == 2, "level 2 opens the card pick")
+					verify(cards.pick(0), "the magic suite takes the first level 2 card")
+					verify(not cards.is_open() and not paused, "picking the card closes the pick and resumes")
 					verify(not magic.is_unlocked(Magic.CLONE) and not magic.can_cast(Magic.CLONE), "Shadow Clone stays locked at level 2")
 					verify(not magic.cast(Magic.CLONE) and magic.decoy == null, "Shadow Clone refuses to cast at level 2")
 					key_down(KEY_E)
@@ -289,6 +293,10 @@ func _physics_process(_delta):
 					verify(hud.level_text == "LEVEL 3   MAX" and hud.xp_ratio == 1.0, "hud shows the top level")
 					verify(hud.mana_text == "MANA 160 / 160", "hud shows the 160 mana pool")
 					verify(hud.level_flash_title == "LEVEL 3" and hud.level_flash_sub == "SHADOW CLONE UNLOCKED", "the level 3 flash names Shadow Clone")
+					var cards := stage.get_node("Cards") as Cards
+					verify(cards.is_open() and cards.offer_level == 3, "level 3 opens the spell card pick")
+					verify(cards.pick(0), "the magic suite takes the first level 3 card")
+					verify(not cards.is_open() and not paused, "picking the spell card resumes the stage")
 					verify(magic.is_unlocked(Magic.CLONE) and magic.can_cast(Magic.CLONE), "level 3 unlocks Shadow Clone")
 					verify(hud.spell_lines.size() == 2 and hud.spell_lines[1] == "HOLD E  SHADOW CLONE", "hud drops the lock from Shadow Clone")
 					phase = 5
