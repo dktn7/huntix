@@ -66,7 +66,7 @@ const ANIM_FALLBACK := {
 ## so a bug in one tick cannot put a body into a state its logic never expects:
 ## a swing cannot jump to a second swing, a dead body cannot stand up on its own.
 const CAN_ENTER := {
-	State.IDLE: [State.AGGRO, State.WAIT, State.TELEGRAPH, State.HURT, State.DEAD],
+	State.IDLE: [State.AGGRO, State.WAIT, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
 	State.AGGRO: [State.IDLE, State.WAIT, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
 	State.WAIT: [State.IDLE, State.AGGRO, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
 	State.TELEGRAPH: [State.ATTACK, State.IDLE, State.AGGRO, State.HURT, State.DEAD],
