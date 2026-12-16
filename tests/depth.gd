@@ -1,5 +1,9 @@
 extends SceneTree
 
+const SIDE_SHEET = preload("res://base/side.png")
+const FRONT_SHEET = preload("res://base/front.png")
+const REAR_SHEET = preload("res://base/rear.png")
+
 # Drives eight directions in sequence and checks facing, sheet and turn amount.
 const SEGMENTS = [
 	{"name": "north (away)", "x": 0.0, "y": -1.0, "facing": 2, "depth": true, "flip": false, "turn": false},
@@ -61,12 +65,11 @@ func _physics_process(_dt):
 		verify(actor.facing == segment.facing, segment.name + " facing")
 		verify(actor.depth == segment.depth, segment.name + " sheet")
 		if segment.depth:
-			verify(actor.sprite.frame % actor.sprite.hframes < 6, segment.name + " cycle")
-			# Row 0 is the back cycle, row 1 the front one. Facing 1 is the front.
-			var want_row := 1 if segment.facing == 1 else 0
-			verify(actor.sprite.frame / actor.sprite.hframes == want_row, segment.name + " row")
+			var want_sheet := FRONT_SHEET if segment.facing == 1 else REAR_SHEET
+			verify(actor.sprite.texture == want_sheet, segment.name + " sheet")
+			verify(actor.sprite.frame < 8, segment.name + " cycle")
 		else:
-			verify(actor.sprite.flip_h == segment.flip and actor.sprite.frame < 12, segment.name + " run")
+			verify(actor.sprite.texture == SIDE_SHEET and actor.sprite.flip_h == segment.flip and actor.sprite.frame < 12, segment.name + " run")
 		verify(absf(actor.yaw) > 0.2 if segment.turn else absf(actor.yaw) < 0.1, segment.name + " turn")
 		verify(speed <= actor.SPEED + 0.01, segment.name + " normalized")
 	return false

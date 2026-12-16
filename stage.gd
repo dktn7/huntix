@@ -76,6 +76,9 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 @export var attackers := 2
 ## Playfield in x and z. Enemy slots are kept inside it.
 @export var slot_bounds := Rect2(-15.0, -3.6, 30.0, 7.2)
+## Zone number from 1 (easiest) to 4 (hardest). Raises enemy health, damage,
+## XP and essence by the `ZoneCurve` row for that zone. Stage 01 is zone 1.
+@export_range(1, 4) var zone := 1
 
 ## IDLE, RUNNING, WON or LOST.
 var state := IDLE
@@ -105,6 +108,18 @@ var cards: Cards
 var magic: Magic
 ## Live zone boss. Null during the waves and after the fight.
 var boss: Boss
+## Rank of the boss kill: S, A, B or C. Empty until the boss dies.
+var boss_grade := ""
+## Seconds from the boss entrance to its death.
+var boss_fight_time := 0.0
+## Player moves that damaged the boss: light, heavy, step, trail.
+var boss_moves: Array[StringName] = []
+## Times the player went down during the boss fight.
+var boss_downs := 0
+## Bonus essence from the boss rank.
+var boss_bonus_essence := 0
+## Bonus XP from the boss rank.
+var boss_bonus_xp := 0
 ## Attack tokens and position slots for the live enemies.
 var director: EnemyDirector
 
@@ -115,6 +130,7 @@ var _waiting_for_wave := false
 var _waiting_for_boss := false
 var _boss_timer := 0.0
 var _shown_second := -1
+var _last_heavy := false
 
 
 func _ready() -> void:
@@ -126,6 +142,10 @@ func _ready() -> void:
 	cards = get_node_or_null("Cards") as Cards
 	if player:
 		magic = player.get_node_or_null("Magic") as Magic
+		var attack := player.get_node_or_null("Attack") as Attack
+		if attack:
+			attack.swung.connect(_on_player_swung)
+			attack.hit_landed.connect(_on_player_hit)
 	director = EnemyDirector.new()
 	director.tokens_max = attackers
 	director.bounds = slot_bounds
@@ -152,6 +172,8 @@ func start() -> void:
 	_waiting_for_boss = false
 	_boss_timer = 0.0
 	_clear_boss()
+	_reset_boss_score()
+	set_physics_process(true)
 	if cards:
 		cards.reset()
 	if upgrades:
@@ -178,6 +200,7 @@ func stop() -> void:
 	_queue.clear()
 	_clear_enemies()
 	_clear_boss()
+	_reset_boss_score()
 	if cards:
 		cards.reset()
 	if upgrades:
@@ -200,6 +223,8 @@ func _physics_process(dt: float) -> void:
 	elapsed += dt
 	if stats:
 		stats.elapsed = elapsed
+	if boss_alive():
+		boss_fight_time += dt
 	if int(elapsed) != _shown_second:
 		_shown_second = int(elapsed)
 		changed.emit()
@@ -249,6 +274,7 @@ func _spawn(entry: Dictionary) -> void:
 		return
 	# The enemy lives next to the player, so its default target path works.
 	get_parent().add_child(enemy)
+	_scale_enemy(enemy)
 	enemy.global_position = entry.point
 	enemy.target = player
 	if director:
@@ -280,14 +306,15 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	kills += 1
 	if stats:
 		stats.add_kill()
-	var reward := enemy.essence_reward
+	var reward := ZoneCurve.scale_essence(enemy.essence_reward, zone)
 	if reward > 0:
 		if essence:
 			essence.add(reward)
 		if stats:
 			stats.add_essence(reward)
-	if levels and enemy.xp_reward > 0:
-		levels.add_xp(enemy.xp_reward)
+	var xp := ZoneCurve.scale_xp(enemy.xp_reward, zone)
+	if levels and xp > 0:
+		levels.add_xp(xp)
 	enemy_killed.emit(kills)
 	# The placeholder body has no death pose. Hide it and free it at once.
 	enemy.activate(false)
@@ -308,6 +335,8 @@ func _on_player_down() -> void:
 	if state != RUNNING:
 		return
 	deaths += 1
+	if boss_alive():
+		boss_downs += 1
 	if stats:
 		stats.add_down()
 	changed.emit()
@@ -375,6 +404,8 @@ func _spawn_boss() -> void:
 	if b == null:
 		return
 	get_parent().add_child(b)
+	_scale_boss(b)
+	_reset_boss_score()
 	b.global_position = BOSS_SPAWN
 	b.target = player
 	b.stage = self
@@ -389,17 +420,21 @@ func _on_boss_died(_source: Node) -> void:
 	if state != RUNNING or boss == null:
 		return
 	var b := boss
+	boss_grade = HuntGrade.grade(boss_fight_time, boss_moves.size(), boss_downs)
+	boss_bonus_essence = ZoneCurve.scale_essence(HuntGrade.essence_bonus(boss_grade), zone)
+	boss_bonus_xp = ZoneCurve.scale_xp(HuntGrade.xp_bonus(boss_grade), zone)
 	kills += 1
 	if stats:
 		stats.add_kill()
-	var reward := b.essence_reward
+	var reward := ZoneCurve.scale_essence(b.essence_reward, zone) + boss_bonus_essence
 	if reward > 0:
 		if essence:
 			essence.add(reward)
 		if stats:
 			stats.add_essence(reward)
-	if levels and b.xp_reward > 0:
-		levels.add_xp(b.xp_reward)
+	var xp := ZoneCurve.scale_xp(b.xp_reward, zone) + boss_bonus_xp
+	if levels and xp > 0:
+		levels.add_xp(xp)
 	enemy_killed.emit(kills)
 	changed.emit()
 	_finish(true)
@@ -410,6 +445,55 @@ func _clear_boss() -> void:
 		boss.dismiss()
 		boss.queue_free()
 	boss = null
+
+
+## Records that move `id` damaged the boss during the boss fight.
+func note_boss_move(id: StringName) -> void:
+	if not boss_alive():
+		return
+	if not boss_moves.has(id):
+		boss_moves.append(id)
+
+
+func _reset_boss_score() -> void:
+	boss_grade = ""
+	boss_fight_time = 0.0
+	boss_moves.clear()
+	boss_downs = 0
+	boss_bonus_essence = 0
+	boss_bonus_xp = 0
+
+
+## Applies the zone health and damage multipliers to one spawned enemy.
+func _scale_enemy(enemy: Enemy) -> void:
+	var hp := ZoneCurve.health_mult(zone)
+	if not is_equal_approx(hp, 1.0) and enemy.health:
+		enemy.health.set_max_health(enemy.health.max_health * hp, false)
+		enemy.health.reset()
+	var dmg := ZoneCurve.damage_mult(zone)
+	if not is_equal_approx(dmg, 1.0):
+		if enemy.attack:
+			enemy.attack.damage_mult *= dmg
+		if enemy.role == Enemy.Role.RANGED:
+			enemy.bolt_damage *= dmg
+
+
+## Applies the zone health and damage multipliers to the zone boss.
+func _scale_boss(b: Boss) -> void:
+	var hp := ZoneCurve.health_mult(zone)
+	if not is_equal_approx(hp, 1.0) and b.health:
+		b.health.set_max_health(b.health.max_health * hp, false)
+		b.health.reset()
+	b.damage_mult = ZoneCurve.damage_mult(zone)
+
+
+func _on_player_swung(_origin: Vector3, _toward: Vector3, heavy: bool) -> void:
+	_last_heavy = heavy
+
+
+func _on_player_hit(target: Node, _damage: float, _at: Vector3) -> void:
+	if target == boss:
+		note_boss_move(&"heavy" if _last_heavy else &"light")
 
 
 func _points() -> Array:

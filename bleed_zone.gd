@@ -72,4 +72,6 @@ func _tick() -> void:
 			continue
 		var gap := Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length()
 		if gap <= RADIUS:
-			enemy.health.damage(TICK_DAMAGE, source)
+			var landed: bool = enemy.health.damage(TICK_DAMAGE, source)
+			if landed and stage != null and enemy == stage.boss:
+				stage.note_boss_move(&"trail")

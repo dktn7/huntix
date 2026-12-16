@@ -50,8 +50,10 @@ func _physics_process(_delta):
 		clear_age += 1
 		if clear_age == 20:
 			shot("boss-clear")
-		elif clear_age == 30:
-			print("DONE kills=", stage.kills, " essence=", stage.essence.amount)
+		elif clear_age == 170:
+			shot("boss-rank")
+		elif clear_age == 176:
+			print("DONE kills=", stage.kills, " essence=", stage.essence.amount, " rank=", stage.boss_grade)
 			quit(0)
 		return false
 	if stage.boss == null:

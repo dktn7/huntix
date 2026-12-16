@@ -1,0 +1,57 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Dabik • Legacy animation review</title>
+<style>
+*{box-sizing:border-box}body{color:#eeeaf7;background:#101019;margin:0 auto;padding:4vh 4vw;max-width:1080px;font:16px/1.5 system-ui}header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small,output{color:#ffd09a;font:600 13px monospace;letter-spacing:1px}h1{font-size:clamp(26px,4vw,46px);margin:0 0 16px;letter-spacing:-1px}button,select{font:inherit;background:#262435;border:1px solid #464359;color:inherit;border-radius:7px;padding:8px 14px;cursor:pointer}button:hover,button.active{color:#191427;background:#c9adff}canvas{display:block;width:100%;max-height:57vh;object-fit:contain;background:#151420;border-radius:10px;margin:16px 0 0}input{width:100%;accent-color:#c6a5fa;margin:14px 0 20px}p{color:#b4b3c8;font-size:14px}select{max-width:100%}
+</style>
+<header><div><small>HUNTIX &nbsp; / &nbsp; CITY BREACH</small><h1>Dabik · Legacy</h1></div><output id=info></output></header>
+<nav id=clips></nav>
+<canvas width=1000 height=584 id=stage></canvas>
+<input id=seek type=range min=0 value=0 aria-label="Animation frame">
+<footer><button id=play>Pause</button><button id=prev>← Frame</button><button id=next>Frame →</button><select aria-label="Timing" id=timing><option>Polished</option><option>Legacy timing</option></select><select aria-label="Speed" id=rate><option value=1>1×</option><option value=.5>½ speed</option><option value=.25>¼ speed</option></select><button id=flip>Mirror</button></footer>
+<p>Chain is a new three-hit sequence with polished timing only. Clips repeat here for inspection. Only Downed loops in Godot. Death holds the final pose. Legacy timing uses the restored artwork with the original frame rates.</p>
+<script>
+const model=__DATA__, $=id=>document.getElementById(id), c=$('stage').getContext('2d'),sheet=new Image()
+let clip='attack_chain', frame=0, elapsed=0, last=0, playing=true, sign=1
+const names=['Light','Heavy','Hurt','Collapse','Downed','Death','Revive','Chain']
+Object.keys(model.clips).forEach((key,i)=>{
+ const b=document.createElement('button');b.textContent=names[i];b.id=key
+ b.onclick=()=>{clip=key;select();pause(false)};$('clips').append(b)
+})
+function select(){
+ $('timing').disabled=clip==='attack_chain'
+ if($('timing').disabled)$('timing').selectedIndex=0
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',clip===b.id))
+ $('seek').max=model.clips[clip].length-1;frame=0;elapsed=0;draw()
+}
+function draw(){
+ const cells=($("timing").selectedIndex?model.legacyClips:model.clips)[clip], id=cells[frame]
+ const g=c.createLinearGradient(0,0,0,584)
+ g.addColorStop(0,'#574657');g.addColorStop(.52,'#cc9072');g.addColorStop(.8,'#927374');g.addColorStop(1,'#67596a')
+ c.fillStyle=g;c.fillRect(0,0,1000,584)
+ c.save();c.translate(500,531);c.scale(1,.11)
+ const shadow=c.createRadialGradient(0,0,0,0,0,216)
+ shadow.addColorStop(0,'#21142ee0');shadow.addColorStop(1,'#21142e00')
+ c.fillStyle=shadow;c.fillRect(-216,-216,432,432);c.restore()
+ c.save();c.translate(500,531);c.scale(sign*1.18,1.18)
+ if(sheet.naturalWidth)c.drawImage(sheet,id%8*512,Math.floor(id/8)*448,512,448,-256,-420,512,448)
+ c.restore();$('seek').value=frame
+ $('info').value='FRAME  '+String(frame+1).padStart(2,'0')+' / '+cells.length+'   ·   CEL '+String(id).padStart(2,'0')
+}
+function pause(on){playing=!on;$('play').textContent=on?'Play':'Pause'}
+function step(i){pause(true);elapsed=0;frame=(i+model.clips[clip].length)%model.clips[clip].length;draw()}
+$('seek').oninput=e=>step(+e.target.value)
+$('prev').onclick=()=>step(frame-1);$('next').onclick=()=>step(frame+1)
+$('flip').onclick=()=>{sign*=-1;draw()};$('play').onclick=()=>pause(playing)
+$('timing').onchange=select
+function tick(now){
+ const old=$('timing').selectedIndex===1, n=model.clips[clip].length
+ if(playing){
+ elapsed+=Math.min(100,now-last)/1000*Number($('rate').value)
+ const duration=()=> (old?1:model.weights[clip]?.[frame]??1)/(old&&clip!=='downed'?60:model.rates[clip])+(frame===n-1&&clip!=='downed'?.58:0)
+ while(elapsed>=duration()){elapsed-=duration();frame=(frame+1)%n;draw()}
+ }
+ last=now;requestAnimationFrame(tick)
+}
+sheet.onload=()=>{select();requestAnimationFrame(tick)}
+sheet.src='data:image/png;base64,__PNG__'
+</script></html>

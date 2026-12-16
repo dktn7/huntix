@@ -6,12 +6,22 @@ const LIMIT = Vector2(15.5, 4.1)
 const STRIDE = [0, 3, 10, 8, 9, 7, 4, 5]
 const SPEED = 7.5
 const RECHARGE = 0.85
-const SIDE_SHEET = preload("res://art/dabik.png")
-# Row 0 is the back cycle, row 1 is the front cycle. Columns 0-5 walk, 6 air, 7 landing.
-const DEPTH_SHEET = preload("res://art/dabik-depth.png")
-const DEPTH_FRAMES = 8
-const DEPTH_WALK = 6
 const PIVOT = 0.1
+# Weaponless movement sheets from the Dabik animation kit (`base/`, copied from
+# tools/dabik). Base cells are 320 x 384; combat and skill cells are 512 x 448.
+const IDLE_SHEET = preload("res://base/idle.png")
+const SIDE_SHEET = preload("res://base/side.png")
+const FRONT_SHEET = preload("res://base/front.png")
+const REAR_SHEET = preload("res://base/rear.png")
+const CITY_SHEET = preload("res://base/city.png")
+const COMBAT_SHEET = preload("res://base/legacy.png")
+const SKILL_SHEET = preload("res://base/skills.png")
+const BASE_CELL := Vector2i(320, 384)
+const ACTION_CELL := Vector2i(512, 448)
+const BASE_OFFSET_Y := 182.0
+const ACTION_OFFSET_Y := 196.0
+const IDLE_COLUMNS := 8
+const DEPTH_FRAMES := 8
 var cooldown := 0.0
 var blink_time := 0.0
 # Movement speed multiplier. The Swift Soles level-up card raises it.
@@ -23,10 +33,17 @@ var depth := false
 var turn_time := 0.0
 var yaw := 0.0
 var clock := 0.0
+var idle_time := 0.0
 var airborne := 0.0
 var using_pad := false
 var step_distance := 0.0
 var landing_time := 0.0
+# Current presentation clip (attack, spell, hurt, downed, revive). Gameplay
+# timing stays on Attack, Magic, Health and Respawn; the clip only draws.
+var action_clip: StringName = &""
+var action_time := 0.0
+# -1 keeps the current flip, 0 faces right, 1 faces left.
+var action_flip := -1
 @onready var sprite: Sprite3D = $Hunter
 @onready var health: Health = $Health
 @onready var attack: Attack = $Attack
@@ -36,6 +53,7 @@ var alive := true
 var team := "player"
 
 func _ready():
+	sprite.material_override = sprite.material_override.duplicate()
 	var bindings := {
 		"left": [KEY_A, KEY_LEFT, JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1],
 		"right": [KEY_D, KEY_RIGHT, JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1],
@@ -66,10 +84,13 @@ func _ready():
 			stick.axis = binding[3]
 			stick.axis_value = binding[4]
 			InputMap.action_add_event(action, stick)
-	# Sprite origin is at the bottom of the source boots, including mirrored poses.
-	sprite.offset.y = 182
 	health.died.connect(_on_health_died)
 	health.damaged.connect(_on_health_damaged)
+	attack.swung.connect(_on_attack_swung)
+	var magic := get_node_or_null("Magic") as Magic
+	if magic:
+		magic.spell_cast.connect(_on_spell_cast)
+	_draw_pose(0.0)
 
 func _input(event):
 	if event is InputEventKey:
@@ -78,8 +99,11 @@ func _input(event):
 		using_pad = true
 
 func _physics_process(dt: float):
+	_tick_action(dt)
 	if not alive:
 		velocity = Vector3.ZERO
+		_draw_pose(0.0)
+		_update_card(dt, 0.0, Vector2.ZERO)
 		return
 	var grounded := is_on_floor()
 	landing_time = maxf(0, landing_time - dt)
@@ -115,8 +139,8 @@ func _physics_process(dt: float):
 		if Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = 9
 		velocity.y -= 24 * dt
-	# Attacks read the facing direction and the cooldown on their own. The pose
-	# stays standing until the attack frames exist.
+	# Attacks read the facing direction and the cooldown on their own. The
+	# animation clip is presentation only; damage stays on Attack.swing.
 	if Input.is_action_just_pressed("light"):
 		attack.light()
 	elif Input.is_action_just_pressed("heavy"):
@@ -144,55 +168,161 @@ func _physics_process(dt: float):
 			ground_contact.emit(position, 0.18)
 	else:
 		step_distance = 0
-	sprite.modulate = Color("bd8aff") if blink_time > 0 else Color.WHITE
-	var want_depth := facing != Facing.SIDE
-	if want_depth != depth:
-		use_depth_sheet(want_depth)
-	if depth:
-		# Front and back use the derived cycles. Dedicated depth art remains pending.
-		sprite.flip_h = false
-		# Row 0 holds the back cycle and row 1 the front one, so pick the row first.
-		var row := DEPTH_FRAMES if facing == Facing.FRONT else 0
-		if not is_on_floor():
-			sprite.frame = row + DEPTH_WALK
-		elif landing_time > 0:
-			sprite.frame = row + DEPTH_WALK + 1
-		elif pace > 0.2:
-			sprite.frame = row + int(clock * 1.5) % DEPTH_WALK
-		else:
-			sprite.frame = row
-		sprite.pixel_size = 0.0078
+	depth = facing != Facing.SIDE
+	airborne = 0.0 if is_on_floor() else airborne + dt
+	var resting := is_on_floor() and landing_time <= 0 and pace <= 0.2 and blink_time <= 0 and action_clip == &""
+	if resting:
+		idle_time = fmod(idle_time + dt, 6.4)
 	else:
-		if not is_on_floor():
-			airborne += dt
-			# Keep the tucked pose at the apex, then extend boots for landing.
-			if velocity.y > 2:
-				sprite.frame = 12 + mini(3, int(airborne * 24))
-			elif velocity.y > -2:
-				sprite.frame = 16
-			else:
-				sprite.frame = 18 + mini(5, int((-velocity.y - 2) / 1.2))
+		idle_time = 0.0
+	sprite.modulate = Color("bd8aff") if blink_time > 0 else Color.WHITE
+	_draw_pose(pace)
+	_update_card(dt, input.y, input)
+
+## Advances the active presentation clip. When a collapse ends, it settles into
+## the downed loop until Respawn calls `reset_state`.
+func _tick_action(dt: float):
+	if action_clip == &"":
+		return
+	action_time += dt
+	if DabikAnim.is_loop(action_clip):
+		return
+	if action_time < DabikAnim.duration(action_clip):
+		return
+	if action_clip == &"collapse" and not alive:
+		_play_action(&"downed", -1)
+	else:
+		_clear_action()
+
+func _play_action(clip: StringName, flip: int = -1):
+	if not DabikAnim.has_clip(clip):
+		return
+	action_clip = clip
+	action_time = 0.0
+	action_flip = flip
+
+func _clear_action():
+	action_clip = &""
+	action_time = 0.0
+	action_flip = -1
+
+## Draws the active clip, or the movement pose when no clip is playing.
+func _draw_pose(pace: float):
+	if action_clip != &"":
+		var sheet: Texture2D = SKILL_SHEET if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_SKILLS else COMBAT_SHEET
+		if action_flip >= 0:
+			sprite.flip_h = action_flip == 1
+		show_pose(sheet, DabikAnim.frame_at(action_clip, action_time), ACTION_CELL, ACTION_OFFSET_Y, lane_scale() * 0.0078)
+		return
+	var scale := lane_scale()
+	if blink_time > 0:
+		var step := mini(3, int((0.14 - blink_time) * 28))
+		if depth:
+			var base_frame := 12 if facing == Facing.BACK else 8
+			show_pose(CITY_SHEET, base_frame + step, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
 		else:
-			airborne = 0
-			if landing_time > 0:
-				sprite.frame = 23 if landing_time > 0.06 else 22
-			else:
-				sprite.frame = STRIDE[int(clock * 1.8) % STRIDE.size()] if pace > 0.2 else 24
-		# Match hair width across sheets while keeping the boots at local Y zero.
-		sprite.pixel_size = 0.00725 if sprite.frame < 12 else 0.0078
+			show_pose(SIDE_SHEET, [0, 3, 10, 8][step], BASE_CELL, BASE_OFFSET_Y, scale * 0.00725)
+		return
+	if not is_on_floor():
+		if depth:
+			var pose := 2 if absf(velocity.y) < 3.5 else 1
+			if airborne < 0.05:
+				pose = 0
+			var base_frame := 4 if facing == Facing.BACK else 0
+			show_pose(CITY_SHEET, base_frame + pose, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+		else:
+			var frame := 12 + mini(3, int(airborne * 24))
+			if velocity.y <= 2:
+				if velocity.y > -2:
+					frame = 16
+				else:
+					frame = 18 + mini(5, int((-velocity.y - 2) / 1.2))
+			show_pose(SIDE_SHEET, frame, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+		return
+	if landing_time > 0:
+		if depth:
+			var base_frame := 4 if facing == Facing.BACK else 0
+			show_pose(CITY_SHEET, base_frame + 3, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+		else:
+			show_pose(SIDE_SHEET, 23 if landing_time > 0.06 else 22, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+		return
+	if pace > 0.2:
+		if depth:
+			sprite.flip_h = false
+			var frame := int(clock * 1.2) % DEPTH_FRAMES
+			show_pose(REAR_SHEET if facing == Facing.BACK else FRONT_SHEET, frame, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+		else:
+			show_pose(SIDE_SHEET, STRIDE[int(clock * 1.8) % STRIDE.size()], BASE_CELL, BASE_OFFSET_Y, scale * 0.00725)
+		return
+	# Idle rows of base/idle.png are front, quarter and back.
+	var row := 0
+	if facing == Facing.BACK:
+		row = 2
+	elif facing == Facing.SIDE:
+		row = 1
+	if depth:
+		sprite.flip_h = false
+	elif absf(direction.x) > 0.01:
+		sprite.flip_h = direction.x < 0
+	show_pose(IDLE_SHEET, row * IDLE_COLUMNS + int(idle_time * 2.5) % IDLE_COLUMNS, BASE_CELL, BASE_OFFSET_Y, scale * 0.0078)
+
+## Changes the Sprite3D sheet and keeps the hunter shader sampler in step.
+func show_pose(sheet: Texture2D, index: int, cell: Vector2i, offset_y: float, scale_px: float):
+	if sprite.texture != sheet:
+		sprite.texture = sheet
+		sprite.hframes = sheet.get_width() / cell.x
+		sprite.vframes = sheet.get_height() / cell.y
+		var material := sprite.material_override as ShaderMaterial
+		if material:
+			material.set_shader_parameter("sheet", sheet)
+	sprite.offset.y = offset_y
+	sprite.pixel_size = scale_px
+	sprite.frame = index
+
+## Shrinks the sprite slightly toward the back lane, keeping the boots planted.
+func lane_scale() -> float:
+	return 1.0 - 0.07 * smoothstep(0.0, LIMIT.y, -position.z)
+
+func _update_card(dt: float, input_y: float, input: Vector2):
 	# Turn the card toward the movement direction and narrow it during a pivot,
 	# so a facing change reads as a step instead of a swap.
 	turn_time = maxf(0, turn_time - dt)
 	var target_yaw := 0.0
-	if depth:
-		target_yaw = clampf(-input.x * 0.75, -0.7, 0.7)
-	elif absf(input.y) > 0.15:
-		target_yaw = clampf(-input.y * 0.45, -0.45, 0.45)
+	if action_clip == &"":
+		if depth:
+			target_yaw = clampf(-input.x * 0.75, -0.7, 0.7)
+		elif absf(input_y) > 0.15:
+			target_yaw = clampf(-input_y * 0.45, -0.45, 0.45)
 	yaw = lerpf(yaw, target_yaw, 1 - exp(-14 * dt))
 	var material := sprite.material_override as ShaderMaterial
 	if material:
 		material.set_shader_parameter("yaw", yaw)
 		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
+
+func _on_attack_swung(_origin: Vector3, toward: Vector3, heavy: bool):
+	if not alive:
+		return
+	var flip := -1
+	if absf(toward.x) > 0.01:
+		flip = 1 if toward.x < 0 else 0
+	elif absf(direction.x) > 0.01:
+		flip = 1 if direction.x < 0 else 0
+	_play_action(&"attack_heavy" if heavy else &"attack_light", flip)
+
+func _on_spell_cast(id: StringName):
+	if not alive:
+		return
+	var clip: StringName = &""
+	if id == Magic.STEP:
+		clip = &"step"
+	elif id == Magic.CLONE:
+		clip = &"clone"
+	if clip == &"":
+		return
+	var flip := -1
+	if absf(direction.x) > 0.01:
+		flip = 1 if direction.x < 0 else 0
+	_play_action(clip, flip)
 
 ## Turns Dabik toward a world point without moving him. Spell teleports use it.
 func face_point(point: Vector3):
@@ -218,10 +348,13 @@ func clamp_to_arena(point: Vector3) -> Vector3:
 
 
 func reset_state():
-	# Clears combat and movement state after a respawn. Art and animation stay put.
+	# Clears combat and movement state after a respawn. Lost poses are cleared
+	# here and a revive clip plays when Dabik was down.
+	var was_down := not alive or action_clip == &"collapse" or action_clip == &"downed"
 	alive = true
 	velocity = Vector3.ZERO
 	clock = 0.0
+	idle_time = 0.0
 	airborne = 0.0
 	landing_time = 0.0
 	step_distance = 0.0
@@ -230,31 +363,27 @@ func reset_state():
 	cooldown = 0.0
 	yaw = 0.0
 	facing = Facing.SIDE
+	depth = false
 	sprite.flip_h = false
-	use_depth_sheet(false)
 	sprite.modulate = Color.WHITE
 	attack.clear_cooldown()
+	_clear_action()
+	if was_down:
+		_play_action(&"revive", -1)
+	_draw_pose(0.0)
 
 func _on_health_died(_source: Node):
 	alive = false
 	velocity = Vector3.ZERO
+	_play_action(&"collapse", -1)
 
 func _on_health_damaged(_amount: float, _source: Node, knockback: Vector3):
+	if alive:
+		_play_action(&"hurt", -1)
 	# The knockback vector length is the push speed.
 	if knockback != Vector3.ZERO and alive:
 		velocity.x = knockback.x
 		velocity.z = knockback.z
-
-func use_depth_sheet(on: bool):
-	depth = on
-	sprite.texture = DEPTH_SHEET if on else SIDE_SHEET
-	sprite.hframes = DEPTH_FRAMES if on else 6
-	sprite.vframes = 2 if on else 5
-	sprite.frame = 0 if on else 24
-	# The cutout shader samples its own sheet, so keep it on the same atlas.
-	var material := sprite.material_override as ShaderMaterial
-	if material:
-		material.set_shader_parameter("sheet", sprite.texture)
 
 func leave_echo():
 	var echo := Sprite3D.new()
