@@ -199,12 +199,12 @@ func _physics_process(_delta):
 			t += 1
 			if stage.state == Stage.WON:
 				verify(audio.count_of(&"kill") == Stage.TOTAL, "every kill plays the kill sound")
-				verify(audio.count_of(&"enemy_windup") == Stage.TOTAL, "every enemy telegraph plays the wind-up sound")
-				verify(audio.count_of(&"enemy_swing") == 10, "each melee attack plays the enemy swing sound")
-				verify(audio.count_of(&"bolt_fire") == 1, "the ranged attack plays the bolt sound")
+				verify(audio.count_of(&"enemy_windup") == 12, "every enemy and boss telegraph plays the wind-up sound")
+				verify(audio.count_of(&"enemy_swing") == 11, "each melee attack plays the enemy swing sound")
+				verify(audio.count_of(&"bolt_fire") == 2, "each ranged attack plays the bolt sound")
 				verify(audio.count_of(&"win") == 1, "a won stage plays the win sound")
 				verify(audio.count_of(&"loss") == 0, "a won stage plays no loss sound")
-				verify(audio.count_of(&"wave") == 3, "each of the three waves plays the wave sound")
+				verify(audio.count_of(&"wave") == 4, "three waves and the boss entrance play the wave sound")
 				verify(audio.music_target == &"", "the run music fades out at the win")
 				counts_before = audio.count_of(&"wave")
 				phase = 2
@@ -222,6 +222,14 @@ func _physics_process(_delta):
 				e.state_changed.emit(Enemy.State.TELEGRAPH, Enemy.State.AGGRO)
 				e.attacked.emit(e.global_position)
 				e.health.kill()
+			if stage.boss != null and is_instance_valid(stage.boss) and stage.boss.health != null and not stage.boss.health.is_dead:
+				# Same hooks for the boss: one swipe swing and one fire-pool cast.
+				var boss: Boss = stage.boss
+				boss.set_physics_process(false)
+				boss.telegraph_started.emit(&"swipe")
+				boss.attacked.emit(&"swipe")
+				boss.attacked.emit(&"fire-pools")
+				boss.health.kill()
 		2:
 			if current_scene.get_instance_id() == first_id:
 				return false
@@ -233,7 +241,7 @@ func _physics_process(_delta):
 				verify(audio.current_music == &"combat_music", "a reloaded scene in a live run starts the combat music")
 				verify(audio.count_of(&"wave") == 1, "a loaded scene plays the wave sound once")
 				verify(audio.count_of(&"win") == 0 and audio.count_of(&"loss") == 0, "a loaded scene starts with no result sound")
-				verify(counts_before == 3, "the previous scene played three wave sounds")
+				verify(counts_before == 4, "the previous scene played a wave sound per wave and for the boss")
 			elif t == 2:
 				var game := current_scene.get_node("GameState") as GameState
 				var pause_menu := current_scene.get_node("HUD/PauseMenu") as PauseMenu

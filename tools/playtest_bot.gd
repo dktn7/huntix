@@ -124,6 +124,7 @@ func start_run() -> void:
 		stage.upgrades.bought.connect(_on_bought)
 	if stage.cards:
 		stage.cards.picked.connect(_on_card_picked)
+	stage.boss_started.connect(_on_boss_spawned)
 	print("BOT ", profile, " started, stage ", stage.state, " wave ", stage.wave)
 
 
@@ -135,7 +136,7 @@ func _on_swing(_origin: Vector3, toward: Vector3, _heavy: bool) -> void:
 		miss_gap_sum += last_gap
 		miss_dot_sum += last_dot
 	swings += 1
-	var target := nearest()
+	var target = nearest()
 	if target:
 		var to := flat_to(target.global_position)
 		last_gap = to.length()
@@ -209,6 +210,14 @@ func _on_bought(id: StringName, level: int) -> void:
 
 func _on_card_picked(id: StringName, _level: int) -> void:
 	cards_picked.append(stage.cards.title_of(id))
+
+
+func _on_boss_spawned(boss: Boss) -> void:
+	boss.health.died.connect(_on_boss_died)
+
+
+func _on_boss_died(_source: Node) -> void:
+	kills_by_kind["boss"] = kills_by_kind.get("boss", 0) + 1
 
 
 func finish(result: bool) -> void:
@@ -304,13 +313,20 @@ func survivors() -> String:
 	for enemy in stage.enemies:
 		if is_instance_valid(enemy):
 			parts.append("%s at %.1f" % [str(enemy.kind), flat_to(enemy.global_position).length()])
+	if stage.boss != null and is_instance_valid(stage.boss) and stage.boss.alive:
+		parts.append("boss at %.1f" % flat_to(stage.boss.global_position).length())
 	return ", ".join(parts) if not parts.is_empty() else "none"
 
 
-func nearest() -> Enemy:
-	var best: Enemy = null
+func nearest():
+	var best = null
 	var gap := INF
+	var bodies: Array = []
 	for enemy in stage.enemies:
+		bodies.append(enemy)
+	if stage.boss != null and is_instance_valid(stage.boss) and stage.boss.alive:
+		bodies.append(stage.boss)
+	for enemy in bodies:
 		if is_instance_valid(enemy) and enemy.alive:
 			var d := flat_to(enemy.global_position).length()
 			if d < gap:
@@ -351,7 +367,7 @@ func decide() -> void:
 	try_buy()
 	if stage.director:
 		max_attackers = maxi(max_attackers, stage.director.attackers().size())
-	var target := nearest()
+	var target = nearest()
 	if target and stage.enemies.size() > max_enemies:
 		max_enemies = stage.enemies.size()
 	match profile:
@@ -405,7 +421,7 @@ func try_buy() -> void:
 			return
 
 
-func play_aggressive(target: Enemy) -> void:
+func play_aggressive(target) -> void:
 	if target == null:
 		# No enemy yet: hold the middle of the deck.
 		steer(-flat_to(Vector3(0, 0, 0)))
@@ -427,7 +443,7 @@ func play_aggressive(target: Enemy) -> void:
 		heavy_cycle += 1
 
 
-func play_cautious(target: Enemy) -> void:
+func play_cautious(target) -> void:
 	if target == null:
 		steer(-flat_to(Vector3(0, 0, 0)))
 		idle_ticks += 1
@@ -501,11 +517,11 @@ func report() -> void:
 			longest_gap = maxi(longest_gap, int(kill_ticks[i]) - int(kill_ticks[i - 1]))
 		var tail: int = int(exit_tick) - int(kill_ticks[kill_ticks.size() - 1])
 		longest_gap = maxi(longest_gap, tail)
-	var result := "STAGE CLEAR" if won else "STAGE FAILED"
+	var result := "ZONE CLEAR" if won else "STAGE FAILED"
 	if timed_out:
 		result = "TIMEOUT"
 	elif won and stage.state == Stage.WON:
-		result = "STAGE CLEAR"
+		result = "ZONE CLEAR"
 	elif not won and stage.state == Stage.LOST:
 		result = "STAGE FAILED"
 	elif not won and not timed_out:

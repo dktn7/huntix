@@ -7,7 +7,7 @@ Run on the real scene with keyboard input events, the same path a person uses.
 |---|---|
 | Result | STAGE FAILED |
 | Result time | 63.6 s |
-| Kills | 0 / 11 |
+| Kills | 0 / 12 |
 | Kills by kind | none |
 | Downs | 3 / 3 |
 | Hits taken | 45 |
