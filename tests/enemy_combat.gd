@@ -40,6 +40,9 @@ var hits: Array = []
 ## Knockback the last hit asked for. `Health` delivers it through its signal, so
 ## a body with no listener of its own is the honest way to read it.
 var last_push := Vector3.ZERO
+## Knockback the shove landed on the guarded body alone, so the shove checks
+## cannot be satisfied by the same swing hitting a different body.
+var guarded_push := Vector3.ZERO
 
 func _initialize() -> void:
 	pass
@@ -87,6 +90,7 @@ func _build() -> void:
 	# hit: the once-per-swing check needs bodies that cannot absorb one.
 	guarded = _place(scene, Vector3(1.0, 0, -0.8), "player")
 	guarded.health.invulnerability_time = 0.5
+	guarded.health.damaged.connect(func(_amount, _source, push): guarded_push = push)
 	swing.hit_landed.connect(func(body, _damage): hits.append(body))
 	front.health.damaged.connect(func(_amount, _source, push): last_push = push)
 
@@ -152,12 +156,13 @@ func _shove() -> void:
 	print("SHOVE")
 	var before := guarded.health.current_health
 	guarded.health.invulnerability_left = 0.0
-	last_push = Vector3.ZERO
-	guarded.health.damaged.connect(func(_amount, _source, push): last_push = push)
+	guarded_push = Vector3.ZERO
+	hits.clear()
 	swing.begin(swinger, Vector3.RIGHT, 0.0, 1.4, 0.9, &"bruiser", &"shove")
 	swing.tick(0.016)
+	verify(hits.has(guarded), "the shove reaches the guarded body")
 	verify(guarded.health.current_health == before, "a shove takes no health")
-	verify(last_push.length() > 0.0, "a shove still moves the body")
+	verify(guarded_push.length() > 0.0, "a shove still moves the body")
 	verify(is_equal_approx(guarded.health.invulnerability_left, 0.0),
 		"a shove hands out no invulnerability frames")
 
