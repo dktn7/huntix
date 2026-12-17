@@ -6,7 +6,9 @@ Built on the VRAEL introduction in 7b27403. This branch tests an expanded combat
 
 The [City Breach brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) describes a containment failure. Look above the crossing for the collapsed lab, torn signage and still-burning cylinders. The Metro now occupies the dark opening below the cyan lights.
 
-[Watch the burning district and VRAEL’s arrival](district-fire.mp4)
+![City Breach and VRAEL’s entrance, silent preview](district-fire.gif)
+
+[Download the 720p video with sound](https://github.com/dktn7/huntix/raw/e44d6409ac0cc30c2b5417a625e97af7de158eec/docs/stage-01/district-fire.mp4)
 
 The recording uses accelerated waves to reach the boss quickly.
 
