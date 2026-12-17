@@ -34,3 +34,13 @@ The district scenario walks to the southern edge, checks enemy pursuit and simul
 ## Original world meshes
 
 The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The current art pass uses the cutouts and procedural geometry. The recovered meshes are separate.
+
+### Visual inventory
+
+Godot 4.8 renders of the 89 legacy City Breach meshes. Each item is framed independently, so the sheets show shape and material rather than relative scale. Captions match GLB filenames without the extension.
+
+- [Six building pieces and three signs](models-buildings.jpg)
+- [Twenty-six props and pavement pieces](models-props.jpg)
+- [Fifty-four road and barrier modules](models-roads.jpg)
+
+For the 13 models with separate textures, use the [City Breach texture folder](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach). The previews pair each material with its T_ diffuse and BAKE_ emissive maps. M_Buildings_001 and M_Buildings_002 use the matching numbered sets. M_Props_001 and M_Roads_001 use Props and Roads respectively. Emission strength is 0.45 for inspection.
