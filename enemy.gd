@@ -69,7 +69,10 @@ const CAN_ENTER := {
 	State.IDLE: [State.AGGRO, State.WAIT, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
 	State.AGGRO: [State.IDLE, State.WAIT, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
 	State.WAIT: [State.IDLE, State.AGGRO, State.TELEGRAPH, State.RETREAT, State.HURT, State.DEAD],
-	State.TELEGRAPH: [State.ATTACK, State.IDLE, State.AGGRO, State.HURT, State.DEAD],
+	# TELEGRAPH reaches ATTACK to open a swing's hit box, and RECOVER directly
+	# when the attack has no live window at all: a bolt leaves on the frame the
+	# wind-up ends, so there is nothing to hold.
+	State.TELEGRAPH: [State.ATTACK, State.RECOVER, State.IDLE, State.AGGRO, State.HURT, State.DEAD],
 	State.ATTACK: [State.RECOVER, State.HURT, State.DEAD],
 	State.RECOVER: [State.IDLE, State.AGGRO, State.WAIT, State.RETREAT, State.HURT, State.DEAD],
 	State.HURT: [State.IDLE, State.AGGRO, State.DEAD],
@@ -177,6 +180,9 @@ var _material: StandardMaterial3D
 ## Steering: seek and arrive toward a slot, separation from the other bodies, and
 ## a wall slide that keeps the body on the road.
 var _steering := EnemySteering.new()
+## The swing in progress: a hit box that stays live for a window instead of a
+## point that fires on one frame.
+var _swing := EnemyAttack.new()
 var _sprite: AnimatedSprite3D
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
@@ -222,7 +228,7 @@ func _physics_process(dt: float) -> void:
 		State.TELEGRAPH:
 			_tick_telegraph(dt)
 		State.ATTACK:
-			_fire()
+			_tick_attack(dt)
 		State.RECOVER:
 			_tick_recover(dt)
 		State.RETREAT:
@@ -236,6 +242,7 @@ func _physics_process(dt: float) -> void:
 ## Shows or hides the enemy and switches its body collision.
 func activate(value: bool) -> void:
 	active = value
+	_swing.stop()
 	if body:
 		body.visible = value
 	if shape:
@@ -257,6 +264,7 @@ func reset_state() -> void:
 	_fire_left = 0.0
 	_retreat_left = 0.0
 	_poise_left = 0.0
+	_swing.stop()
 	_stop()
 	_glow_off()
 	if attack:
@@ -278,9 +286,7 @@ func interruptible() -> bool:
 func can_attack() -> bool:
 	if not alive or state == State.HURT or state == State.TELEGRAPH:
 		return false
-	if role == Role.RANGED:
-		return _fire_left <= 0.0
-	return attack != null and attack.can_attack()
+	return attack != null and _fire_left <= 0.0
 
 
 func _tick_timers(dt: float) -> void:
@@ -375,20 +381,39 @@ func _tick_telegraph(dt: float) -> void:
 		_glow(ARMOUR_GLOW)
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
 	if state_time >= telegraph_time:
-		_set_state(State.ATTACK)
+		_fire()
 
 
-## The active frame: the swing or the bolt, then the recovery.
+## The wind-up is over: the bolt leaves at once, a swing opens its hit box and
+## the ATTACK state keeps it live for the window the archetype swings through.
 func _fire() -> void:
 	_glow_off()
 	_face_target()
 	attacked.emit(global_position)
 	if role == Role.RANGED:
 		_shoot()
-	elif attack:
-		attack.light()
-	_set_state(State.RECOVER)
+		_set_state(State.RECOVER)
+		_stop()
+		return
+	if attack == null:
+		_set_state(State.RECOVER)
+		_stop()
+		return
+	_swing.begin(self, direction, attack.light_damage * attack.damage_mult,
+		attack.light_reach, attack.hit_height, kind)
+	_fire_left = attack.light_cooldown
+	_set_state(State.ATTACK)
 	_stop()
+
+
+## The live window of a swing: the box sweeps the arc in front of the body every
+## physics frame until the archetype's window closes.
+func _tick_attack(dt: float) -> void:
+	_stop()
+	_face_target()
+	_swing.tick(dt)
+	if not _swing.is_active():
+		_set_state(State.RECOVER)
 
 
 func _tick_recover(dt: float) -> void:
@@ -642,8 +667,11 @@ func _exit_state(_previous: State) -> void:
 
 
 ## Runs when a state is entered, before its animation is chosen.
-func _enter_state(_next: State, _previous: State) -> void:
-	pass
+func _enter_state(next: State, _previous: State) -> void:
+	# A stagger or a death closes the swing: a body that was interrupted must
+	# not land the hit it was already committed to.
+	if next == State.HURT or next == State.DEAD:
+		_swing.stop()
 
 
 ## Turns the grid sheet and its manifest into the animations of the sprite. The

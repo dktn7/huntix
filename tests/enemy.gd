@@ -74,11 +74,17 @@ func _physics_process(_delta):
 			verify(other.health.current_health == other.health.max_health, "enemy swing does not hurt other enemies")
 			other.queue_free()
 		62:
-			verify(enemy.attack.cooldown_left > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
+			verify(enemy.cooldown_left() > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
 		76:
 			enemy.global_position = actor.global_position + Vector3(20, 0, 0)
 		78:
-			verify(Vector2(enemy.velocity.x, enemy.velocity.z).length() < 0.01, "enemy waits out of notice range")
+			# A body that just swung is still backing off on this tick, which is
+			# its own recovery rather than a chase. What matters is that it is not
+			# closing on a player it cannot see.
+			var toward_player := enemy.global_position.direction_to(actor.global_position)
+			var flat_velocity := Vector2(enemy.velocity.x, enemy.velocity.z)
+			verify(flat_velocity.dot(Vector2(toward_player.x, toward_player.z)) <= 0.01,
+				"enemy does not chase a player out of notice range")
 		84:
 			enemy.health.kill()
 		86:

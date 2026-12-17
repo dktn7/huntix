@@ -100,6 +100,36 @@ without a second call.
 `Stage.WAVES` is now a table of kinds and `Stage.TOTAL` is 11, so the HUD and
 the result panel follow without a change to `hud.gd`.
 
+## The swing's hit box
+
+A melee attack used to be a single sphere query fired on one frame, so the swing
+existed for 16 ms and the arc on screen meant nothing. `enemy_attack.gd` turns it
+into a hit box: the wind-up hands over to an ATTACK state that keeps the box live
+for the window the archetype swings through, and the box sweeps the arc in front
+of the body on every physics frame of it.
+
+| Archetype | Arc | Window | Push |
+|---|---|---|---|
+| Grunt | 120° | 100 ms | 2.5 |
+| Bruiser | 100° | 160 ms | 5.0 |
+| Ranged | — (bolts) | — | — |
+
+The reach, hit height and damage stay in each scene's `Attack` numbers, which the
+zone curve already scales; the component owns the shape and the timing. Three
+rules fall out of that and are checked in `tests/enemy_combat.gd`:
+
+- **One swing, one hit per body.** A body hit on an early frame of the window is
+  not hit again on a later one.
+- **The arc decides, not proximity.** A body behind the swinger is missed even
+  inside reach, while two bodies inside the arc — the player and a decoy — take
+  the same swing.
+- **An interrupted swing stops hitting.** A stagger or a death goes through
+  `stop()`, so the wind-up a player broke cannot land afterwards.
+
+The box reaches only 0.4 units past the scene's reach so a body's own radius does
+not make a visible hit miss. The arc, not extra reach, is what makes the swing
+readable — with a longer reach the bots stopped clearing zone 1.
+
 ## Difficulty by zone
 
 The enemies stay as smart in zone 1 as anywhere else: the same tokens, slots,
