@@ -66,13 +66,21 @@ func _physics_process(_delta):
 			other.set_physics_process(false)
 		30:
 			enemy.global_position = actor.global_position + Vector3(1.2, 0, 0)
+		34:
+			# Sideways mid-wind-up: the body has to turn onto the player again, or
+			# the arc it showed points where the swing will not open.
+			actor.global_position += Vector3(0, 0, 0.25)
 		40:
 			verify(enemy.state == Enemy.State.TELEGRAPH, "enemy winds up before it hits")
 			verify(actor.health.current_health == 100.0, "the wind-up does not hurt yet")
 			verify(enemy.preview_visible(), "the wind-up draws the arc it will land")
 			verify(is_equal_approx(enemy.preview_radius(), enemy.attack.light_reach),
 				"the arc is drawn at the reach the swing will use")
+			var to_player: Vector3 = actor.global_position - enemy.global_position
+			var bearing := atan2(to_player.x, to_player.z)
 			var facing := atan2(enemy.direction.x, enemy.direction.z)
+			verify(absf(angle_difference(facing, bearing)) < 0.05,
+				"the body keeps turning onto the player through the wind-up")
 			verify(absf(angle_difference(enemy.preview_facing(), facing)) < 0.05,
 				"the arc follows the body's facing through the wind-up")
 		60:

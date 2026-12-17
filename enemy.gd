@@ -420,6 +420,9 @@ func _tick_telegraph(dt: float) -> void:
 		_armour_shown = true
 		_pop = 0.18
 		_glow(ARMOUR_GLOW)
+	# The body keeps turning onto the player through the wind-up, so the arc has
+	# to be turned with it or it shows a swing that opens somewhere else.
+	_face_target()
 	_aim_preview()
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
 	if state_time >= _telegraph_span:
