@@ -46,9 +46,7 @@ func _ready():
 	name = "District"
 	cue.bus = &"SFX"
 	add_child(cue)
-	frontage(-13,8,"MEDICAL    07",MINT)
-	frontage(-5,7,"M E T R O    04","9ebfff")
-	frontage(3,6,"—EARCH   FA—",GOLD)
+	add_child(preload("res://ruins.gd").new())
 	# Crossing, storm drains and a tiled plaza with a central evacuation stripe.
 	for i in 10:
 		slab(0,.006,-3.9+i*.93,3.6,.009,.39,"a4a0a4")
@@ -75,25 +73,6 @@ func _ready():
 	metro()
 	stage.wave_started.connect(_wave)
 	_wave(1,0,0)
-
-func frontage(x: float, w: int, words: String, paint: String):
-	var height := 9.0 if x < 0 else 6.0
-	slab(x,height/2,-8,w,height,3.5,"343447")
-	for row in range(2 if x < 0 else 1):
-		for i in range(w-1):
-			var col := paint if (i+row*3)%5 == 1 else "191e31"
-			slab(x-w*.5+1+i,4.74+row*2,-6.2,.78,1.24,.14,col,col == paint)
-		slab(x,3.95+row*2,-6.1,w,.13,.44,"636075")
-	slab(x,1.46,-6.1,w-.65,2.92,.44,"101325")
-	for i in range(w-1):
-		slab(x-w*.5+1+i,1.38,-5.82,.89,2.55,.09,"252c40")
-		slab(x-w*.5+1+i,1.83,-5.75,.88,.044,.05,paint,true)
-	for side in [-1,1]:
-		slab(x+side*(w*.5-.22),1.65,-5.85,.44,3.3,1.2,"46455a")
-	slab(x,3.25,-5.8,w,.8,1.5,"1b1a29")
-	slab(x,2.86,-5.02,w-.25,.055,.08,paint,true)
-	sign_at(Vector3(x,3.28,-5),words,paint,.45)
-	light(Vector3(x,2,-4),paint,2.2)
 
 func bay(side: int):
 	arcade(side)
@@ -192,11 +171,7 @@ func metro():
 		var x: float = spot.x
 		var blue := "87cbff"
 		if north:
-			slab(x,1.5,z,3.2,2.9,.2,"11101d")
-			for side in [-1,1]:
-				slab(x+side*1.35,1.5,z+.15,.08,2.67,.09,blue,true)
-				slab(x+side*.7,1.48,z+.11,1.23,2.52,.1,"24283b")
-				slab(x+side*.7,1.78,z+.22,.93,1.22,.1,"131525")
+			light(Vector3(x,1.7,-3.8),blue,2.1)
 		else:
 			for j in 7:
 				slab(x,.017,16.35+j*.34,3.3,.018,.27,"1b1e34")
@@ -205,7 +180,7 @@ func metro():
 				slab(x+side*1.83,.35,17.55,.22,.7,2.78,"232437")
 				slab(x+side*1.83,.74,17.55,.22,.07,2.78,blue,true)
 			light(Vector3(x,1.5,17),blue,2.8)
-		var label := sign_at(Vector3(x,2.56 if north else 4.45,z+.32),"",blue,.37)
+		var label := sign_at(Vector3(x,2.27 if north else 4.45,z+.32),"",blue,.37)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		stops.append(label)
 
@@ -234,11 +209,16 @@ func arcade(side: int):
 	slab(x,4.34,7.4,7.91,.91,.12,"161829")
 	slab(x,3.87,7.49,7.87,.053,.07,tint,true)
 	var header := sign_at(Vector3(x,4.34,7.5),"✚    EMERGENCY" if side < 0 else "ϟ    GRID   /   09",tint,.53)
-	for i in 6:
-		var sx := side*(9.97+i*1.28)
-		slab(sx,5.7,6.24,1.22,2.75,.28,"242839" if i%3 else "394155")
-		slab(sx,5.7,6.4,.053,2.75,.1,"161725")
-		slab(sx,6.33,6.43,1.2,.07,.07,tint if i%3 == 1 else "4b4d63",true)
+	var wreck := Sprite3D.new()
+	wreck.texture = preload("res://art/breach-rubble.png")
+	wreck.pixel_size = .0037
+	wreck.flip_h = side < 0
+	wreck.position = Vector3(x,5.74,7.28)
+	wreck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city.add_child(wreck)
+	for i in [1,3,4]:
+		var sx: float = side*(9.97+i*1.28)
+		slab(sx,5.1,6.4,.095,1.4+i*.31,.13,"252534").rotation.z = side*(i-.9)*.21
 	for j in 3:
 		slab(side*16.1,1+j*.28,12,.15,.16,13,"999298")
 		slab(side*16,1+j*.28,12,.055,.04,13,tint,true)

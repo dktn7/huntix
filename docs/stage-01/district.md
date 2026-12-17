@@ -2,13 +2,17 @@
 
 Built on the VRAEL introduction in 7b27403. This branch tests an expanded combat space and interactive streets before final environment art.
 
-![Street, Metro, crossing, first aid, grid and return route](district.jpg)
+![Street, Metro, containment lab, first aid, grid and return route](district.jpg)
+
+The [City Breach brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) describes a containment failure. Look above the crossing for the collapsed lab, torn signage and still-burning cylinders. The Metro now occupies the dark opening below the cyan lights.
+
+The facade and rubble are generated cutout sprites. Godot adds smoke, intermittent steam, flickering light and seeded ground damage in `ruins.gd`. The narrow amber cracks are scenery. Only VRAEL’s combat pools cause fire damage. Rubble has no collision.
 
 Start a hunt and follow the crossing south with S or the left stick. Dabik can now walk from the labs to the far edge of the plaza. Enemies pursue him and later waves can enter from the south. The camera follows both axes. The new deck allows 31 × 22.2 units of travel, up from 31 × 8.2.
 
 | Landmark | F or left bumper while grounded |
 | --- | --- |
-| Metro 04, blue doors west of the crossing | Travel directly to South Plaza |
+| Metro 04, cyan-lit opening west of the crossing | Travel directly to South Plaza |
 | South stairs at the end of the arrows | Return to North Labs |
 | West emergency bay, mint cross | Restore up to 35% of max health once per run |
 | East substation, amber bolt | Hit enemies within seven units of the terminal for 35 damage once per run |
@@ -26,3 +30,7 @@ godot --headless --fixed-fps 60 --script tests/entrance.gd -- far
 ```
 
 The district scenario walks to the southern edge, checks enemy pursuit and simulates keyboard and controller interactions. The far scenario starts the reveal from the southwest corner. The hunter should remain visible when combat resumes.
+
+## Original world meshes
+
+The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The current art pass uses the cutouts and procedural geometry. The recovered meshes are separate.
