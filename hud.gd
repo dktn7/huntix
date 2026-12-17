@@ -8,6 +8,9 @@ const GOLD = Color("ffc277")
 const VIOLET = Color("c3a0ff")
 const MANA = Color("8b7bff")
 const HP_LOW = Color("ff6b78")
+## Health reads green while it is healthy, amber through the middle and red when
+## it is low, so the bar says how much trouble the hunter is in at a glance.
+const HP_OK = Color("6ee7a0")
 const MUTED = Color("c9c2d6")
 const LOCKED = Color("6d6680")
 # Cached from the health signal so drawing never reads gameplay state directly.
@@ -295,7 +298,7 @@ func _draw():
 	# Health repeats the nameplate style: dark plate, violet edge, warm fill.
 	draw_rect(Rect2(30,110,245,10),INK)
 	draw_rect(Rect2(30,110,4,10),VIOLET)
-	draw_rect(Rect2(38,113,233*health_ratio,4),HP_LOW.lerp(GOLD,clampf(health_ratio*2.0,0.0,1.0)))
+	draw_rect(Rect2(38,113,233*health_ratio,4),_health_colour(health_ratio))
 	label_at(Vector2(30,134),health_text,11,Color("9d94ad"))
 	# Mana shares the health line: bar under it, value on the right.
 	if mana_text != "":
@@ -415,6 +418,13 @@ func _result_rect() -> Rect2:
 	var w := 460.0
 	var h := 244.0 + 24.0 * maxf(0.0, float(result_lines.size() - 6))
 	return Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+
+
+## The health bar's colour: green at full, amber at half, red as it runs out.
+func _health_colour(ratio: float) -> Color:
+	if ratio >= 0.5:
+		return GOLD.lerp(HP_OK, clampf((ratio - 0.5) * 2.0, 0.0, 1.0))
+	return HP_LOW.lerp(GOLD, clampf(ratio * 2.0, 0.0, 1.0))
 
 
 func _fade(color: Color, alpha: float) -> Color:

@@ -23,7 +23,12 @@ func _process(_delta):
 		10: shot("hud-health-full")
 		14: actor.health.damage(45.0)
 		24: shot("hud-health-damaged")
-		28: actor.health.kill()
+		26:
+			# The first hit's i-frames would swallow the second, so clear them.
+			actor.health.invulnerability_left = 0.0
+			actor.health.damage(43.0)
+		30: shot("hud-health-low")
+		34: actor.health.kill()
 		40:
 			shot("hud-health-empty")
 			quit(0)
