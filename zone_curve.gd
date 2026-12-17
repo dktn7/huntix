@@ -93,20 +93,25 @@ static func scale_speed(value: float, zone: int) -> float:
 	return value * speed_mult(zone)
 
 
-## Scales a wind-up for `zone`. A zone that leaves the wind-up alone returns it
-## untouched, even when the scene authored it under the floor: the floor is there
-## to stop the curve from making a later zone unreadable, not to retune zone 1.
+## Scales a wind-up for `zone`. The floor stops the curve from making a later
+## zone unreadable; it never lengthens what a scene authored, because a shorter
+## wind-up that comes back longer would make the harder zone the softer one.
 static func scale_telegraph(value: float, zone: int) -> float:
-	if telegraph_mult(zone) >= 1.0:
-		return value
-	return maxf(TELEGRAPH_FLOOR, value * telegraph_mult(zone))
+	return _floored(value, telegraph_mult(zone), TELEGRAPH_FLOOR)
 
 
 ## Scales a gap between attacks for `zone`, with the same rule as the wind-up.
 static func scale_cooldown(value: float, zone: int) -> float:
-	if cooldown_mult(zone) >= 1.0:
+	return _floored(value, cooldown_mult(zone), COOLDOWN_FLOOR)
+
+
+## Shortens `value` by `mult` and holds it at `floor`, never above where it
+## started: the arc only ever goes one way.
+static func _floored(value: float, mult: float, floor: float) -> float:
+	var scaled := value * mult
+	if scaled >= value:
 		return value
-	return maxf(COOLDOWN_FLOOR, value * cooldown_mult(zone))
+	return minf(value, maxf(floor, scaled))
 
 
 ## Scales an XP reward for `zone`, rounded to a whole number.

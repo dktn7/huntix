@@ -58,18 +58,30 @@ func _pressure_rises() -> void:
 func _readability_floors() -> void:
 	print("FLOORS")
 	# The enemy notes ask for a minimum telegraph of 300 ms on every attack.
-	var shortest := 999.0
-	for zone in range(2, ZoneCurve.MAX_ZONE + 1):
-		shortest = minf(shortest, ZoneCurve.scale_telegraph(0.05, zone))
-	verify(is_equal_approx(shortest, ZoneCurve.TELEGRAPH_FLOOR),
-		"a tiny authored wind-up is lifted to the 300 ms floor where the curve shortens it")
-	var lowest := 999.0
-	for zone in range(2, ZoneCurve.MAX_ZONE + 1):
-		lowest = minf(lowest, ZoneCurve.scale_cooldown(0.01, zone))
-	verify(is_equal_approx(lowest, ZoneCurve.COOLDOWN_FLOOR),
-		"a tiny authored gap is lifted to the cooldown floor where the curve shortens it")
+	# The floor holds a value the curve would push under it, and leaves a value
+	# that was already under it alone: it can only raise a shortened number, never
+	# lengthen an authored one.
+	verify(is_equal_approx(ZoneCurve.scale_telegraph(0.35, ZoneCurve.MAX_ZONE), ZoneCurve.TELEGRAPH_FLOOR),
+		"the floor holds a wind-up the curve would take under 300 ms")
+	verify(ZoneCurve.scale_telegraph(0.05, ZoneCurve.MAX_ZONE) <= 0.05,
+		"a wind-up already under the floor is not lengthened by it")
+	verify(is_equal_approx(ZoneCurve.scale_cooldown(0.4, ZoneCurve.MAX_ZONE), ZoneCurve.COOLDOWN_FLOOR),
+		"the floor holds a gap the curve would take under 350 ms")
+	verify(ZoneCurve.scale_cooldown(0.05, ZoneCurve.MAX_ZONE) <= 0.05,
+		"a gap already under the floor is not lengthened by it")
 	verify(ZoneCurve.scale_telegraph(0.4, ZoneCurve.MAX_ZONE) >= 0.3,
 		"the last zone's shortest wind-up is still readable")
+	# The grunt authors a 0.3 s recovery, under the 0.35 s floor. A later zone
+	# must never hand that back longer, or the harder zone recovers slower.
+	var grunt_gap := 0.3
+	var never_longer := true
+	for zone in range(1, ZoneCurve.MAX_ZONE + 1):
+		never_longer = never_longer and ZoneCurve.scale_cooldown(grunt_gap, zone) <= grunt_gap
+	verify(never_longer, "a gap under the floor never comes back longer in any zone")
+	verify(is_equal_approx(ZoneCurve.scale_cooldown(grunt_gap, ZoneCurve.MAX_ZONE), grunt_gap),
+		"the grunt's authored recovery survives the last zone unchanged")
+	verify(is_equal_approx(ZoneCurve.scale_telegraph(0.2, ZoneCurve.MAX_ZONE), 0.2),
+		"a wind-up under the floor is not lengthened either")
 
 func _tokens() -> void:
 	print("TOKENS")
