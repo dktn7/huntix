@@ -6,6 +6,7 @@ const LAND := 0.93
 const STEPS := [1.36,1.79]
 const GATE := Vector3(14,0,-5)
 const SHEET := preload("res://art/enemies/vrael-sheet.png")
+var mark := Stage.BOSS_SPAWN
 var figure := AnimatedSprite3D.new()
 var flash := OmniLight3D.new()
 var shutter := Node3D.new()
@@ -51,9 +52,16 @@ func furnace():
 		var girder := box(GATE+Vector3(side*(1.8+i*.35),4.7-i*.51,-.85),Vector3(.19,3,.3),"292434",self)
 		girder.rotation.z = side*(.55+i*.07)
 
+func landing_point() -> Vector3:
+	# Redirect the leap when the hunter is under the normal landing area.
+	# The last two planted steps cover the same distance on each route.
+	if mark == Stage.BOSS_SPAWN:
+		return Vector3(12.5,0,-1.82)
+	return mark + (GATE-mark).normalized()*minf(1.9,GATE.distance_to(mark)*.42)
+
 func impact_marks():
 	add_child(cracks)
-	cracks.position = Vector3(12.5,.032,-1.82)
+	cracks.position = landing_point()+Vector3.UP*.032
 	for i in 13:
 		var angle := TAU*i/13.0
 		var p := Vector3.ZERO
@@ -122,18 +130,25 @@ func sample(t: float):
 	shutter.visible = t<BREAK
 	figure.visible = not shutter.visible
 	var leap := clampf(age/(LAND-BREAK),0,1)
-	var foot := GATE.lerp(Vector3(12.5,0,-1.82),leap)
+	var foot := GATE.lerp(landing_point(),leap)
 	foot.y = 3.7*leap*(1-leap)
 	if t < LAND:
 		SpriteSheet.pose(figure,"charge_active",mini(3,int(leap*4)))
-	elif t < LAND+.18:
+	elif t < LAND+.14:
 		SpriteSheet.pose(figure,"pool_spawn",3)
 	elif t < STEPS[1]:
-		var u := clampf((t-LAND-.18)/(STEPS[1]-LAND-.18),0,1)
-		foot = foot.lerp(Stage.BOSS_SPAWN,u)
-		SpriteSheet.pose(figure,"run",int(u*5)%4)
+		# Ease into each planted foot on the two recorded impact cues.
+		var first := smoothstep(LAND+.14,STEPS[0],t)
+		var second := smoothstep(STEPS[0]+.06,STEPS[1],t)
+		foot = foot.lerp(mark,.5*(first+second))
+		foot.y = .085*sin(PI*(first+second))
+		if t < LAND+.23:
+			SpriteSheet.pose(figure,"recover",1)
+		else:
+			SpriteSheet.pose(figure,"run",mini(3,int((first+second)*2)))
 	else:
-		foot = Stage.BOSS_SPAWN
+		foot = mark
+		SpriteSheet.face(figure,get_parent().hunter.position.x-mark.x)
 		SpriteSheet.pose(figure,"idle",0)
 	figure.modulate = Color(1,.76,.62) if t<LAND else Color.WHITE
 	figure.position = foot + Vector3.UP*2.56

@@ -51,6 +51,7 @@ func begin():
 	$"../Overlay".hide()
 	$"../WaveBanner".hide()
 	arrival = ARRIVAL.new()
+	arrival.mark = world.get_node("Stage").boss_entry_point()
 	world.add_child(arrival)
 	previous_mode = world.process_mode
 	world.process_mode = Node.PROCESS_MODE_DISABLED
@@ -72,11 +73,11 @@ func cancel():
 		world._sync_skyline()
 		restore()
 
-func restore():
+func restore(reset_lens := true):
 	if active:
 		$"../Overlay".visible = overlay_visible
 		$"../WaveBanner".visible = banner_visible
-		world.camera.size = camera_size
+		if reset_lens: world.camera.size = camera_size
 		active = false
 		hide()
 		sting.stop()
@@ -87,8 +88,8 @@ func complete():
 		arrival.settle()
 		for section in world.breakaway:
 			section.hide()
-		world.arrival_view(LENGTH-CUT,Vector3.ZERO,camera_start,camera_size)
-		restore()
+		world.arrival_view(LENGTH-CUT,Vector3.ZERO)
+		restore(false)
 		finished.emit()
 
 func _input(event: InputEvent):
@@ -108,7 +109,7 @@ func _physics_process(dt):
 			if t >= ARRIVAL.BREAK:
 				for section in world.breakaway:
 					section.hide()
-			world.arrival_view(t,arrival.shake(t),camera_start,camera_size)
+			world.arrival_view(t,arrival.shake(t))
 		if elapsed >= LENGTH:
 			complete()
 		else:

@@ -1,10 +1,16 @@
 # Zone loop and boss: VRAEL
 
-Entrance review on `feat/vrael-entrance`, based on `feat/enemy-motion` at 2a01b60.
+Camera and phase review on `fix/vrael-framing`, based on `feat/city-district` at 63796e0.
 Engine 4.8.stable.official.6b1d9928d.
 No file in `art/` was changed.
 
-[Watch the entrance with audio](vrael-entrance.mp4) · [Inspect the reveal](vrael-entrance.jpg)
+![VRAEL lands, closes the gap and enters Phase 2](vrael-duel.gif)
+
+This Godot test accelerates the waves, starts Dabik west of the gate and applies scripted damage during a wind-up. The first hit leaves VRAEL just above 60%. The next brings him to 360 of 600 HP and triggers the transition once. At 40% game speed he holds a single pose for 0.55 seconds of real time. A white flare expands around him before he starts the Fire Pools sequence. Stage cancellation, death and scene removal restore the previous game speed.
+
+Run `godot --headless --fixed-fps 60 --script tests/duel.gd` to check framing during movement and opposite-corner relocations. Append `-- cancel` or `-- kill` to end the fight during the flare.
+
+[Original entrance study with audio](vrael-entrance.mp4) · [Inspect the reveal](vrael-entrance.jpg)
 
 ## Entrance and character review
 
@@ -16,10 +22,10 @@ The 5.6-second shot opens with the original 512 px run and idle strips. At 3.23 
 
 [Inspect the breakthrough in the lane](vrael-breakthrough.jpg)
 
-The sequence uses the existing street. The wider City Breach environment brief also calls for damaged lab cylinders, hot fissures, burned signage and cooling vapour. Those district details remain separate work.
-The world stops during the shot. The boss and rank clock start after the handoff. Enter, keypad Enter or controller Y skips. Pause freezes the reveal. The dedicated sound cue comes from `sfx_vrael_entrance` in `tools/build_audio.py`.
+The entrance uses the [burning district](district.md).
+Fighters stop during the shot while the environmental fires keep moving. The boss and rank clock start after the handoff. Enter, keypad Enter or controller Y skips. Pause freezes the reveal. The dedicated sound cue comes from `sfx_vrael_entrance` in `tools/build_audio.py`.
 
-Run `godot --headless --fixed-fps 60 --script tests/entrance.gd` for natural playback. Append `-- skip`, `-- pad`, `-- pause`, `-- cancel` or `-- far` to exercise input, pause and camera framing. At the cut back to the street the camera includes both fighters when possible and prioritises the hunter at extreme distances. The review recording uses accelerated waves and card selections to reach the entrance quickly.
+Run `godot --headless --fixed-fps 60 --script tests/entrance.gd` for natural playback. Append `-- skip`, `-- pad`, `-- pause`, `-- cancel`, `-- gate` or `-- far` to exercise input, pause and camera framing. The camera tracks both fighters throughout the encounter and widens when they separate along either axis. The leap and two steps share the combat spawn mark, including when Dabik stands by the gate. The review recording uses accelerated waves and card selections to reach the entrance quickly.
 
 Stage 01 now runs the full City Breach loop from the legacy docs:
 
@@ -70,11 +76,11 @@ All numbers are in `boss.gd` as constants. The legacy values come from
 | Phase 2 attacks | `fire-pools` then `flame-charge-plus`, alternating | legacy patterns |
 | Fire Pools | 0.85 s telegraph, drops 3 pools around the player (x offset 2.2, clamped to lane), 8 damage every 0.6 s, radius 1.6, lasts 5 s, 0.55 s recover | telegraph 0.85, recover 0.55, count 3, radius 1.8; legacy doc says 8 s |
 | Flame Charge+ | 0.65 s telegraph, 0.5 s dash at 18 m/s, 52 damage, 4.0 push, 0.4 s recover | telegraph 0.65, recover 0.4, dmg 52, knockback 4.0 |
-| Phase change | 0.55 s freeze with a white flare, then phase 2 idle | legacy "stops mid-arena, aura flares white" |
+| Phase change | 0.55 s freeze with slow motion and a white flare, then phase 2 idle | legacy "stops mid-arena, aura flares white" |
 | Rewards | 200 essence, 500 XP base plus rank bonus (S +150/+250, A +100/+150, B +50/+75, C +0/+0); see `progression.md` | ZoneManager values plus rank drop |
 | Idle between attacks | 0.9 s phase 1, 0.7 s phase 2 | adapted; legacy uses per-attack cooldowns |
 | Arena bounds | x -14.2 to 14.2, z -3.4 to 3.4 | inside the player lane |
-| Spawn | `(11.2, 0, -0.6)`, deep on the right | legacy "deep in the right side of the lane" |
+| Spawn | `(11.2, 0, -0.6)` by default, with alternate marks near the shutter | legacy "deep in the right side of the lane" |
 
 Signals: `phase_changed(phase)`, `telegraph_started(attack)`,
 `attacked(attack)`. Public fields: `alive`, `phase`, `state`, `attack_name`,
@@ -215,7 +221,6 @@ full movement and environment audit.
 - Fire Pools last 5 s instead of the legacy doc's 8 s; pool damage is 8 per
   0.6 s instead of legacy 34 per hit.
 - Swipe checks radial reach (2.3 m) and not a 180-degree front arc.
-- No slow-motion during the phase change (freeze and flare only).
 - Boss telegraphs and attacks reuse enemy/pool sounds.
 - Bots do not test human dodging, jumping or aiming; no physical gamepad,
   display audio or fullscreen check was done.

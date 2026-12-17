@@ -427,6 +427,22 @@ func live_targets() -> Array:
 	return out
 
 
+# The shot freezes Dabik, so playback and skip resolve the same mark.
+func boss_entry_point() -> Vector3:
+	if player == null:
+		return BOSS_SPAWN
+	var feet := Vector3(player.position.x,0,player.position.z)
+	if feet.distance_to(BOSS_SPAWN) >= 3.8:
+		return BOSS_SPAWN
+	# Step past a hunter camping the shutter, leaving a dodge window.
+	var alternate := Vector3(9.2,0,2.7)
+	if alternate.distance_to(feet) < 3.8:
+		alternate = Vector3(8.4,0,-2.65)
+	if alternate.distance_to(feet) < 3.8:
+		alternate = Vector3(13.9,0,2.8)
+	return alternate
+
+
 func _spawn_boss() -> void:
 	if boss != null or state != RUNNING:
 		return
@@ -437,9 +453,10 @@ func _spawn_boss() -> void:
 	_scale_boss(b)
 	_reset_boss_score()
 	b.bounds.end = Vector2(b.bounds.end.x, slot_bounds.end.y - 0.2)
-	b.global_position = BOSS_SPAWN
+	b.global_position = boss_entry_point()
 	b.target = player
 	if player:
+		b.body.flip_h = true  # Match the landing when the hunter is directly above or below.
 		SpriteSheet.face(b.body, player.global_position.x - b.global_position.x)
 	b.stage = self
 	b.health.died.connect(_on_boss_died)

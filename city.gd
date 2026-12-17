@@ -6,7 +6,7 @@ var skyline := Sprite3D.new()
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
 var surfaces := {}
-var reveal_target: Boss
+@onready var normal_lens: float = camera.size
 var breakaway: Array[Node3D] = []
 
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
@@ -113,37 +113,41 @@ func contact_shadow():
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
 
-# Keep the hunter inside the safe area even
-# when the lane is too wide to show both fighters at the normal scale.
-func _frame_entrance(boss: Boss):
-	reveal_target = boss
-	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() * 0.5
-	var bound := maxf(0,17.8-half_width)
-	camera.position.x = clampf(_focus_x(hunter.position.x,half_width),-bound,bound)
-
-func arrival_view(t: float, shake: Vector3, saved: Vector3, normal_size: float):
-	$District.clear_shot()
+# Project both fighters onto the camera axes. World Z alone misses the
+# difference between VRAEL's head and the hunter's boots at the south stairs.
+func _duel_frame(boss_at: Vector3, weight: float):
+	var p: Vector3 = hunter.position
+	var up := camera.basis.y
+	var low := minf(Vector3(p.x,0,p.z).dot(up),boss_at.dot(up))
+	var high := maxf(p.dot(up)+3.25,boss_at.dot(up)+5.35)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
-	var framing := smoothstep(.9,2.35,t)
-	camera.size = lerpf(7.9,normal_size,framing)
-	var bound := maxf(0,17.8-normal_size*aspect*.5)
-	var margin := maxf(0,normal_size*aspect*.5-1.8)
-	var x: float = hunter.position.x
-	var end := saved
-	end.x = clampf(x + clampf(Stage.BOSS_SPAWN.x-x-margin,0,margin),-bound,bound)
-	var start := Vector3(minf(12.95,17.8-camera.size*aspect*.5),14.72,24.5)
-	camera.position = start.lerp(end,framing) + shake
+	var span := maxf((absf(p.x-boss_at.x)+6.0)/aspect,(high-low)/.73)
+	var lens := maxf(normal_lens,span)
+	# Expand immediately on a dash or Metro trip, ease back in on approach.
+	camera.size = maxf(lens,lerpf(camera.size,lens,weight*.65 if weight < 1 else 1.0))
+	var half := camera.size*aspect*.5
+	var edge := maxf(0,18.0-half)
+	var mid := clampf((p.x+boss_at.x)*.5,-edge,edge)
+	var x := lerpf(camera.position.x,mid,weight)
+	x = clampf(x,maxf(p.x,boss_at.x)+2.2-half,minf(p.x,boss_at.x)-2.2+half)
+	var center := (high+low)*.5+.035*camera.size
+	var y := lerpf(camera.position.dot(up),center,weight)
+	y = clampf(y,high-.37*camera.size,low+.43*camera.size)
+	camera.position = Vector3(x,13.92,(y-13.92*up.y)/up.z)
 	_sync_skyline()
 
-func _focus_x(x: float, half_width: float) -> float:
-	if not is_instance_valid(reveal_target):
-		return x
-	var gap := reveal_target.position.x - x
-	var margin := maxf(0,half_width-1.8)
-	if absf(gap) <= margin:
-		reveal_target = null
-		return x
-	return x + signf(gap)*minf(margin,absf(gap)-margin)
+func _frame_entrance(boss: Boss):
+	_duel_frame(boss.position,1.0)
+
+func arrival_view(t: float, shake: Vector3):
+	$District.clear_shot()
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var framing := smoothstep(.92,2.35,t)
+	_duel_frame($Stage.boss_entry_point(),1.0)
+	var start := Vector3(minf(12.95,17.8-7.9*aspect*.5),14.72,24.5)
+	camera.position = start.lerp(camera.position,framing) + shake
+	camera.size = lerpf(7.9,camera.size,framing)
+	_sync_skyline()
 
 func _process(dt):
 	follow_hunter(1-exp(-6*dt))
@@ -153,14 +157,19 @@ func follow_hunter(weight: float):
 	shade.position = Vector3(p.x,0.017,p.z)
 	shade.scale.x = 1.0 + 0.12 * p.y
 	shade.transparency = clampf(p.y*0.38,0,0.72)
+	if $Stage.boss_alive():
+		_duel_frame($Stage.boss.position,weight)
+		return
+	camera.size = lerpf(camera.size,normal_lens,weight)
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
-	skyline.pixel_size = maxf(0.020, (half_width + 2.3) / 1024.0)
 	var bound := maxf(0,17.8-half_width)
-	var target := Vector3(clampf(_focus_x(p.x,half_width),-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
+	var target := Vector3(clampf(p.x,-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
 	camera.position = camera.position.lerp(target,weight)
 	_sync_skyline()
 
 func _sync_skyline():
+	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
+	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
 	skyline.position.x = camera.position.x*0.78
 	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
 

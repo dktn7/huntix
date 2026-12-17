@@ -66,6 +66,8 @@ const CHARGE_PLUS_TIME := 0.5
 const CHARGE_PLUS_PUSH := 4.0
 ## Seconds the boss stands still when phase 2 begins.
 const PHASE_FREEZE := 0.55
+const PHASE_SPEED := 0.4
+var _prior_speed := -1.0
 
 ## Walking speed in units per second.
 @export var move_speed := 1.6
@@ -151,9 +153,11 @@ func _physics_process(delta: float) -> void:
 		_flash = maxf(0.0, _flash - delta)
 	if _freeze_left > 0.0:
 		# Phase change beat: stand still, aura white.
-		_freeze_left = maxf(0.0, _freeze_left - delta)
+		_freeze_left = maxf(0.0, _freeze_left - delta / PHASE_SPEED)
 		_apply_pop()
 		if _freeze_left == 0.0:
+			_restore_speed()
+			_play("idle")
 			_glow_off()
 		return
 	if phase == 1 and health.ratio() <= PHASE_TWO_AT:
@@ -180,6 +184,7 @@ func _physics_process(delta: float) -> void:
 
 ## Ends the boss: stops acting and hides the body.
 func dismiss() -> void:
+	_restore_speed()
 	alive = false
 	state = State.DEAD
 	_glow_off()
@@ -339,11 +344,30 @@ func _enter_phase_two() -> void:
 	_attack_index = 0
 	_freeze_left = PHASE_FREEZE
 	_flash = PHASE_FREEZE
-	_pop = 0.22
-	_glow(Color(1.0, 0.95, 0.85), 2.2)
+	_pop = 0.0
+	_prior_speed = Engine.time_scale
+	Engine.time_scale = _prior_speed * PHASE_SPEED
 	_set_state(State.IDLE)
 	_idle_left = idle_phase_two
+	if body:
+		SpriteSheet.pose(body,"pool_spawn",2)
+		body.modulate = Color(1.6,1.35,1.15)
 	phase_changed.emit(2)
+
+
+func transition_progress() -> float:
+	return 1.0 - _freeze_left / PHASE_FREEZE
+
+
+func _restore_speed() -> void:
+	if _prior_speed >= 0.0:
+		Engine.time_scale = _prior_speed
+		_prior_speed = -1.0
+	_freeze_left = 0.0
+
+
+func _exit_tree():
+	_restore_speed()
 
 
 func _hit_player(damage: float, push: Vector3) -> bool:
@@ -470,6 +494,7 @@ func _on_damaged(_amount: float, _source: Node, _knockback: Vector3) -> void:
 
 
 func _on_died(_source: Node) -> void:
+	_restore_speed()
 	alive = false
 	state = State.DEAD
 	# The body keeps its death row; the stage clears it from the scene.

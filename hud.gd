@@ -273,7 +273,30 @@ func centered(text, y, height, tint):
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
 	draw_string(font, Vector2((size.x - width) * 0.5, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, tint)
 
+func _draw_phase_flare():
+	var t := boss.transition_progress()
+	var camera := get_viewport().get_camera_3d()
+	if not camera or t >= 1.0: return
+	var center := camera.unproject_position(boss.global_position + Vector3.UP*2.35)
+	var unit := size.y/camera.size
+	var burst := smoothstep(.0,.24,t)*(1.0-smoothstep(.28,.94,t))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.04,.015,.08,.36*burst))
+	for i in 26:
+		var f := i/26.0
+		draw_circle(center,unit*(3.6-3.45*f),Color(1,.76+.24*f,.47+.53*f,burst*(.013+.20*f*f)))
+	var radius := unit*(.3+3.7*(1.0-pow(1.0-t,3)))
+	draw_arc(center,radius,0,TAU,80,Color(1,.89,.68,burst*.7),2.0,true)
+	for i in 18:
+		var ray := Vector2.from_angle(i*TAU/18+.13)
+		var base := center+ray*radius*.42
+		var side := ray.orthogonal()*unit*.06
+		var tip := center+ray*radius*(.88+.31*sin(23*i))
+		draw_colored_polygon([base-side,tip,base+side],Color(1,.97,.9,.85*burst))
+
+
 func _draw():
+	if is_instance_valid(boss) and boss.phase == 2:
+		_draw_phase_flare()
 	# The dim goes under the HUD, so the plate and the bar stay easy to read.
 	if result_visible:
 		if result_won:

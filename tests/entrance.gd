@@ -29,6 +29,7 @@ func _physics_process(_delta):
 	var shot = stage.entrance
 	if ticks == 1:
 		current_scene.get_node("HUD/Title").begin()
+		if mode == "gate": stage.player.position = Stage.BOSS_SPAWN
 		if mode == "far":
 			stage.player.position.x = -15.0
 			stage.player.position.z = 18.0
@@ -87,18 +88,23 @@ func _physics_process(_delta):
 			var cam: Camera3D = current_scene.camera
 			var frame := root.get_visible_rect()
 			check(frame.has_point(cam.unproject_position(stage.player.position)),"hunter off camera")
-			if mode != "far":
-				check(frame.has_point(cam.unproject_position(stage.boss.position)),"boss off camera")
+			check(frame.has_point(cam.unproject_position(stage.boss.position)),"boss off camera")
+			check(frame.has_point(cam.unproject_position(stage.boss.position+Vector3.UP*5)),"boss cropped")
+			check(stage.boss.position.distance_to(stage.player.position)>3.5,"spawn clearance")
+			check(shot.arrival.figure.flip_h == stage.boss.body.flip_h,"facing at handoff")
 		if after == 42:
 			check(entries == 1 and not shot.visible and not shot.sting.playing,"handoff")
 			check(stage.boss_fight_time > 0 and stage.player.can_process(),"fight inactive")
-			if mode in ["","pause","far"]:
+			if mode in ["","pause","far","gate"]:
 				check(shown >= 336 and airborne and landed,"breakthrough and landing")
 			else:
 				check(shown == (15 if mode=="skip" else 234),"skip duration")
 			check(not shot.arrival.figure.visible and not shot.arrival.shutter.visible,"no duplicate")
 			check(not current_scene.breakaway[0].visible,"rail removed")
-			check(is_equal_approx(current_scene.camera.size,11.2),"restored lens")
+			if mode == "far":
+				check(current_scene.camera.size > 11.2,"expanded duel framing")
+			else:
+				check(is_equal_approx(current_scene.camera.size,11.2),"restored lens")
 			print("Entrance frames ",shown," boss starts ",entries," failures ",missed)
 			preload("res://tests/finish_run.gd").finish(self,missed>0)
 	if ticks > 650:
