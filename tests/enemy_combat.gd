@@ -92,12 +92,12 @@ func _start() -> void:
 	# A grunt's swing: reach 1.4 from the body, 120 degrees, 0.1 s live.
 	swing.begin(swinger, Vector3.RIGHT, 12.0, 1.4, 0.9, &"grunt")
 	verify(swing.is_active(), "the swing opens a live window")
-	verify(front.health.current_health == 100.0, "nothing is hit before the window is ticked")
+	verify(front.health.current_health == 100.0, "nothing lands before the window is ticked")
 
 func _after_first_tick() -> void:
 	swing.tick(0.016)
+	verify(front.health.current_health == 88.0, "the box lands its damage on the first tick of the window")
 	verify(hits.size() >= 2, "one swing catches every body inside the arc")
-	verify(front.health.current_health == 88.0, "a grunt swing takes its damage off the body in front")
 	verify(beside.health.current_health == 88.0, "a body inside the arc but off to the side is hit too")
 	verify(behind.health.current_health == 100.0, "a body behind the swing is not hit")
 	var before := front.health.current_health

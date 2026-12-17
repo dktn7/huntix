@@ -123,6 +123,9 @@ var _base_scale := Vector3.ONE
 var _base_height := 0.0
 ## Row the sprite is showing, so a row is only restarted when it changes.
 var _anim := ""
+## The swipe's hit box. His other two attacks are a dash and a pool drop, which
+## have their own shapes, so only the swipe needs one.
+var _swing := EnemyAttack.new()
 
 @onready var health: Health = $Health
 @onready var body: AnimatedSprite3D = $Body
@@ -146,6 +149,7 @@ func _physics_process(delta: float) -> void:
 	if stage != null and stage.state != Stage.RUNNING:
 		return
 	state_time += delta
+	_swing.tick(delta)
 	if body:
 		_pop = maxf(0.0, _pop - delta * 1.6)
 		_flash = maxf(0.0, _flash - delta)
@@ -180,6 +184,7 @@ func _physics_process(delta: float) -> void:
 func dismiss() -> void:
 	alive = false
 	state = State.DEAD
+	_swing.stop()
 	_glow_off()
 	if body:
 		body.visible = false
@@ -263,8 +268,14 @@ func _fire_attack() -> void:
 	match attack_name:
 		&"swipe":
 			_glow_off()
-			if _target_alive() and _flat_gap(target.global_position) <= SWIPE_RADIUS:
-				_hit_player(SWIPE_DAMAGE, direction * SWIPE_PUSH)
+			# The swipe is a hit box rather than a distance check: it stays live
+			# through its window and catches whatever stands in the arc. His fight
+			# is tuned around the hit landing on the frame the wind-up ends, so the
+			# first sweep runs here rather than a frame later.
+			if _target_alive():
+				_swing.begin(self, direction, SWIPE_DAMAGE * damage_mult,
+					SWIPE_RADIUS, 2.0, &"vrael")
+				_swing.tick(0.0)
 			_pop = 0.14
 			_set_state(State.RECOVER)
 			_timer = SWIPE_RECOVER
@@ -471,6 +482,7 @@ func _on_damaged(_amount: float, _source: Node, _knockback: Vector3) -> void:
 func _on_died(_source: Node) -> void:
 	alive = false
 	state = State.DEAD
+	_swing.stop()
 	# The body keeps its death row; the stage clears it from the scene.
 	_glow_off()
 	_play("dead")

@@ -286,7 +286,15 @@ func interruptible() -> bool:
 func can_attack() -> bool:
 	if not alive or state == State.HURT or state == State.TELEGRAPH:
 		return false
+	if role == Role.RANGED:
+		return _fire_left <= 0.0
 	return attack != null and _fire_left <= 0.0
+
+
+## Seconds before this enemy may attack again. A melee body's cooldown is its own
+## now, so the player-facing `Attack` numbers on an enemy are only numbers.
+func cooldown_left() -> float:
+	return _fire_left
 
 
 func _tick_timers(dt: float) -> void:

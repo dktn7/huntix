@@ -24,13 +24,14 @@ const MOVES := {
 	&"grunt": {"arc": 120.0, "active": 0.10, "push": 2.5},
 	&"bruiser": {"arc": 100.0, "active": 0.16, "push": 5.0},
 	&"ranged": {"arc": 90.0, "active": 0.10, "push": 1.5},
+	&"vrael": {"arc": 110.0, "active": 0.06, "push": 2.5},
 }
 ## Shape used by a kind the table does not name.
 const DEFAULT_MOVE := {"arc": 110.0, "active": 0.12, "push": 3.0}
 ## The query reaches this much past the swing's reach, so a body's own radius
-## does not make a visible hit miss. It stays small: the arc is what makes the
-## swing a hit box, not extra reach, and a long reach turns a readable swing into
-## a hit the player cannot step out of.
+## does not make a visible hit miss. It stays small: the arc is what makes a swing
+## a hit box, not extra reach, and a longer reach turned a readable swing into one
+## the cautious bot could not clear zone 1 through.
 const BODY_ALLOWANCE := 0.4
 
 ## Seconds the box stays live. Zero means no swing is running.
@@ -129,7 +130,7 @@ func _sweep() -> void:
 		var flat := Vector3(body.global_position.x - origin.x, 0.0,
 			body.global_position.z - origin.z)
 		var gap := flat.length()
-		if gap < 0.001 or gap > reach + BODY_ALLOWANCE:
+		if gap < 0.05 or gap > reach + BODY_ALLOWANCE:
 			continue
 		if _angle_off(flat) > arc * 0.5:
 			continue

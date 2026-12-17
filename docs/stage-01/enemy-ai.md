@@ -113,6 +113,7 @@ of the body on every physics frame of it.
 | Grunt | 120° | 100 ms | 2.5 |
 | Bruiser | 100° | 160 ms | 5.0 |
 | Ranged | — (bolts) | — | — |
+| VRAEL (swipe) | 110° | 60 ms | 2.5 |
 
 The reach, hit height and damage stay in each scene's `Attack` numbers, which the
 zone curve already scales; the component owns the shape and the timing. Three
@@ -128,7 +129,12 @@ rules fall out of that and are checked in `tests/enemy_combat.gd`:
 
 The box reaches only 0.4 units past the scene's reach so a body's own radius does
 not make a visible hit miss. The arc, not extra reach, is what makes the swing
-readable — with a longer reach the bots stopped clearing zone 1.
+readable — with a longer reach the bots stopped clearing zone 1, and with the box
+sweeping on the same frame the wind-up ended the cautious bot dropped from a
+clear at 68.8 s with one down to 81.9 s with two. The swing therefore lands on
+the first tick of the window. The boss is the exception: his fight is tuned around
+the swipe landing on the frame the wind-up ends, so `boss.gd` sweeps once
+immediately after opening the box.
 
 ## Difficulty by zone
 
