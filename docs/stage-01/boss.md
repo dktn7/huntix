@@ -12,9 +12,14 @@ The specific [VRAEL brief](https://github.com/dktn7/huntix-legacy/blob/b02d57397
 
 The close-up adds ember crust across the upper face, incandescent sockets, a sealed jaw and the remnants of a badge. This is a presentation study drawn over the original idle frames. The combat sheet still has the older face. The [City Breach flow](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) puts the collapsed facility on the right. Its access panel still blinks green. The [zone loop](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/ZONES.md) makes the cutscene skippable.
 
-The 3.8-second shot uses the original 512 px run and idle strips. The world stops during the shot. The boss and rank clock start after the handoff. Enter, keypad Enter or controller Y skips. Pause freezes the reveal. The dedicated sound cue comes from `sfx_vrael_entrance` in `tools/build_audio.py`.
+The 5.6-second shot opens with the original 512 px run and idle strips. At 3.23 seconds it cuts to the live overpass. VRAEL bursts through the shutter at 3.53, lands at 4.16 and steps forward at 4.59 and 5.02. The camera shakes with those impacts and pulls back to frame combat. The gate debris is scenery without collision or damage. Both skip and natural playback leave the same opening in the rail. Only the combat boss owns a hitbox.
 
-Run `godot --headless --fixed-fps 60 --script tests/entrance.gd` for natural playback. Append `-- skip`, `-- pad`, `-- pause` or `-- far` to exercise input, pause and camera framing. At the cut back to the street the camera includes both fighters when possible and prioritises the hunter at extreme distances. The review recording uses accelerated waves and card selections to reach the entrance quickly.
+[Inspect the breakthrough in the lane](vrael-breakthrough.jpg)
+
+The sequence uses the existing street. The wider City Breach environment brief also calls for damaged lab cylinders, hot fissures, burned signage and cooling vapour. Those district details remain separate work.
+The world stops during the shot. The boss and rank clock start after the handoff. Enter, keypad Enter or controller Y skips. Pause freezes the reveal. The dedicated sound cue comes from `sfx_vrael_entrance` in `tools/build_audio.py`.
+
+Run `godot --headless --fixed-fps 60 --script tests/entrance.gd` for natural playback. Append `-- skip`, `-- pad`, `-- pause`, `-- cancel` or `-- far` to exercise input, pause and camera framing. At the cut back to the street the camera includes both fighters when possible and prioritises the hunter at extreme distances. The review recording uses accelerated waves and card selections to reach the entrance quickly.
 
 Stage 01 now runs the full City Breach loop from the legacy docs:
 

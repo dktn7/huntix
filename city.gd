@@ -7,6 +7,7 @@ var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
 var surfaces := {}
 var reveal_target: Boss
+var breakaway: Array[Node3D] = []
 
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	var obj := MeshInstance3D.new()
@@ -55,13 +56,19 @@ func _ready():
 	# Broken parapets with a continuous low rail.
 	for i in range(-9,10):
 		var x := i*2.0
+		var first := get_child_count()
 		block(Vector3(x,0.49,-5),Vector3(1.93,0.68,0.52),"434052")
 		block(Vector3(x,0.85,-5),Vector3(1.96,0.07,0.58),"797786")
 		block(Vector3(x,1.06,-5),Vector3(0.08,0.5,0.08),"282836")
 		if i%2 != 0:
 			block(Vector3(x,0.55,-4.73),Vector3(0.64,0.07,0.04),"ff9156",true)
-	block(Vector3(0,1.28,-5),Vector3(36,0.07,0.07),"373043")
-	for x in [-15,-6,6,13]:
+		if i == 7:
+			for index in range(first,get_child_count()):
+				breakaway.append(get_child(index))
+	block(Vector3(-2.5,1.28,-5),Vector3(31,.07,.07),"373043")
+	breakaway.append(block(Vector3(14,1.28,-5),Vector3(2,.07,.07),"373043"))
+	block(Vector3(16.5,1.28,-5),Vector3(3,.07,.07),"373043")
+	for x in [-15,-6,6,11]:
 		lamp(x)
 	for i in range(55):
 		var pos := Vector3(rng.randf_range(-17,17),0.2, rng.randf_range(4.9,5.45))
@@ -106,13 +113,26 @@ func contact_shadow():
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
 
-# Cut on the final black frame. Keep the hunter inside the safe area even
+# Keep the hunter inside the safe area even
 # when the lane is too wide to show both fighters at the normal scale.
 func _frame_entrance(boss: Boss):
 	reveal_target = boss
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() * 0.5
 	var bound := maxf(0,17.8-half_width)
 	camera.position.x = clampf(_focus_x(hunter.position.x,half_width),-bound,bound)
+
+func arrival_view(t: float, shake: Vector3, saved: Vector3, normal_size: float):
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var framing := smoothstep(.9,2.35,t)
+	camera.size = lerpf(7.9,normal_size,framing)
+	var bound := maxf(0,17.8-normal_size*aspect*.5)
+	var margin := maxf(0,normal_size*aspect*.5-1.8)
+	var x: float = hunter.position.x
+	var end := saved
+	end.x = clampf(x + clampf(Stage.BOSS_SPAWN.x-x-margin,0,margin),-bound,bound)
+	var start := Vector3(minf(12.95,17.8-camera.size*aspect*.5),14.72,24.5)
+	camera.position = start.lerp(end,framing) + shake
+	_sync_skyline()
 
 func _focus_x(x: float, half_width: float) -> float:
 	if not is_instance_valid(reveal_target):
@@ -134,12 +154,15 @@ func _process(dt):
 	var bound := maxf(0,17.8-half_width)
 	var target := Vector3(clampf(_focus_x(p.x,half_width),-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49)
 	camera.position = camera.position.lerp(target,1-exp(-6*dt))
+	_sync_skyline()
+
+func _sync_skyline():
 	skyline.position.x = camera.position.x*0.78
 	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
 
 func atmosphere():
 	# Sagging utility lines follow the broken overpass.
-	for span in [[-15,-6],[-6,6],[6,13]]:
+	for span in [[-15,-6],[-6,6],[6,11]]:
 		for wire in 2:
 			var last := Vector3.ZERO
 			for j in 17:

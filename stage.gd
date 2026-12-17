@@ -438,6 +438,8 @@ func _spawn_boss() -> void:
 	_reset_boss_score()
 	b.global_position = BOSS_SPAWN
 	b.target = player
+	if player:
+		SpriteSheet.face(b.body, player.global_position.x - b.global_position.x)
 	b.stage = self
 	b.health.died.connect(_on_boss_died)
 	b.health.damaged.connect(_on_enemy_damaged)

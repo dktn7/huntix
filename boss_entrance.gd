@@ -4,7 +4,14 @@ extends Control
 # interface run during the reveal. Never create a second combat body.
 signal finished
 
-const LENGTH := 3.8
+const CUT := 3.23
+const LENGTH := 5.6
+const ARRIVAL = preload("res://breach_arrival.gd")
+var arrival: ARRIVAL
+var camera_start: Vector3
+var camera_size: float
+var overlay_visible: bool
+var banner_visible: bool
 const RUN := preload("res://art/enemies/vrael-run.png")
 const IDLE := preload("res://art/enemies/vrael-idle.png")
 const STING := preload("res://audio/sfx/vrael_entrance.wav")
@@ -37,6 +44,14 @@ func _ready():
 func begin():
 	if active:
 		return
+	camera_start = world.camera.position
+	camera_size = world.camera.size
+	overlay_visible = $"../Overlay".visible
+	banner_visible = $"../WaveBanner".visible
+	$"../Overlay".hide()
+	$"../WaveBanner".hide()
+	arrival = ARRIVAL.new()
+	world.add_child(arrival)
 	previous_mode = world.process_mode
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	active = true
@@ -46,7 +61,22 @@ func begin():
 	queue_redraw()
 
 func cancel():
+	if is_instance_valid(arrival):
+		arrival.hide()
+		arrival.queue_free()
+		arrival = null
+		for section in world.breakaway:
+			section.show()
 	if active:
+		world.camera.position = camera_start
+		world._sync_skyline()
+		restore()
+
+func restore():
+	if active:
+		$"../Overlay".visible = overlay_visible
+		$"../WaveBanner".visible = banner_visible
+		world.camera.size = camera_size
 		active = false
 		hide()
 		sting.stop()
@@ -54,7 +84,11 @@ func cancel():
 
 func complete():
 	if active:
-		cancel()
+		arrival.settle()
+		for section in world.breakaway:
+			section.hide()
+		world.arrival_view(LENGTH-CUT,Vector3.ZERO,camera_start,camera_size)
+		restore()
 		finished.emit()
 
 func _input(event: InputEvent):
@@ -68,6 +102,13 @@ func _input(event: InputEvent):
 func _physics_process(dt):
 	if active:
 		elapsed += dt
+		if elapsed >= CUT:
+			var t := elapsed-CUT
+			arrival.sample(t)
+			if t >= ARRIVAL.BREAK:
+				for section in world.breakaway:
+					section.hide()
+			world.arrival_view(t,arrival.shake(t),camera_start,camera_size)
 		if elapsed >= LENGTH:
 			complete()
 		else:
@@ -190,6 +231,15 @@ func _draw():
 	var t := elapsed
 	var zoom := minf(size.x/1280,size.y/720)
 	var origin := (size-Vector2(1280,720)*zoom)*.5
+	if t >= CUT:
+		var bars := 62*zoom*(1-smoothstep(4.94,LENGTH,t))
+		draw_rect(Rect2(0,0,size.x,bars),ASH)
+		draw_rect(Rect2(0,size.y-bars,size.x,bars),ASH)
+		var burst := 1-smoothstep(0,.17,absf(t-CUT-ARRIVAL.BREAK))
+		draw_rect(Rect2(Vector2.ZERO,size),Color(1,.56,.23,burst*.52))
+		if bars>40:
+			draw_string(ThemeDB.fallback_font,Vector2(size.x-226,size.y-21),"ENTER   /   Y     SKIP",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("f2dcc6"))
+		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color.BLACK)
 	canvas = Transform2D(0,Vector2.ONE*zoom,0,origin)
 	draw_set_transform_matrix(canvas)
@@ -221,4 +271,4 @@ func _draw():
 	draw_rect(Rect2(0,658,1280,62),Color("06050b"))
 	draw_string(font,Vector2(1034,696),"ENTER   /   Y     SKIP",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("f2dcc6"))
 	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,1-smoothstep(0,.22,t)+smoothstep(3.48,LENGTH,t)))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,1-smoothstep(0,.22,t)+smoothstep(3.13,CUT,t)))

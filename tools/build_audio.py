@@ -442,7 +442,7 @@ def sfx_vrael_entrance():
     rng = random.Random(312)
     samples = []
     rumble = 0.0
-    for i in range(int(3.8 * RATE)):
+    for i in range(int(5.6 * RATE)):
         t = i / RATE
         rumble += 0.06 * (rng.uniform(-1, 1) - rumble)
         sound = (rumble + 0.12 * math.sin(TAU * D1 * t)) * min(1, t * 3)
@@ -450,17 +450,22 @@ def sfx_vrael_entrance():
             x = t - start
             if 0 <= x < 0.13:
                 sound += 0.085 * math.sin(TAU * 1230 * x) * math.exp(-36 * x)
-        for start, strength in ((0.56, 0.4), (0.97, 0.65), (1.32, 0.95), (1.67, 1.3), (3.23, 1.1)):
+        for start, strength in ((0.56, 0.4), (0.97, 0.65), (1.32, 0.95), (1.67, 1.3), (3.53, 1.15), (4.16, 1.55), (4.59, 1.05), (5.02, 1.2)):
             x = t - start
             if 0 <= x < 1.5:
                 sound += strength * (math.sin(TAU * (42*x + 2.8*(1-math.exp(-32*x)))) * math.exp(-7*x)
                                      + 1.7 * rumble * math.exp(-12*x)
                                      + 0.08 * math.sin(TAU * 723 * x) * math.exp(-9*x))
+        # Metal tearing loose, then short scattering impacts after the slam.
+        for start, hz in ((3.53, 112), (3.59, 328), (3.72, 551), (4.22, 214), (4.32, 456), (4.55, 660)):
+            dt = t - start
+            if 0 <= dt < 0.5:
+                sound += (0.32 * rng.uniform(-1, 1) + 0.14 * math.sin(TAU * hz * dt)) * math.exp(-11*dt)
         x = t - 1.67
         if x > 0:
             chord = sum(math.sin(TAU * f * x) for f in (D2, 74.1, A2, 146.8, 221.3))
             sound += 0.31 * math.tanh(chord * 1.5) * math.exp(-0.85*x)
-        samples.append(sound * min(1, (3.8-t)*5))
+        samples.append(sound * min(1, (5.6-t)*5))
     return samples
 
 
