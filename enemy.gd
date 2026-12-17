@@ -15,7 +15,7 @@ extends CharacterBody3D
 ## game stays in the existing components: `Health` holds the numbers, `Attack`
 ## lands the swing, `Respawn` returns the body, and the stage counts the kill.
 ##
-## The body is a plain capsule until enemy art exists. Without a director the
+## The billboard tracks the target independently of collision. Without a director the
 ## enemy still fights: it chases the player directly and has no token limit.
 
 ## The enemy changed state. `previous` is the state it left.
@@ -62,10 +62,6 @@ const ANIM_FALLBACK := {
 	"strafe": ["walk", "idle"],
 	"shove": ["telegraph", "attack", "walk", "idle"],
 }
-## Rows that play once. A state change waits for them, so a swing is not cut off
-## by the recovery that follows it on the same tick.
-const ONCE_ANIM := ["attack", "hurt", "dead"]
-
 ## Gravity, matching the player.
 const GRAVITY := 24.0
 ## Seconds between two token requests while waiting.
@@ -161,8 +157,7 @@ var holding_token := false
 
 var _material: StandardMaterial3D
 var _sprite: AnimatedSprite3D
-## Row asked for while a one-shot row was still playing.
-var _pending_anim := ""
+var _base_height := 0.0
 var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
 var _retry := 0.0
@@ -191,12 +186,13 @@ func _ready() -> void:
 
 
 func _physics_process(dt: float) -> void:
-	_flush_pending()
 	if not active:
 		return
 	if not alive:
 		velocity = Vector3.ZERO
 		return
+	if is_instance_valid(target) and state not in [State.RECOVER, State.HURT]:
+		SpriteSheet.face(_sprite, target.global_position.x - global_position.x)
 	velocity.y -= GRAVITY * dt
 	_tick_timers(dt)
 	match state:
@@ -235,6 +231,7 @@ func reset_state() -> void:
 	alive = true
 	state = State.IDLE
 	state_time = 0.0
+	_play_for_state()
 	_hurt_hits = 0
 	_hurt_window = 0.0
 	_fire_left = 0.0
@@ -356,6 +353,7 @@ func _tick_telegraph(dt: float) -> void:
 		_armour_shown = true
 		_pop = 0.18
 		_glow(ARMOUR_GLOW)
+	SpriteSheet.cue(_sprite, kind, false, state_time / span)
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
 	if state_time >= telegraph_time:
 		_set_state(State.ATTACK)
@@ -365,6 +363,7 @@ func _tick_telegraph(dt: float) -> void:
 func _fire() -> void:
 	_glow_off()
 	_face_target()
+	SpriteSheet.cue(_sprite, kind, true, 0.0)
 	attacked.emit(global_position)
 	if role == Role.RANGED:
 		_shoot()
@@ -375,6 +374,7 @@ func _fire() -> void:
 
 
 func _tick_recover(dt: float) -> void:
+	SpriteSheet.cue(_sprite, kind, true, state_time / maxf(recover_time, 0.01))
 	var away := -direction
 	velocity.x = away.x * backoff_speed
 	velocity.z = away.z * backoff_speed
@@ -385,6 +385,7 @@ func _tick_recover(dt: float) -> void:
 
 
 func _tick_hurt(dt: float) -> void:
+	SpriteSheet.pose(_sprite, "hurt", int(4 * state_time / maxf(hurt_time, 0.01)))
 	velocity.x = move_toward(velocity.x, 0.0, 20.0 * dt)
 	velocity.z = move_toward(velocity.z, 0.0, 20.0 * dt)
 	if state_time >= hurt_time:
@@ -600,24 +601,23 @@ func _build_frames() -> void:
 	_sprite.play("idle")
 
 
-## Shows the animation that belongs to the current state. A row that plays once
-## is not interrupted: the attack that fires on the first tick of ATTACK hands
-## over to RECOVER straight away, and swapping the row there would cut the swing
-## off after one frame. The row asked for in the meantime plays when it finishes.
+## ATTACK lasts one decision tick. Hold the loaded pose until _fire emits
+## the real contact. Recovery and hurt can be interrupted immediately.
 func _play_for_state() -> void:
-	if _sprite == null or _sprite.sprite_frames == null:
+	if not _sprite or not _sprite.sprite_frames:
 		return
-	var anim := _resolve_anim(str(STATE_ANIM.get(state, "idle")))
-	if _sprite.animation == anim and _sprite.is_playing():
-		_pending_anim = ""
-		return
-	# A hit or a death interrupts a swing; only the ordinary follow-ups wait for
-	# it to finish, so a flinch never queues behind the attack it should cut.
-	if _holding() and anim != _sprite.animation and not ONCE_ANIM.has(anim):
-		_pending_anim = anim
-		return
-	_pending_anim = ""
-	_sprite.play(anim)
+	if SpriteSheet.WINDUP.has(kind):
+		match state:
+			State.TELEGRAPH, State.ATTACK:
+				SpriteSheet.cue(_sprite, kind, false, 1.0 if state == State.ATTACK else 0.0)
+				return
+			State.RECOVER:
+				SpriteSheet.cue(_sprite, kind, true, 0.0)
+				return
+			State.HURT:
+				SpriteSheet.pose(_sprite, "hurt", 0)
+				return
+	_sprite.play(_resolve_anim(str(STATE_ANIM.get(state, "idle"))))
 
 
 ## The row to play for a state, borrowing a neighbour when the sheet cannot
@@ -634,23 +634,11 @@ func _resolve_anim(anim: String) -> String:
 	return str(names[0])
 
 
-## True while a row that plays once is still running.
-func _holding() -> bool:
-	return _sprite != null and _sprite.is_playing() and ONCE_ANIM.has(_sprite.animation)
-
-
-## Starts the row that was held back once the one-shot row has finished.
-func _flush_pending() -> void:
-	if _pending_anim.is_empty() or _sprite == null or _sprite.sprite_frames == null:
-		return
-	if _sprite.is_playing():
-		return
-	var anim := _resolve_anim(_pending_anim)
-	_pending_anim = ""
-	_sprite.play(anim)
-
-
 func _capture_material() -> void:
+	if _sprite:
+		_base_scale = _sprite.scale
+		_base_height = _sprite.position.y
+		return
 	var mesh := body as MeshInstance3D
 	if mesh == null or mesh.mesh == null:
 		return
@@ -683,7 +671,10 @@ func _pulse(progress: float, dt: float) -> void:
 		_material.emission_energy_multiplier = 0.6 + 2.2 * progress
 	_pop = maxf(0.0, _pop - dt * 1.2)
 	if body:
-		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop)
+		var grow := 1.0 + 0.06 * progress + _pop
+		body.scale = _base_scale * grow
+		if _sprite:
+			_sprite.position.y = _base_height * grow
 
 
 func _glow_off() -> void:
@@ -695,6 +686,8 @@ func _glow_off() -> void:
 	_pop = 0.0
 	if body:
 		body.scale = _base_scale
+		if _sprite:
+			_sprite.position.y = _base_height
 
 
 func _on_damaged(_amount: float, source: Node, knockback: Vector3) -> void:

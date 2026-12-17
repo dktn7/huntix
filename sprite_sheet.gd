@@ -56,3 +56,48 @@ static func build(texture: Texture2D, data_path: String) -> SpriteFrames:
 		for frame in frames.get_frame_count(stand_in):
 			frames.add_frame("idle", frames.get_frame_texture(stand_in, frame))
 	return frames
+
+
+# Each cue is [fraction of the gameplay phase, row, column]. Contact is
+# always the first release key. Never let a looping row restart a wind-up.
+const WINDUP := {
+	"grunt": [[0,"telegraph",0], [.22,"telegraph",1], [.42,"telegraph",2], [.62,"telegraph",3], [.88,"attack",1]],
+	"ranged": [[0,"telegraph",0], [.18,"telegraph",1], [.42,"telegraph",2], [.7,"telegraph",3]],
+	"bruiser": [[0,"telegraph",0], [.15,"telegraph",1], [.3,"telegraph",2], [.42,"telegraph",3],
+		[.5,"attack",0], [.64,"attack",1], [.78,"attack",2], [.92,"attack",3]],
+	"swipe": [[0,"telegraph",0], [.19,"telegraph",1], [.4,"telegraph",2], [.61,"telegraph",3], [.85,"attack",1]],
+	"charge": [[0,"charge_windup",0], [.18,"charge_windup",1], [.45,"charge_windup",2], [.72,"charge_windup",3]],
+	"fire-pools": [[0,"pool_spawn",0], [.25,"pool_spawn",1], [.58,"pool_spawn",2]],
+}
+const RELEASE := {
+	"grunt": [[0,"attack",2], [.24,"attack",3], [.43,"recover",0], [.61,"recover",1], [.8,"recover",2]],
+	# The bolt is a real scene. Skip the legacy row's second, painted arrow.
+	"ranged": [[0,"attack",0], [.21,"recover",0], [.44,"recover",1], [.65,"recover",2], [.84,"recover",3]],
+	"bruiser": [[0,"attack",4], [.15,"attack",5], [.41,"attack",6], [.56,"attack",7],
+		[.68,"recover",1], [.8,"recover",2], [.91,"recover",3]],
+	"swipe": [[0,"attack",3], [.19,"attack",5], [.36,"attack",4], [.53,"recover",0], [.7,"recover",1], [.86,"recover",2]],
+	"charge": [[0,"recover",0], [.24,"recover",1], [.48,"recover",2], [.76,"recover",3]],
+	"fire-pools": [[0,"pool_spawn",3], [.34,"recover",0], [.53,"recover",1], [.72,"recover",2], [.86,"recover",3]],
+}
+
+
+static func cue(sprite: AnimatedSprite3D, key: StringName, release: bool, progress: float) -> void:
+	var track: Array = (RELEASE if release else WINDUP).get(key, [])
+	for i in range(track.size()-1, -1, -1):
+		if progress + 0.00001 >= track[i][0]:
+			pose(sprite, track[i][1], track[i][2])
+			return
+
+
+static func pose(sprite: AnimatedSprite3D, row: StringName, column: int) -> void:
+	if not sprite or not sprite.sprite_frames or not sprite.sprite_frames.has_animation(row):
+		return
+	sprite.pause()
+	sprite.animation = row
+	sprite.frame = mini(column, sprite.sprite_frames.get_frame_count(row)-1)
+
+
+# The art faces right. Keep the last side through a narrow centre lane.
+static func face(sprite: AnimatedSprite3D, dx: float) -> void:
+	if sprite and absf(dx) > 0.12:
+		sprite.flip_h = dx < 0

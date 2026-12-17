@@ -168,6 +168,8 @@ func _physics_process(delta: float) -> void:
 			_tick_charge(delta)
 		State.RECOVER:
 			_timer -= delta
+			SpriteSheet.cue(body, _motion_key(), true, state_time / maxf(state_time + _timer, 0.01))
+			_apply_pop()
 			if _timer <= 0.0:
 				_glow_off()
 				_set_state(State.IDLE)
@@ -237,6 +239,7 @@ func _tick_telegraph(delta: float) -> void:
 	var span := maxf(_telegraph_span(), 0.01)
 	var p := clampf(1.0 - _timer / span, 0.0, 1.0)
 	if body:
+		SpriteSheet.cue(body, _motion_key(), false, p)
 		# The wind-up brightens the body itself: the sheet has no emission, so the
 		# sprite's modulate carries the glow from deep ember to white-hot.
 		body.modulate = _glow_tint(p)
@@ -259,6 +262,8 @@ func _telegraph_span() -> float:
 
 
 func _fire_attack() -> void:
+	if _motion_key() != &"charge":
+		SpriteSheet.cue(body, _motion_key(), true, 0.0)
 	attacked.emit(attack_name)
 	match attack_name:
 		&"swipe":
@@ -364,6 +369,7 @@ func _face_target() -> void:
 	to.y = 0.0
 	if to.length() > 0.01:
 		direction = to.normalized()
+		SpriteSheet.face(body, to.x)
 
 
 func _move_flat(point: Vector3) -> void:
@@ -383,25 +389,20 @@ func _set_state(next: State) -> void:
 	_play_for_state()
 
 
-## Shows the row that belongs to the current beat of the fight.
+func _motion_key() -> StringName:
+	return &"charge" if attack_name in [&"flame-charge", &"flame-charge-plus"] else attack_name
+
+
 func _play_for_state() -> void:
-	var anim := "idle"
 	match state:
-		State.TELEGRAPH:
-			match attack_name:
-				&"swipe":
-					anim = "telegraph"
-				&"fire-pools":
-					anim = "pool_spawn"
-				_:
-					anim = "charge_windup"
+		State.TELEGRAPH, State.RECOVER:
+			SpriteSheet.cue(body, _motion_key(), state == State.RECOVER, 0.0)
 		State.CHARGE:
-			anim = "charge_active"
-		State.RECOVER:
-			anim = "recover"
+			_play("charge_active")
 		State.DEAD:
-			anim = "dead"
-	_play(anim)
+			_play("dead")
+		_:
+			_play("idle")
 
 
 ## Plays a row, restarting it only when the row changes: a wind-up that replayed

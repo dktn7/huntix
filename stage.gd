@@ -192,6 +192,9 @@ func start() -> void:
 
 ## Stops the stage and removes its enemies, with no result. For tests.
 func stop() -> void:
+	for child in get_children():
+		if child is AnimatedSprite3D and child.animation == &"dead":
+			child.queue_free()
 	if state == WON or state == LOST:
 		return
 	state = IDLE
@@ -316,7 +319,7 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	if levels and xp > 0:
 		levels.add_xp(xp)
 	enemy_killed.emit(kills)
-	# The placeholder body has no death pose. Hide it and free it at once.
+	_show_defeat(enemy.body as AnimatedSprite3D)
 	enemy.activate(false)
 	enemy.queue_free()
 	changed.emit()
@@ -371,6 +374,23 @@ func _finish(won: bool) -> void:
 	finished.emit(won)
 
 
+# Let the artwork finish without leaving a target, collision or attack token.
+func _show_defeat(source: AnimatedSprite3D) -> void:
+	if not source or not source.sprite_frames or not source.sprite_frames.has_animation("dead"):
+		return
+	var fall := AnimatedSprite3D.new()
+	fall.sprite_frames = source.sprite_frames
+	fall.pixel_size = source.pixel_size
+	fall.billboard = source.billboard
+	fall.alpha_cut = source.alpha_cut
+	fall.flip_h = source.flip_h
+	fall.offset = source.offset
+	add_child(fall)
+	fall.global_transform = source.global_transform
+	fall.animation_finished.connect(fall.queue_free, CONNECT_ONE_SHOT)
+	fall.play("dead")
+
+
 func _clear_enemies() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy):
@@ -420,6 +440,7 @@ func _on_boss_died(_source: Node) -> void:
 	if state != RUNNING or boss == null:
 		return
 	var b := boss
+	_show_defeat(b.body)
 	boss_grade = HuntGrade.grade(boss_fight_time, boss_moves.size(), boss_downs)
 	boss_bonus_essence = ZoneCurve.scale_essence(HuntGrade.essence_bonus(boss_grade), zone)
 	boss_bonus_xp = ZoneCurve.scale_xp(HuntGrade.xp_bonus(boss_grade), zone)
