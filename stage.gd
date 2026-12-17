@@ -436,6 +436,7 @@ func _spawn_boss() -> void:
 	get_parent().add_child(b)
 	_scale_boss(b)
 	_reset_boss_score()
+	b.bounds.end = Vector2(b.bounds.end.x, slot_bounds.end.y - 0.2)
 	b.global_position = BOSS_SPAWN
 	b.target = player
 	if player:
@@ -534,4 +535,8 @@ func _points() -> Array:
 	for child in get_children():
 		if child is Marker3D:
 			found.append((child as Marker3D).global_position)
+	# Reinforcements can enter from the south arcade after the opening wave.
+	if wave > 1 and slot_bounds.end.y > 16 and found.size() >= 4:
+		found[0].z = 16
+		found[3].z = 15
 	return found if not found.is_empty() else FALLBACK_POINTS

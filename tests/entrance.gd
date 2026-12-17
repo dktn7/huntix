@@ -31,6 +31,7 @@ func _physics_process(_delta):
 		current_scene.get_node("HUD/Title").begin()
 		if mode == "far":
 			stage.player.position.x = -15.0
+			stage.player.position.z = 18.0
 		stage.boss_started.connect(func(_b): entries += 1)
 		stage.spawn_gap = .02
 		stage.wave_gap = .05
@@ -57,7 +58,7 @@ func _physics_process(_delta):
 			check(not shot.active and not shot.sting.playing,"cancel stopped reveal")
 			check(not stage.boss and entries==0,"cancel before combat")
 			check(current_scene.breakaway[0].visible and shot.arrival==null,"restored gate")
-			check(stage.player.can_process() and is_equal_approx(current_scene.camera.size,8.6),"restored world")
+			check(stage.player.can_process() and is_equal_approx(current_scene.camera.size,11.2),"restored world")
 			print("Cancel failures ",missed)
 			preload("res://tests/finish_run.gd").finish(self,missed>0)
 			return false
@@ -97,7 +98,7 @@ func _physics_process(_delta):
 				check(shown == (15 if mode=="skip" else 234),"skip duration")
 			check(not shot.arrival.figure.visible and not shot.arrival.shutter.visible,"no duplicate")
 			check(not current_scene.breakaway[0].visible,"rail removed")
-			check(is_equal_approx(current_scene.camera.size,8.6),"restored lens")
+			check(is_equal_approx(current_scene.camera.size,11.2),"restored lens")
 			print("Entrance frames ",shown," boss starts ",entries," failures ",missed)
 			preload("res://tests/finish_run.gd").finish(self,missed>0)
 	if ticks > 650:

@@ -3,6 +3,7 @@ extends CharacterBody3D
 signal ground_contact(at: Vector3, strength: float)
 
 const LIMIT = Vector2(15.5, 4.1)
+@export var south_limit := 4.1
 const STRIDE = [0, 3, 10, 8, 9, 7, 4, 5]
 const SPEED = 7.5
 const RECHARGE = 0.85
@@ -63,6 +64,7 @@ func _ready():
 		"blink": [KEY_SHIFT, KEY_NONE, JOY_BUTTON_B],
 		"light": [KEY_J, KEY_NONE, JOY_BUTTON_X],
 		"heavy": [KEY_K, KEY_NONE, JOY_BUTTON_Y],
+		"interact": [KEY_F, KEY_NONE, JOY_BUTTON_LEFT_SHOULDER],
 		"spell": [KEY_E, KEY_NONE, JOY_BUTTON_RIGHT_SHOULDER],
 	}
 	for action in bindings:
@@ -149,7 +151,7 @@ func _physics_process(dt: float):
 	var before_position := position
 	move_and_slide()
 	position.x = clampf(position.x, -LIMIT.x, LIMIT.x)
-	position.z = clampf(position.z, -LIMIT.y, LIMIT.y)
+	position.z = clampf(position.z, -LIMIT.y, south_limit)
 	var travel := position - before_position
 	if is_zero_approx(travel.x):
 		velocity.x = 0
@@ -343,7 +345,7 @@ func face_point(point: Vector3):
 ## Keeps a point inside the street limits. Shadow Step uses it.
 func clamp_to_arena(point: Vector3) -> Vector3:
 	point.x = clampf(point.x, -LIMIT.x, LIMIT.x)
-	point.z = clampf(point.z, -LIMIT.y, LIMIT.y)
+	point.z = clampf(point.z, -LIMIT.y, south_limit)
 	return point
 
 

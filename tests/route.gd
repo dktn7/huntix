@@ -93,7 +93,7 @@ func _physics_process(_delta):
 			check(actor.position.z>-1 and actor.is_on_floor() and actor.sprite.texture==IDLE_SHEET,"stop and idle")
 			key(KEY_S,true)
 		300:
-			check(actor.position.z>4 and actor.position.z<=4.11,"front boundary")
+			check(actor.position.z>4.1 and actor.position.z<6,"cross into the plaza")
 			check_skyline("front lane skyline")
 			key(KEY_S,false)
 			key(KEY_W,true)
