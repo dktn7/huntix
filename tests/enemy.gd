@@ -72,6 +72,9 @@ func _physics_process(_delta):
 			verify(enemy.preview_visible(), "the wind-up draws the arc it will land")
 			verify(is_equal_approx(enemy.preview_radius(), enemy.attack.light_reach),
 				"the arc is drawn at the reach the swing will use")
+			var facing := atan2(enemy.direction.x, enemy.direction.z)
+			verify(absf(angle_difference(enemy.preview_facing(), facing)) < 0.05,
+				"the arc follows the body's facing through the wind-up")
 		60:
 			verify(actor.health.current_health < 100.0, "enemy hurts the player")
 			verify(actor.health.current_health <= 93.0, "enemy light hit removes 7 health")

@@ -420,6 +420,7 @@ func _tick_telegraph(dt: float) -> void:
 		_armour_shown = true
 		_pop = 0.18
 		_glow(ARMOUR_GLOW)
+	_aim_preview()
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
 	if state_time >= _telegraph_span:
 		_fire()
@@ -856,6 +857,19 @@ func _build_preview() -> void:
 	add_child(_preview)
 
 
+## Turns the arc to the body's current facing. The body keeps turning to the
+## player through the wind-up, so the arc has to follow it or it shows a swing
+## that will not land where it is drawn.
+func _aim_preview() -> void:
+	if _preview:
+		_preview.rotation.y = atan2(direction.x, direction.z)
+
+
+## Facing the drawn arc points along, in radians.
+func preview_facing() -> float:
+	return _preview.rotation.y if _preview else 0.0
+
+
 ## True while the swing's arc is drawn on the road.
 func preview_visible() -> bool:
 	return _preview != null and _preview.visible
@@ -901,7 +915,7 @@ func _draw_preview() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_preview.mesh = mesh
 	# The arc is drawn in the body's own space, so it turns with the facing.
-	_preview.rotation.y = atan2(direction.x, direction.z)
+	_aim_preview()
 	_preview.position = Vector3(0, 0.03, 0)
 	_preview_radius = reach
 	_preview_material.albedo_color = Color(_telegraph_colour(), 0.3)
