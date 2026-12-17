@@ -9,6 +9,9 @@ var clock := 0.0
 @onready var district = get_parent()
 
 func _ready():
+	name = "Ruins"
+	# Keep the fire moving during the scripted reveal, but respect player pause.
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	rng.seed = 401
 	# The Metro opening is slightly left of centre in the facade.
 	silhouette(LAB,-4.15,-5.58,27.9,7.9,.442)
@@ -25,8 +28,11 @@ func _ready():
 	plume(Vector3(3.8,1.25,-5),false)
 	plume(Vector3(6.8,1.1,-5),true)
 	plume(Vector3(-9,.55,19.6),false)
+	plume(Vector3(9.4,1.4,-5.1),false)
+	plume(Vector3(12.5,1.2,19.9),false)
 	fractures()
 	fallout()
+	add_child(preload("res://firefront.gd").new())
 
 func silhouette(texture: Texture2D,x: float,z: float,w: float,h: float,baseline: float):
 	var art := Sprite3D.new()
