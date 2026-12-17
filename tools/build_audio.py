@@ -437,7 +437,35 @@ def build_combat_music():
     return buf
 
 
+def sfx_vrael_entrance():
+    """Access relay, steel footfalls and a detuned furnace chord."""
+    rng = random.Random(312)
+    samples = []
+    rumble = 0.0
+    for i in range(int(3.8 * RATE)):
+        t = i / RATE
+        rumble += 0.06 * (rng.uniform(-1, 1) - rumble)
+        sound = (rumble + 0.12 * math.sin(TAU * D1 * t)) * min(1, t * 3)
+        for start in (0.17, 0.33):
+            x = t - start
+            if 0 <= x < 0.13:
+                sound += 0.085 * math.sin(TAU * 1230 * x) * math.exp(-36 * x)
+        for start, strength in ((0.56, 0.4), (0.97, 0.65), (1.32, 0.95), (1.67, 1.3), (3.23, 1.1)):
+            x = t - start
+            if 0 <= x < 1.5:
+                sound += strength * (math.sin(TAU * (42*x + 2.8*(1-math.exp(-32*x)))) * math.exp(-7*x)
+                                     + 1.7 * rumble * math.exp(-12*x)
+                                     + 0.08 * math.sin(TAU * 723 * x) * math.exp(-9*x))
+        x = t - 1.67
+        if x > 0:
+            chord = sum(math.sin(TAU * f * x) for f in (D2, 74.1, A2, 146.8, 221.3))
+            sound += 0.31 * math.tanh(chord * 1.5) * math.exp(-0.85*x)
+        samples.append(sound * min(1, (3.8-t)*5))
+    return samples
+
+
 SFX = {
+    "vrael_entrance": sfx_vrael_entrance,
     "swing_light": sfx_swing_light,
     "swing_heavy": sfx_swing_heavy,
     "hit": sfx_hit,

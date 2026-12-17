@@ -266,5 +266,5 @@ func _physics_process(_delta):
 				verify(audio.count_of(&"loss") == 1, "a lost stage plays the loss sound")
 				verify(audio.count_of(&"win") == 0, "a lost stage plays no win sound")
 				verify(audio.music_target == &"", "the run music fades out at the loss")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

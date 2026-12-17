@@ -133,7 +133,11 @@ var _shown_second := -1
 var _last_heavy := false
 
 
+@onready var entrance = get_node_or_null("../HUD/BossEntrance")
+
 func _ready() -> void:
+	if entrance:
+		entrance.finished.connect(_spawn_boss)
 	player = get_node_or_null("../Dabik") as Node3D
 	stats = get_node_or_null("Stats") as RunStats
 	essence = get_node_or_null("Essence") as Essence
@@ -192,6 +196,8 @@ func start() -> void:
 
 ## Stops the stage and removes its enemies, with no result. For tests.
 func stop() -> void:
+	if entrance:
+		entrance.cancel()
 	for child in get_children():
 		if child is AnimatedSprite3D and child.animation == &"dead":
 			child.queue_free()
@@ -239,7 +245,11 @@ func _physics_process(dt: float) -> void:
 		_boss_timer -= dt
 		if _boss_timer <= 0.0001:
 			_waiting_for_boss = false
-			_spawn_boss()
+			if entrance:
+				entrance.begin()
+			else:
+				_spawn_boss()
+			return
 	if _waiting_for_wave:
 		_gap_timer -= dt
 		if _gap_timer <= 0.0:

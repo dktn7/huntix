@@ -299,6 +299,6 @@ func _physics_process(_delta):
 			verify(pools_freed == false, "pool cleanup seen once")
 			pools_freed = true
 		elif t == 4:
-			quit(1 if missed else 0)
+			preload("res://tests/finish_run.gd").finish(self, bool(missed))
 		return false
 	return false

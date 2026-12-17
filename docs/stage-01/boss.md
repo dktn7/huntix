@@ -1,14 +1,26 @@
 # Zone loop and boss: VRAEL
 
-Branch `dev`, on top of the card picks.
+Entrance review on `feat/vrael-entrance`, based on `feat/enemy-motion` at 2a01b60.
 Engine 4.8.stable.official.6b1d9928d.
 No file in `art/` was changed.
+
+[Watch the entrance with audio](vrael-entrance.mp4) · [Inspect the reveal](vrael-entrance.jpg)
+
+## Entrance and character review
+
+The specific [VRAEL brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/bosses/VRAEL.md) identifies Cael Vrenne as a lab assistant who volunteered for absorption trials and became a sanctioned operative. His armour survives the transformation. The existing strips convey the size, tactical kit and cracked arms well. The intact brow, readable expression and exposed human jaw understate how much of Cael the gate consumed.
+
+The close-up adds ember crust across the upper face, incandescent sockets, a sealed jaw and the remnants of a badge. This is a presentation study drawn over the original idle frames. The combat sheet still has the older face. The [City Breach flow](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) puts the collapsed facility on the right. Its access panel still blinks green. The [zone loop](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/ZONES.md) makes the cutscene skippable.
+
+The 3.8-second shot uses the original 512 px run and idle strips. The world stops during the shot. The boss and rank clock start after the handoff. Enter, keypad Enter or controller Y skips. Pause freezes the reveal. The dedicated sound cue comes from `sfx_vrael_entrance` in `tools/build_audio.py`.
+
+Run `godot --headless --fixed-fps 60 --script tests/entrance.gd` for natural playback. Append `-- skip`, `-- pad`, `-- pause` or `-- far` to exercise input, pause and camera framing. At the cut back to the street the camera includes both fighters when possible and prioritises the hunter at extreme distances. The review recording uses accelerated waves and card selections to reach the entrance quickly.
 
 Stage 01 now runs the full City Breach loop from the legacy docs:
 
 ```
 Wave 1 (4 grunts) -> Wave 2 (3 grunts + 1 ranged) -> Wave 3 (2 grunts + 1 bruiser)
--> 1.2 s gap -> VRAEL -> ZONE CLEAR
+-> 1.2 s gap -> skippable reveal -> VRAEL -> ZONE CLEAR
 ```
 
 The legacy flow is in `docs/GAMELOOP.md`, `docs/ZONES.md`,
@@ -21,7 +33,7 @@ and `src/gameplay/EnemySpawner.js` / `BossEncounter.js`. The legacy miniboss
 | File | Status | Role |
 |---|---|---|
 | `boss.gd` | new | Class `Boss`: VRAEL state machine, two phases, attacks, phase change |
-| `vrael.tscn` | new | Boss body: orange capsule placeholder, `Health` 600 HP, no art |
+| `vrael.tscn` | new | Boss body: animated billboard and capsule collision, `Health` 600 HP |
 | `fire_pool.gd` | new | Class `FirePool`: 5 s floor burn, 8 damage every 0.6 s |
 | `stage.gd` | changed | `boss`, `boss_started(boss)`, `boss_gap`, `boss_alive()`, `live_targets()`, `TOTAL = 12`, spawn after wave 3, boss death counts as kill 12, pays 200 essence / 500 XP, then `ZONE CLEAR`; start/stop/finish clear the boss and pools |
 | `hud.gd` | changed | Boss bar (name, title, phase, HP, 60% marker), `BOSS FIGHT` stage plate line, `ZONE CLEAR` result title with `VRAEL DEFEATED` splash |
@@ -73,7 +85,7 @@ entities in `Stage.enemies`.
 - `TOTAL = 12`: 11 wave enemies plus the boss. The HUD plate reads
   `KILLS n / 12`.
 - After the last wave enemy dies, `_waiting_for_boss` starts with
-  `boss_gap` (1.2 s). `_spawn_boss()` adds `vrael.tscn` at the scene root,
+  `boss_gap` (1.2 s). After the reveal completes or is skipped, `_spawn_boss()` adds `vrael.tscn` at the scene root,
   wires `health.died` and `health.damaged`, and emits `boss_started(boss)`.
 - The boss does not use `EnemyDirector` tokens or slots. It always targets
   the player, ignores Shadow Clone taunts, and is not staggered.
@@ -95,8 +107,7 @@ entities in `Stage.enemies`.
   white tick at 60%.
 - Top-right plate: `BOSS FIGHT` instead of `WAVE 3 / 3` while the boss is alive.
   `KILLS 11 / 12` etc. stay live.
-- Wave banner: `BOSS / CITY BREACH` overline, `VRAEL` title, `FIRE BRUISER`
-  footer, same speed and fade as wave banners.
+- A compact `BOSS / CITY BREACH` caption sits below the boss bar after the reveal.
 - Result splash: `ZONE CLEAR` with `VRAEL DEFEATED` and the rank bonus line
   (`RANK A   +100 ESSENCE   +150 XP`) under it for 2.4 s, then the result panel
   (`ZONE CLEAR`, `KILLS 12 / 12`, `TIME`, `DOWNS`, `DAMAGE DEALT`,
@@ -194,7 +205,7 @@ change damage numbers.
 These are deliberate for this pass or open follow-ups. See `audit.md` for the
 full movement and environment audit.
 
-- Boss art is a placeholder capsule; no VRAEL sprite, no implosion death, no
+- The fight uses the original illustrated sprite. It still lacks the implosion death and
   fire trail on Flame Charge.
 - Fire Pools last 5 s instead of the legacy doc's 8 s; pool damage is 8 per
   0.6 s instead of legacy 34 per hit.

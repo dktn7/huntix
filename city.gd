@@ -6,6 +6,7 @@ var skyline := Sprite3D.new()
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
 var surfaces := {}
+var reveal_target: Boss
 
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	var obj := MeshInstance3D.new()
@@ -24,6 +25,7 @@ func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	return obj
 
 func _ready():
+	$Stage.boss_started.connect(_frame_entrance)
 	hunter.ground_contact.connect(surface_contact)
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 17
@@ -104,6 +106,24 @@ func contact_shadow():
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
 
+# Cut on the final black frame. Keep the hunter inside the safe area even
+# when the lane is too wide to show both fighters at the normal scale.
+func _frame_entrance(boss: Boss):
+	reveal_target = boss
+	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() * 0.5
+	var bound := maxf(0,17.8-half_width)
+	camera.position.x = clampf(_focus_x(hunter.position.x,half_width),-bound,bound)
+
+func _focus_x(x: float, half_width: float) -> float:
+	if not is_instance_valid(reveal_target):
+		return x
+	var gap := reveal_target.position.x - x
+	var margin := maxf(0,half_width-1.8)
+	if absf(gap) <= margin:
+		reveal_target = null
+		return x
+	return x + signf(gap)*minf(margin,absf(gap)-margin)
+
 func _process(dt):
 	var p: Vector3 = hunter.position
 	shade.position = Vector3(p.x,0.017,p.z)
@@ -112,7 +132,7 @@ func _process(dt):
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	skyline.pixel_size = maxf(0.014, (half_width + 2.3) / 1024.0)
 	var bound := maxf(0,17.8-half_width)
-	var target := Vector3(clampf(p.x,-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49)
+	var target := Vector3(clampf(_focus_x(p.x,half_width),-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49)
 	camera.position = camera.position.lerp(target,1-exp(-6*dt))
 	skyline.position.x = camera.position.x*0.78
 	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))

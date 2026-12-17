@@ -140,6 +140,7 @@ func _physics_process(_delta):
 			elif tick == 466:
 				verify(stage.state == Stage.RUNNING, "clearing the last wave starts the boss wait")
 				verify(stage.kills == 11 and stage.enemies.is_empty(), "all eleven wave enemies counted")
+				stage.entrance.complete()
 				verify(stage.boss != null and is_instance_valid(stage.boss), "the boss enters after the last wave")
 				verify(boss_signals == 1, "the boss entrance is announced")
 				verify(stage.boss.health.max_health == 600.0, "the boss has its full health")
@@ -197,5 +198,5 @@ func _physics_process(_delta):
 				verify(stage.state == Stage.RUNNING and stage.kills == 0, "restart after a result starts a new run")
 				verify(not hud.result_visible, "restart clears the result panel")
 			elif t == 4:
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false
