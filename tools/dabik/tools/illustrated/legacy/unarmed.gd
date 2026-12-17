@@ -13,12 +13,32 @@ var elapsed := 0.0
 var queued := false
 var mirrored := false
 var defending := false
+var equipment := ""
+var layers := {}
+var tip := Label.new()
+
+func apply_item(material: ShaderMaterial):
+	material.set_shader_parameter("armed", equipment != "")
+	if equipment != "":
+		material.set_shader_parameter("item", layers[equipment][sprite.texture])
+
+func configure_echo(material: ShaderMaterial):
+	apply_item(material)
+
+func equip(name: String):
+	equipment = name
+	apply_item(sprite.material_override)
+	var label := "Unarmed" if name == "" else name.capitalize()
+	tip.text = label + "    /    1  Unarmed    2  Steel    3  Frost       G  Guard    J  Combo / air strike    K  Heavy"
 
 func _ready():
 	super._ready()
 	show_pose(CITY,0)
-	var tip := Label.new()
-	tip.text = "DABIK   /   UNARMED      G   Guard     J   Combo / air strike     K   Heavy"
+	for name in ["steel","frost"]:
+		layers[name] = {}
+		for sheet in [PLAIN,RUN,BACK_RUN,FRONT_RUN,LEAP,GUARD,COMBAT]:
+			layers[name][sheet] = load("res://base/"+name+"/"+sheet.resource_path.get_file())
+	equip("")
 	tip.position = Vector2(450,661)
 	tip.add_theme_constant_override("outline_size",6)
 	get_node("../HUD").add_child.call_deferred(tip)
@@ -27,7 +47,9 @@ func _input(event):
 	super._input(event)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_G:
+	if event.keycode in [KEY_1,KEY_2,KEY_3]:
+		equip(["","steel","frost"][event.keycode-KEY_1])
+	elif event.keycode == KEY_G:
 		defending = not defending
 	elif event.keycode in [KEY_J, KEY_K] and blink_time <= 0:
 		if strike == &"":
@@ -76,6 +98,7 @@ func animate(pace: float):
 	if strike == &"":
 		sprite.flip_h = heading.x < 0
 		super.animate(pace)
+		apply_item(sprite.material_override)
 		return
 	var texture := CLIPS.get_frame_texture(strike, step) as AtlasTexture
 	var cell := Vector2i(texture.region.position / texture.region.size)
@@ -83,6 +106,7 @@ func animate(pace: float):
 	sprite.material_override.set_shader_parameter("yaw", 0.0)
 	sprite.material_override.set_shader_parameter("squash", 1.0)
 	show_large(COMBAT, cell.y * 4 + cell.x)
+	apply_item(sprite.material_override)
 	elapsed += get_physics_process_delta_time() * CLIPS.get_animation_speed(strike)
 
 func show_large(sheet: Texture2D, index: int):

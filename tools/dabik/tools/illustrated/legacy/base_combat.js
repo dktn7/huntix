@@ -117,3 +117,4 @@ module.exports=async function(dir){
  })
  fs.writeFileSync(dir+'combat.png',sheet.toBuffer('image/png'))
 }
+module.exports.poses=poses

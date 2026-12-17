@@ -10,7 +10,13 @@ func _physics_process(_dt):
 	tick += 1
 	var a = current_scene.get_node("Dabik")
 	match tick:
-		1: a.defending = true
+		1: a.equip("steel")
+		24: a.defending = true
+		105: a.equip("frost")
+		185: Input.action_press("up")
+		208: Input.action_release("up")
+		285: a.equip("steel")
+		345: a.equip("")
 		42,52,65,151,270,280,296:
 			var event := InputEventKey.new()
 			event.keycode = KEY_J

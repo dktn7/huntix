@@ -43,5 +43,9 @@ module.exports = function makeLibrary(dir) {
   clip('heavy','combat',[11,12,13,14,15,16,17,0],60,false,[5,6,3,2,4,5,4,4])
   clip('air_strike','combat',[18,19,20,21],60,false,[4,4,3,5])
   clip('strike_land','combat',[22,17,23,0],60,false,[5,4,3,3])
-  fs.writeFileSync(dir+'unarmed.tres',text+'\n[resource]\nanimations = ['+animations.join(',\n')+']\n')
+  const library=text+'\n[resource]\nanimations = ['+animations.join(',\n')+']\n'
+  fs.writeFileSync(dir+'unarmed.tres',library)
+  for(const variant of ['steel','frost']){
+    fs.writeFileSync(dir+variant+'.tres',library.replaceAll('res://base/','res://base/'+variant+'/'))
+  }
 }

@@ -206,6 +206,9 @@ func animate(pace: float):
 			i = 9
 		show_pose(CITY, i + (16 if back else 0))
 
+func configure_echo(_material: ShaderMaterial):
+	pass
+
 func leave_echo():
 	var echo := Sprite3D.new()
 	echo.texture = sprite.texture
@@ -221,6 +224,7 @@ func leave_echo():
 	tint.set_shader_parameter("sheet", sprite.texture)
 	tint.set_shader_parameter("opacity", 0.65)
 	tint.set_shader_parameter("yaw", yaw)
+	configure_echo(tint)
 	echo.material_override = tint
 	get_parent().add_child(echo)
 	echo.position = position
