@@ -21,7 +21,8 @@ class Dummy extends CharacterBody3D:
 		health = Health.new()
 		health.name = "Health"
 		health.max_health = 100.0
-		health.invulnerability_time = 0.0
+		# Real i-frames, so a shove can be checked for not handing them out.
+		health.invulnerability_time = 0.5
 		add_child(health)
 
 func _ready() -> void:
@@ -56,6 +57,10 @@ func _physics_process(_delta: float) -> bool:
 		6:
 			_stopped()
 		8:
+			_moves()
+		9:
+			_shove()
+		11:
 			_reported()
 	return false
 
@@ -116,6 +121,39 @@ func _stopped() -> void:
 	var before := front.health.current_health
 	swing.tick(0.016)
 	verify(front.health.current_health == before, "a stopped swing cannot hit anything")
+
+## The move table: what each archetype can do and what it picks.
+func _moves() -> void:
+	print("MOVES")
+	verify(EnemyAttack.choose(&"bruiser", 1.2, 2.5) == &"shove",
+		"a bruiser shoves a player who camps inside its reach")
+	verify(EnemyAttack.choose(&"bruiser", 1.2, 0.5) == &"slam",
+		"a bruiser slams a player who has only just stepped in")
+	verify(EnemyAttack.choose(&"bruiser", 3.0, 5.0) == &"slam",
+		"a bruiser out of reach slams rather than shoving")
+	verify(EnemyAttack.choose(&"grunt", 1.0, 5.0) == &"swipe",
+		"a grunt has one attack and never shoves")
+	var shove := EnemyAttack.move_for(&"bruiser", &"shove")
+	verify(is_equal_approx(float(shove["damage"]), 0.0), "the shove deals no damage")
+	verify(not bool(shove["token"]), "the shove needs no attack token")
+	verify(str(shove["anim"]) == "shove", "the shove plays its own row")
+	var slam := EnemyAttack.move_for(&"bruiser", &"slam")
+	verify(float(slam["telegraph"]) > float(shove["telegraph"]),
+		"the slam winds up longer than the shove")
+
+## A shove connects, moves the body, and takes nothing off it.
+func _shove() -> void:
+	print("SHOVE")
+	var before := front.health.current_health
+	front.health.invulnerability_left = 0.0
+	last_push = Vector3.ZERO
+	swing.begin(swinger, Vector3.RIGHT, 0.0, 1.4, 0.9, &"bruiser", &"shove")
+	swing.tick(0.016)
+	verify(front.health.current_health == before, "a shove takes no health")
+	verify(last_push.length() > 0.0, "a shove still moves the body")
+	verify(is_equal_approx(front.health.invulnerability_left, 0.0),
+		"a shove hands out no invulnerability frames")
+
 
 func _reported() -> void:
 	print("CHECKS ", missed, " failed")

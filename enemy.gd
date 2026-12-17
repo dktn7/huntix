@@ -183,6 +183,14 @@ var _steering := EnemySteering.new()
 ## The swing in progress: a hit box that stays live for a window instead of a
 ## point that fires on one frame.
 var _swing := EnemyAttack.new()
+## The attack being wound up, and its row in the move table.
+var _move: StringName = &""
+var _move_data: Dictionary = {}
+## Seconds of wind-up this move needs, which the table scales from the scene's.
+var _telegraph_span := 0.0
+## Seconds the player has stood inside this body's reach, which is what earns a
+## bruiser's shove.
+var _camping := 0.0
 var _sprite: AnimatedSprite3D
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
@@ -291,6 +299,11 @@ func can_attack() -> bool:
 	return attack != null and _fire_left <= 0.0
 
 
+## Name of the attack this body is winding up or last threw, from the move table.
+func move_name() -> StringName:
+	return _move
+
+
 ## Seconds before this enemy may attack again. A melee body's cooldown is its own
 ## now, so the player-facing `Attack` numbers on an enemy are only numbers.
 func cooldown_left() -> float:
@@ -299,6 +312,10 @@ func cooldown_left() -> float:
 
 func _tick_timers(dt: float) -> void:
 	state_time += dt
+	if target and _gap() <= EnemyAttack.CAMP_RANGE:
+		_camping += dt
+	else:
+		_camping = 0.0
 	_retry = maxf(0.0, _retry - dt)
 	_fire_left = maxf(0.0, _fire_left - dt)
 	_retreat_left = maxf(0.0, _retreat_left - dt)
@@ -329,6 +346,15 @@ func _tick_think(dt: float) -> void:
 
 
 func _tick_melee(gap: float) -> void:
+	# A player who has stood inside this body's reach long enough gets shoved out
+	# of it. The body plants itself for that one attack and goes back to its slot
+	# afterwards, so a shove is an answer to camping rather than a stance.
+	if _can_shove() and gap <= EnemyAttack.CAMP_RANGE and _camping >= EnemyAttack.CAMP_TIME:
+		if can_attack():
+			_stop()
+			_pick_move(gap)
+			_begin_telegraph()
+			return
 	if holding_token and gap > preferred_distance + 1.2:
 		# The player disengaged. Do not sit on a token nobody can use.
 		_drop_token()
@@ -338,11 +364,12 @@ func _tick_melee(gap: float) -> void:
 			_circle(0.5)
 			_set_state(State.WAIT)
 			return
-		if _ensure_token():
-			_begin_telegraph()
-		else:
+		_pick_move(gap)
+		if _move_needs_token() and not _ensure_token():
 			_circle(0.5)
 			_set_state(State.WAIT)
+			return
+		_begin_telegraph()
 		return
 	# Out of reach: ask for a token near the slot, then step in to swing. Enemies
 	# without a token stay at the slot, outside their own reach, so a waiting
@@ -380,7 +407,7 @@ func _tick_ranged(gap: float, dt: float) -> void:
 
 func _tick_telegraph(dt: float) -> void:
 	_stop()
-	var span := maxf(telegraph_time, 0.01)
+	var span := maxf(_telegraph_span, 0.01)
 	# The bruiser turns armoured partway through: a colour switch and a pop make
 	# the moment the player can no longer interrupt it visible.
 	if armour_after > 0.0 and not _armour_shown and state_time >= armour_after:
@@ -388,7 +415,7 @@ func _tick_telegraph(dt: float) -> void:
 		_pop = 0.18
 		_glow(ARMOUR_GLOW)
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
-	if state_time >= telegraph_time:
+	if state_time >= _telegraph_span:
 		_fire()
 
 
@@ -407,8 +434,14 @@ func _fire() -> void:
 		_set_state(State.RECOVER)
 		_stop()
 		return
-	_swing.begin(self, direction, attack.light_damage * attack.damage_mult,
-		attack.light_reach, attack.hit_height, kind)
+	# A shove is a setup, not a replacement for the slam: once it has fired the
+	# body has to earn the next one by being camped on again.
+	if _move == &"shove":
+		_camping = 0.0
+	var scale := float(_move_data.get("damage", 1.0))
+	var reach := attack.light_reach * float(_move_data.get("reach", 1.0))
+	_swing.begin(self, direction, attack.light_damage * attack.damage_mult * scale,
+		reach, attack.hit_height, kind, _move)
 	_fire_left = attack.light_cooldown
 	_set_state(State.ATTACK)
 	_stop()
@@ -443,12 +476,32 @@ func _tick_hurt(dt: float) -> void:
 
 
 func _begin_telegraph() -> void:
+	if _move == &"":
+		_pick_move(_gap())
+	_telegraph_span = maxf(0.05, telegraph_time * float(_move_data.get("telegraph", 1.0)))
 	_set_state(State.TELEGRAPH)
 	_stop()
 	_face_target()
 	_armour_shown = false
 	_pop = 0.0
 	_glow(_telegraph_colour())
+
+
+## Chooses the attack this body will wind up. The table decides what a kind can
+## do; the scene's numbers stay the raw damage and reach it scales.
+func _pick_move(gap: float) -> void:
+	_move = EnemyAttack.choose(kind, gap, _camping)
+	_move_data = EnemyAttack.move_for(kind, _move)
+
+
+## True when this kind has a shove in its move table.
+func _can_shove() -> bool:
+	return EnemyAttack.MOVES.get(kind, {}).has(&"shove")
+
+
+## True when the chosen move has to hold an attack token.
+func _move_needs_token() -> bool:
+	return bool(_move_data.get("token", true))
 
 
 func _telegraph_colour() -> Color:
@@ -701,7 +754,12 @@ func _build_frames() -> void:
 func _play_for_state() -> void:
 	if _sprite == null or _sprite.sprite_frames == null:
 		return
-	var anim := _resolve_anim(str(STATE_ANIM.get(state, "idle")))
+	# A move can carry its own row: the bruiser's shove is a thrust, not the
+	# overhead slam its attack row draws.
+	var row := str(STATE_ANIM.get(state, "idle"))
+	if state == State.ATTACK and _move_data.has("anim"):
+		row = str(_move_data["anim"])
+	var anim := _resolve_anim(row)
 	if _sprite.animation == anim and _sprite.is_playing():
 		_pending_anim = ""
 		return

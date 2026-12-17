@@ -18,16 +18,49 @@ extends RefCounted
 ## A body was hit. `body` carries a `Health`; `damage` is what it took.
 signal hit_landed(body: Node, damage: float)
 
-## How each archetype swings: the arc it covers in degrees, how long the box is
-## live in seconds, and the knockback it lands.
+## Every archetype's attacks, by name. A move carries the shape of its hit box,
+## how long the box is live, the knockback it lands, and what it multiplies the
+## scene's own `Attack` numbers by — so a scene still owns the raw damage and
+## reach, and this table owns the character of each attack.
+##
+##   arc      width of the swing in degrees, centred on the facing
+##   active   seconds the box stays live
+##   push     knockback speed handed to what it hits
+##   telegraph  multiplier on the scene's wind-up, so the zone curve still scales
+##   reach    multiplier on the scene's reach
+##   damage   multiplier on the scene's damage; zero is a shove
+##   anim     sheet row the active window plays
+##   token    false when the move needs no attack token (positional only)
 const MOVES := {
-	&"grunt": {"arc": 120.0, "active": 0.10, "push": 2.5},
-	&"bruiser": {"arc": 100.0, "active": 0.16, "push": 5.0},
-	&"ranged": {"arc": 90.0, "active": 0.10, "push": 1.5},
-	&"vrael": {"arc": 110.0, "active": 0.06, "push": 2.5},
+	&"grunt": {
+		&"swipe": {"arc": 120.0, "active": 0.10, "push": 2.5, "telegraph": 1.0,
+			"reach": 1.0, "damage": 1.0, "anim": "attack"},
+	},
+	&"bruiser": {
+		&"slam": {"arc": 100.0, "active": 0.15, "push": 5.0, "telegraph": 1.0,
+			"reach": 1.0, "damage": 1.0, "anim": "attack"},
+		# The shove is positional: no damage, both arms thrust forward, and it
+		# needs no token because it exists to break a player who camps in reach.
+		&"shove": {"arc": 90.0, "active": 0.20, "push": 6.0, "telegraph": 0.44,
+			"reach": 1.1, "damage": 0.0, "anim": "shove", "token": false},
+	},
+	&"ranged": {
+		&"bolt": {"arc": 90.0, "active": 0.10, "push": 1.5, "telegraph": 1.0,
+			"reach": 1.0, "damage": 1.0, "anim": "attack"},
+	},
+	&"vrael": {
+		&"swipe": {"arc": 110.0, "active": 0.06, "push": 2.5, "telegraph": 1.0,
+			"reach": 1.0, "damage": 1.0, "anim": "attack"},
+	},
 }
-## Shape used by a kind the table does not name.
-const DEFAULT_MOVE := {"arc": 110.0, "active": 0.12, "push": 3.0}
+## Shape used by a kind or a move the table does not name.
+const DEFAULT_MOVE := {"arc": 110.0, "active": 0.12, "push": 3.0, "telegraph": 1.0,
+	"reach": 1.0, "damage": 1.0, "anim": "attack"}
+## Seconds a player has to stand inside a bruiser's reach before it shoves.
+const CAMP_TIME := 2.0
+## Distance that counts as camping inside a bruiser's reach.
+const CAMP_RANGE := 1.5
+
 ## The query reaches this much past the swing's reach, so a body's own radius
 ## does not make a visible hit miss. It stays small: the arc is what makes a swing
 ## a hit box, not extra reach, and a longer reach turned a readable swing into one
@@ -54,17 +87,35 @@ var owner_body: Node3D
 var _hit: Array = []
 
 
-## The move a kind swings with.
-static func move_for(kind: StringName) -> Dictionary:
-	return MOVES.get(kind, DEFAULT_MOVE)
+## The move a kind swings with, by name. Without a name it is the kind's first
+## move, which is what a body with a single attack always uses.
+static func move_for(kind: StringName, move := &"") -> Dictionary:
+	var moves: Dictionary = MOVES.get(kind, {})
+	if moves.is_empty():
+		return DEFAULT_MOVE
+	if move == &"" or not moves.has(move):
+		return moves[moves.keys()[0]]
+	return moves[move]
+
+
+## The move a body picks right now. `camping` is how long the player has stood
+## inside its reach. A bruiser answers a camper with a shove instead of another
+## slam; every other archetype has one attack.
+static func choose(kind: StringName, gap: float, camping: float) -> StringName:
+	var moves: Dictionary = MOVES.get(kind, {})
+	if moves.is_empty():
+		return &""
+	if moves.has(&"shove") and gap <= CAMP_RANGE and camping >= CAMP_TIME:
+		return &"shove"
+	return moves.keys()[0]
 
 
 ## Starts a swing. `damage_value` is the damage after any multiplier, which the
 ## caller has already applied.
 func begin(body: Node3D, toward: Vector3, damage_value: float, reach_value: float,
-		height: float, kind := &"") -> void:
+		height: float, kind := &"", move_name := &"") -> void:
 	owner_body = body
-	var move := move_for(kind)
+	var move := move_for(kind, move_name)
 	arc = float(move["arc"])
 	active_left = float(move["active"])
 	push = float(move["push"])
@@ -136,8 +187,14 @@ func _sweep() -> void:
 			continue
 		_hit.append(body)
 		var away := flat.normalized()
-		if health.damage(damage, owner_body, away * push):
-			hit_landed.emit(body, damage)
+		if damage > 0.0:
+			if health.damage(damage, owner_body, away * push):
+				hit_landed.emit(body, damage)
+		else:
+			# A shove moves a body without hurting it, and without handing it the
+			# invulnerability frames a real hit would.
+			health.shove(away * push, owner_body)
+			hit_landed.emit(body, 0.0)
 
 
 ## How far `flat` sits off the swing's facing, in degrees.

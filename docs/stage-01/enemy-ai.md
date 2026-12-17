@@ -136,6 +136,34 @@ the first tick of the window. The boss is the exception: his fight is tuned arou
 the swipe landing on the frame the wind-up ends, so `boss.gd` sweeps once
 immediately after opening the box.
 
+## Move tables
+
+Each archetype's attacks live in one table, `EnemyAttack.MOVES`, and a move owns
+the shape of its hit box, how long it stays live, its knockback, what it
+multiplies the scene's damage and reach by, and which sheet row plays. The scene
+still owns the raw numbers, so the zone curve keeps scaling them.
+
+| Kind | Move | Arc | Window | Wind-up | Damage | Push | Token |
+|---|---|---|---|---|---|---|---|
+| Grunt | swipe | 120° | 100 ms | x1.0 | x1.0 | 2.5 | yes |
+| Bruiser | slam | 100° | 150 ms | x1.0 | x1.0 | 5.0 | yes |
+| Bruiser | shove | 90° | 200 ms | x0.44 | 0 | 6.0 | no |
+| Ranged | bolt | — | — | x1.0 | x1.0 | 1.5 | yes |
+| VRAEL | swipe | 110° | 60 ms | x1.0 | x1.0 | 2.5 | — |
+
+The bruiser's two attacks are the ones `ENEMIES.md` gives it. **Slam** is the
+armoured overhead it already had. **Shove** is the positional answer: it fires
+when the player has stood inside 1.5 units for 2 s, it needs no attack token, it
+deals no damage, and it plays the `shove` row the sheet already carried. It is an
+answer rather than a stance — the bruiser plants itself for that one attack and
+goes back to its slot afterwards, because a bruiser that simply stood still
+became a training dummy and the aggressive bot cleared eight seconds faster.
+
+A shove cannot go through `Health.damage`: that refuses zero damage, and routing
+it as chip damage would hand the player the 0.55 s of invulnerability a real hit
+buys, which is the opposite of what a shove is for. `Health.shove()` moves the
+body and makes it flinch with no damage and no invulnerability frames.
+
 ## Difficulty by zone
 
 The enemies stay as smart in zone 1 as anywhere else: the same tokens, slots,
