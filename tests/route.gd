@@ -100,7 +100,7 @@ func _physics_process(_delta):
 		335: key(KEY_W,false)
 		365:
 			check(steps > 8, "distance based foot contacts")
-			quit(1 if misses else 0)
+			preload("res://tests/finish_run.gd").finish(self, bool(misses))
 	Input.flush_buffered_events()
 	return false
 
