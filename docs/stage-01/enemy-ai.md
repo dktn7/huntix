@@ -164,6 +164,21 @@ it as chip damage would hand the player the 0.55 s of invulnerability a real hit
 buys, which is the opposite of what a shove is for. `Health.shove()` moves the
 body and makes it flinch with no damage and no invulnerability frames.
 
+## Reading the fight
+
+Two cues were missing from the notes and are in now.
+
+**The swing's arc is drawn on the road through the wind-up.** The fan is built
+from the move table — its width is the move's arc and its radius is the reach the
+scene gives the body — so what a player sees during the telegraph is exactly the
+box that will open. It fades in as the wind-up completes and disappears the frame
+the swing lands.
+
+**A waiting body is dimmed.** `ENEMIES.md` asks for the token-less enemy to read
+as waiting rather than as the next thing to hit you, so a body in WAIT plays its
+idle row at 72% brightness and returns to full colour the moment it is granted a
+token.
+
 ## Difficulty by zone
 
 The enemies stay as smart in zone 1 as anywhere else: the same tokens, slots,

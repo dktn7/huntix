@@ -21,8 +21,7 @@ class Dummy extends CharacterBody3D:
 		health = Health.new()
 		health.name = "Health"
 		health.max_health = 100.0
-		# Real i-frames, so a shove can be checked for not handing them out.
-		health.invulnerability_time = 0.5
+		health.invulnerability_time = 0.0
 		add_child(health)
 
 func _ready() -> void:
@@ -34,6 +33,8 @@ var swinger: Dummy
 var front: Dummy
 var beside: Dummy
 var behind: Dummy
+## A body with real i-frames, so a shove can be checked for not handing them out.
+var guarded: Dummy
 var swing := EnemyAttack.new()
 var hits: Array = []
 ## Knockback the last hit asked for. `Health` delivers it through its signal, so
@@ -82,6 +83,10 @@ func _build() -> void:
 	front = _place(scene, Vector3(1.2, 0, 0), "player")
 	beside = _place(scene, Vector3(1.0, 0, 0.8), "player")
 	behind = _place(scene, Vector3(-1.2, 0, 0), "player")
+	# Inside the arc, and the only body here whose i-frames could hide a second
+	# hit: the once-per-swing check needs bodies that cannot absorb one.
+	guarded = _place(scene, Vector3(1.0, 0, -0.8), "player")
+	guarded.health.invulnerability_time = 0.5
 	swing.hit_landed.connect(func(body, _damage): hits.append(body))
 	front.health.damaged.connect(func(_amount, _source, push): last_push = push)
 
@@ -108,6 +113,7 @@ func _after_first_tick() -> void:
 	var before := front.health.current_health
 	swing.tick(0.016)
 	verify(front.health.current_health == before, "a second tick does not hit the same body again")
+	verify(hits.count(front) == 1, "the body in front is hit exactly once per swing")
 
 func _after_second_tick() -> void:
 	verify(swing.is_active(), "the window is still open after two ticks")
@@ -144,14 +150,15 @@ func _moves() -> void:
 ## A shove connects, moves the body, and takes nothing off it.
 func _shove() -> void:
 	print("SHOVE")
-	var before := front.health.current_health
-	front.health.invulnerability_left = 0.0
+	var before := guarded.health.current_health
+	guarded.health.invulnerability_left = 0.0
 	last_push = Vector3.ZERO
+	guarded.health.damaged.connect(func(_amount, _source, push): last_push = push)
 	swing.begin(swinger, Vector3.RIGHT, 0.0, 1.4, 0.9, &"bruiser", &"shove")
 	swing.tick(0.016)
-	verify(front.health.current_health == before, "a shove takes no health")
+	verify(guarded.health.current_health == before, "a shove takes no health")
 	verify(last_push.length() > 0.0, "a shove still moves the body")
-	verify(is_equal_approx(front.health.invulnerability_left, 0.0),
+	verify(is_equal_approx(guarded.health.invulnerability_left, 0.0),
 		"a shove hands out no invulnerability frames")
 
 

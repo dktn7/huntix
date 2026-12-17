@@ -54,6 +54,7 @@ func _physics_process(_delta):
 			verify(enemy.target == actor, "enemy found the player")
 			verify(enemy.alive and enemy.health.current_health == enemy.health.max_health, "enemy starts alive at full health")
 			verify(body.visible, "enemy body is shown when active")
+			verify(not enemy.preview_visible(), "no swing arc is drawn while the enemy is idle")
 		24:
 			var gap := Vector2(enemy.global_position.x - actor.global_position.x, enemy.global_position.z - actor.global_position.z).length()
 			verify(gap < start_gap - 0.5, "enemy walks toward the player")
@@ -68,6 +69,9 @@ func _physics_process(_delta):
 		40:
 			verify(enemy.state == Enemy.State.TELEGRAPH, "enemy winds up before it hits")
 			verify(actor.health.current_health == 100.0, "the wind-up does not hurt yet")
+			verify(enemy.preview_visible(), "the wind-up draws the arc it will land")
+			verify(is_equal_approx(enemy.preview_radius(), enemy.attack.light_reach),
+				"the arc is drawn at the reach the swing will use")
 		60:
 			verify(actor.health.current_health < 100.0, "enemy hurts the player")
 			verify(actor.health.current_health <= 93.0, "enemy light hit removes 7 health")
@@ -75,6 +79,7 @@ func _physics_process(_delta):
 			other.queue_free()
 		62:
 			verify(enemy.cooldown_left() > 0.0 or actor.health.is_invulnerable, "enemy swing started a cooldown")
+			verify(not enemy.preview_visible(), "the arc is gone once the swing has landed")
 		76:
 			enemy.global_position = actor.global_position + Vector3(20, 0, 0)
 		78:

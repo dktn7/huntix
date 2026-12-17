@@ -192,6 +192,11 @@ var _telegraph_span := 0.0
 ## bruiser's shove.
 var _camping := 0.0
 var _sprite: AnimatedSprite3D
+## Flat arc drawn on the road through the wind-up, so the player can read where
+## the swing will land instead of guessing from the animation alone.
+var _preview: MeshInstance3D
+var _preview_material: StandardMaterial3D
+var _preview_radius := 0.0
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
 var _glow_colour := Color.WHITE
@@ -215,6 +220,7 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 		health.damaged.connect(_on_damaged)
 	_sprite = body as AnimatedSprite3D
+	_build_preview()
 	_build_frames()
 	_capture_material()
 	activate(active)
@@ -733,6 +739,11 @@ func _enter_state(next: State, _previous: State) -> void:
 	# not land the hit it was already committed to.
 	if next == State.HURT or next == State.DEAD:
 		_swing.stop()
+	_show_preview(next == State.TELEGRAPH)
+	# A waiting body is dimmed, as the notes ask: it has no token, so it is not
+	# the one about to hit you.
+	if _sprite:
+		_sprite.modulate = Color(0.72, 0.72, 0.8) if next == State.WAIT else Color.WHITE
 
 
 ## Turns the grid sheet and its manifest into the animations of the sprite. The
@@ -826,6 +837,76 @@ func _glow(colour: Color) -> void:
 	_material.emission_energy_multiplier = 0.6
 
 
+## Builds the flat arc that shows where the wind-up will land. It is drawn from
+## the move table, so it always matches the hit box the swing will open.
+func _build_preview() -> void:
+	if body == null or body.get_parent() == null:
+		return
+	_preview = MeshInstance3D.new()
+	_preview.name = "SwingPreview"
+	_preview_material = StandardMaterial3D.new()
+	_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_preview_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_preview_material.no_depth_test = false
+	_preview_material.albedo_color = Color(1.0, 0.55, 0.15, 0.0)
+	_preview.material_override = _preview_material
+	_preview.visible = false
+	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_preview)
+
+
+## True while the swing's arc is drawn on the road.
+func preview_visible() -> bool:
+	return _preview != null and _preview.visible
+
+
+## Reach of the arc last drawn, which is the reach the swing will use.
+func preview_radius() -> float:
+	return _preview_radius
+
+
+## Draws the arc for the move being wound up and fades it in with the wind-up.
+func _show_preview(shown: bool) -> void:
+	if _preview == null:
+		return
+	_preview.visible = shown
+	if shown:
+		_draw_preview()
+
+
+## Rebuilds the arc mesh from the chosen move: its width in degrees and the reach
+## the scene gives this body.
+func _draw_preview() -> void:
+	if _preview == null or attack == null:
+		return
+	var reach := attack.light_reach * float(_move_data.get("reach", 1.0))
+	var width := deg_to_rad(float(_move_data.get("arc", 110.0)))
+	var steps := 18
+	var mesh := ArrayMesh.new()
+	var points := PackedVector3Array()
+	var indices := PackedInt32Array()
+	points.append(Vector3.ZERO)
+	for step in steps + 1:
+		var angle := -width * 0.5 + width * float(step) / float(steps)
+		points.append(Vector3(sin(angle) * reach, 0.0, cos(angle) * reach))
+	for step in steps:
+		indices.append(0)
+		indices.append(step + 1)
+		indices.append(step + 2)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_preview.mesh = mesh
+	# The arc is drawn in the body's own space, so it turns with the facing.
+	_preview.rotation.y = atan2(direction.x, direction.z)
+	_preview.position = Vector3(0, 0.03, 0)
+	_preview_radius = reach
+	_preview_material.albedo_color = Color(_telegraph_colour(), 0.3)
+
+
 ## Ramps the glow and a small grow toward the active frame, so the wind-up
 ## reads at a glance even with a placeholder body.
 func _pulse(progress: float, dt: float) -> void:
@@ -833,6 +914,8 @@ func _pulse(progress: float, dt: float) -> void:
 		_sprite.modulate = Color.WHITE.lerp(_glow_colour, 0.35 + 0.65 * progress)
 	elif _material:
 		_material.emission_energy_multiplier = 0.6 + 2.2 * progress
+	if _preview and _preview.visible and _preview_material:
+		_preview_material.albedo_color = Color(_telegraph_colour(), 0.28 + 0.32 * progress)
 	_pop = maxf(0.0, _pop - dt * 1.2)
 	if body:
 		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop)
