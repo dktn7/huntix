@@ -100,6 +100,31 @@ without a second call.
 `Stage.WAVES` is now a table of kinds and `Stage.TOTAL` is 11, so the HUD and
 the result panel follow without a change to `hud.gd`.
 
+## Difficulty by zone
+
+The enemies stay as smart in zone 1 as anywhere else: the same tokens, slots,
+telegraphs, steering and fallback rules apply in every zone. What rises zone by
+zone is pressure on those behaviours, and it lives in `zone_curve.gd` next to the
+health and damage multipliers it already carried:
+
+| Zone | Walk speed | Wind-up | Gap between attacks | Attackers |
+|---|---|---|---|---|
+| 1 | x1.00 | x1.00 | x1.00 | 2 |
+| 2 | x1.05 | x0.92 | x0.90 | 2 |
+| 3 | x1.10 | x0.85 | x0.80 | 3 |
+| 4 | x1.15 | x0.78 | x0.72 | 3 |
+
+Two floors keep it honest. A wind-up never drops below 300 ms, the minimum the
+enemy notes ask for on every attack, and the gap between two attacks never goes
+under 0.35 s. Neither floor retunes an authored value: a zone that leaves a
+number alone hands that number back untouched, so zone 1 fights exactly as the
+scenes are authored. `_scale_enemy` in `stage.gd` applies the row on spawn and
+the stage sets the token pool from it, so a wave in zone 3 asks for a third
+attacker at once rather than giving any one enemy a shorter memory.
+
+This is also the hook a wave-survival mode would use: the ramp is a pressure
+value feeding the same curve, not a second AI.
+
 ## Deviations from the notes
 
 - **Bruiser health.** The notes give 250. This branch uses 200 so the first

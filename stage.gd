@@ -147,7 +147,7 @@ func _ready() -> void:
 			attack.swung.connect(_on_player_swung)
 			attack.hit_landed.connect(_on_player_hit)
 	director = EnemyDirector.new()
-	director.tokens_max = attackers
+	director.tokens_max = ZoneCurve.scale_tokens(attackers, zone)
 	director.bounds = slot_bounds
 	var respawn := get_node_or_null("../Dabik/Respawn") as Respawn
 	if respawn:
@@ -464,7 +464,10 @@ func _reset_boss_score() -> void:
 	boss_bonus_xp = 0
 
 
-## Applies the zone health and damage multipliers to one spawned enemy.
+## Applies the zone curve to one spawned enemy: its health and damage, and the
+## pressure later zones put on the same behaviours — a faster walk, a shorter
+## wind-up and less waiting between attacks. Zone 1 leaves every multiplier at
+## 1.0, so the first zone fights exactly as the scenes are authored.
 func _scale_enemy(enemy: Enemy) -> void:
 	var hp := ZoneCurve.health_mult(zone)
 	if not is_equal_approx(hp, 1.0) and enemy.health:
@@ -476,6 +479,12 @@ func _scale_enemy(enemy: Enemy) -> void:
 			enemy.attack.damage_mult *= dmg
 		if enemy.role == Enemy.Role.RANGED:
 			enemy.bolt_damage *= dmg
+	enemy.speed = ZoneCurve.scale_speed(enemy.speed, zone)
+	enemy.backoff_speed = ZoneCurve.scale_speed(enemy.backoff_speed, zone)
+	enemy.telegraph_time = ZoneCurve.scale_telegraph(enemy.telegraph_time, zone)
+	enemy.recover_time = ZoneCurve.scale_cooldown(enemy.recover_time, zone)
+	enemy.fire_cooldown = ZoneCurve.scale_cooldown(enemy.fire_cooldown, zone)
+	enemy.retreat_cooldown = ZoneCurve.scale_cooldown(enemy.retreat_cooldown, zone)
 
 
 ## Applies the zone health and damage multipliers to the zone boss.
