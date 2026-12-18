@@ -5,26 +5,27 @@ extends RefCounted
 ## `feat/dabik-animation-kit`). The root `dabik.gd` keeps all gameplay rules and
 ## plays these clips on its Sprite3D through the existing signals.
 ##
-## Frame numbers are cell numbers on the sheet: the combat sheet (`base/legacy.png`)
-## is 8 columns by 9 rows of 512 x 448; the skills sheet (`base/skills.png`) is
-## 8 columns by 6 rows of 512 x 448. Times are seconds per cell, taken from the
-## kit's SpriteFrames resources (`polished.tres`, `skills.tres`).
+## Strike frames are columns in a directional row of 320 x 384 cells.
+## Legacy combat and skills use absolute indices into 512 x 448 cells.
+const SHEET_STRIKES := &"strikes"
+enum View { FRONT, FRONT_DIAGONAL, REAR_DIAGONAL, REAR, PROFILE }
 
 const SHEET_COMBAT := &"combat"
 const SHEET_SKILLS := &"skills"
 
 const CLIPS := {
+	# Damage is immediate. Keep the extension inside the first few ticks.
 	&"attack_light": {
-		"sheet": &"combat",
+		"sheet": SHEET_STRIKES,
 		"loop": false,
-		"frames": [0, 1, 2, 3, 4, 5, 6, 7],
-		"times": [0.0667, 0.0667, 0.1, 0.0333, 0.1, 0.0667, 0.0667, 0.1],
+		"frames": [1, 2, 1, 3, 0],
+		"times": [0.033, 0.083, 0.033, 0.067, 0.284],
 	},
 	&"attack_heavy": {
-		"sheet": &"combat",
+		"sheet": SHEET_STRIKES,
 		"loop": false,
-		"frames": [20, 63, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 21],
-		"times": [0.0667, 0.0667, 0.1, 0.0667, 0.0667, 0.1, 0.0333, 0.0333, 0.0333, 0.1, 0.0667, 0.0667, 0.1, 0.1],
+		"frames": [4, 5, 6, 7, 3, 0],
+		"times": [0.05, 0.05, 0.15, 0.1, 0.1, 0.43],
 	},
 	&"hurt": {
 		"sheet": &"combat",
@@ -110,3 +111,8 @@ static func frame_at(clip: StringName, time: float) -> int:
 		if t < at and i < frames.size():
 			return int(frames[i])
 	return int(frames[frames.size() - 1])
+
+## Nearest 45-degree view. Both diagonal rows face screen right before flipping.
+static func strike_view(aim: Vector3) -> int:
+	var sector := roundi(atan2(absf(aim.x), aim.z) / (PI / 4.0))
+	return [View.FRONT, View.FRONT_DIAGONAL, View.PROFILE, View.REAR_DIAGONAL, View.REAR][sector]

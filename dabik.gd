@@ -3,6 +3,9 @@ extends CharacterBody3D
 signal ground_contact(at: Vector3, strength: float)
 
 const LIMIT = Vector2(15.5, 4.1)
+var block_x := 0.0
+var exit_open := false
+@export var south_limit := 4.1
 const STRIDE = [0, 3, 10, 8, 9, 7, 4, 5]
 const SPEED = 7.5
 const RECHARGE = 0.85
@@ -14,6 +17,7 @@ const SIDE_SHEET = preload("res://base/side.png")
 const FRONT_SHEET = preload("res://base/front.png")
 const REAR_SHEET = preload("res://base/rear.png")
 const CITY_SHEET = preload("res://base/city.png")
+const STRIKE_SHEET = preload("res://base/strikes.png")
 const COMBAT_SHEET = preload("res://base/legacy.png")
 const SKILL_SHEET = preload("res://base/skills.png")
 const BASE_CELL := Vector2i(320, 384)
@@ -44,6 +48,7 @@ var action_clip: StringName = &""
 var action_time := 0.0
 # -1 keeps the current flip, 0 faces right, 1 faces left.
 var action_flip := -1
+var strike_row := 0
 @onready var sprite: Sprite3D = $Hunter
 @onready var health: Health = $Health
 @onready var attack: Attack = $Attack
@@ -63,6 +68,7 @@ func _ready():
 		"blink": [KEY_SHIFT, KEY_NONE, JOY_BUTTON_B],
 		"light": [KEY_J, KEY_NONE, JOY_BUTTON_X],
 		"heavy": [KEY_K, KEY_NONE, JOY_BUTTON_Y],
+		"interact": [KEY_F, KEY_NONE, JOY_BUTTON_LEFT_SHOULDER],
 		"spell": [KEY_E, KEY_NONE, JOY_BUTTON_RIGHT_SHOULDER],
 	}
 	for action in bindings:
@@ -133,7 +139,10 @@ func _physics_process(dt: float):
 		velocity.y = -0.5
 	else:
 		var top_speed := SPEED * speed_mult
-		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed).move_toward(wish * top_speed, dt * 65)
+		var planar := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed)
+		# Allow a sharp cut across an attacker without changing straight-line speed.
+		var pivot := grounded and wish.dot(planar) < 0.0
+		var speed := planar.move_toward(wish * top_speed, dt * (125 if pivot else 65))
 		velocity.x = speed.x
 		velocity.z = speed.z
 		if Input.is_action_just_pressed("jump") and is_on_floor():
@@ -148,8 +157,7 @@ func _physics_process(dt: float):
 	var impact_speed := maxf(0, -velocity.y)
 	var before_position := position
 	move_and_slide()
-	position.x = clampf(position.x, -LIMIT.x, LIMIT.x)
-	position.z = clampf(position.z, -LIMIT.y, LIMIT.y)
+	position = clamp_to_arena(position,before_position.x)
 	var travel := position - before_position
 	if is_zero_approx(travel.x):
 		velocity.x = 0
@@ -208,6 +216,20 @@ func _clear_action():
 
 ## Draws the active clip, or the movement pose when no clip is playing.
 func _draw_pose(pace: float):
+	if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_STRIKES:
+		# Release the planted stance when movement resumes. This never
+		# changes Attack's cooldown or the direction of an active strike.
+		var recover := 0.25 if action_clip == &"attack_heavy" else 0.15
+		var moving := pace > 0.2 or not is_on_floor()
+		if blink_time > 0 or (moving and action_time >= recover):
+			_clear_action()
+			if facing == Facing.SIDE:
+				sprite.flip_h = direction.x < 0
+		else:
+			sprite.flip_h = action_flip == 1
+			var cell := strike_row * 8 + DabikAnim.frame_at(action_clip, action_time)
+			show_pose(STRIKE_SHEET, cell, BASE_CELL, BASE_OFFSET_Y, lane_scale() * 0.0078)
+			return
 	if action_clip != &"":
 		var sheet: Texture2D = SKILL_SHEET if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_SKILLS else COMBAT_SHEET
 		if action_flip >= 0:
@@ -288,7 +310,10 @@ func _update_card(dt: float, input_y: float, input: Vector2):
 	# so a facing change reads as a step instead of a swap.
 	turn_time = maxf(0, turn_time - dt)
 	var target_yaw := 0.0
-	if action_clip == &"":
+	if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_STRIKES:
+		yaw = 0.0
+		turn_time = 0.0
+	elif action_clip == &"":
 		if depth:
 			target_yaw = clampf(-input.x * 0.75, -0.7, 0.7)
 		elif absf(input_y) > 0.15:
@@ -299,14 +324,15 @@ func _update_card(dt: float, input_y: float, input: Vector2):
 		material.set_shader_parameter("yaw", yaw)
 		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
 
-func _on_attack_swung(_origin: Vector3, toward: Vector3, heavy: bool):
+func _on_attack_swung(origin: Vector3, toward: Vector3, heavy: bool):
 	if not alive:
 		return
-	var flip := -1
-	if absf(toward.x) > 0.01:
-		flip = 1 if toward.x < 0 else 0
-	elif absf(direction.x) > 0.01:
-		flip = 1 if direction.x < 0 else 0
+	strike_row = DabikAnim.strike_view(toward)
+	var mirror := toward.x < 0 and strike_row in [DabikAnim.View.PROFILE, DabikAnim.View.FRONT_DIAGONAL, DabikAnim.View.REAR_DIAGONAL]
+	var flip := 1 if mirror else 0
+	var arc := preload("res://swing_trail.gd").new()
+	get_parent().add_child(arc)
+	arc.show_swing(origin,toward,heavy,attack.heavy_reach if heavy else attack.light_reach)
 	_play_action(&"attack_heavy" if heavy else &"attack_light", flip)
 
 func _on_spell_cast(id: StringName):
@@ -341,9 +367,13 @@ func face_point(point: Vector3):
 
 
 ## Keeps a point inside the street limits. Shadow Step uses it.
-func clamp_to_arena(point: Vector3) -> Vector3:
-	point.x = clampf(point.x, -LIMIT.x, LIMIT.x)
-	point.z = clampf(point.z, -LIMIT.y, LIMIT.y)
+func clamp_to_arena(point: Vector3, from_x := position.x) -> Vector3:
+	var east := block_x + LIMIT.x
+	if exit_open and (from_x > east or point.z <= 4.1):
+		east += 16
+	point.x = clampf(point.x, block_x - LIMIT.x, east)
+	var south := south_limit if point.x <= block_x + LIMIT.x else LIMIT.y
+	point.z = clampf(point.z, -LIMIT.y, south)
 	return point
 
 

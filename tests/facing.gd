@@ -67,5 +67,5 @@ func _physics_process(_dt):
 		160:
 			verify(actor.position.y>1 and actor.depth and actor.sprite.texture==CITY_SHEET and actor.sprite.frame>=4 and actor.sprite.frame<=7,"jump uses back tuck")
 			aim(0,0)
-		210: quit(1 if failed else 0)
+		210: preload("res://tests/finish_run.gd").finish(self, bool(failed))
 	return false

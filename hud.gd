@@ -119,6 +119,8 @@ func _refresh_stage():
 	var total: int = Stage.WAVES.size()
 	if stage.state == Stage.IDLE:
 		stage_wave = ""
+	elif stage.route_open:
+		stage_wave = "CLEAR"
 	elif stage.boss_alive():
 		stage_wave = "BOSS FIGHT"
 	else:
@@ -273,7 +275,30 @@ func centered(text, y, height, tint):
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
 	draw_string(font, Vector2((size.x - width) * 0.5, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, tint)
 
+func _draw_phase_flare():
+	var t := boss.transition_progress()
+	var camera := get_viewport().get_camera_3d()
+	if not camera or t >= 1.0: return
+	var center := camera.unproject_position(boss.global_position + Vector3.UP*2.35)
+	var unit := size.y/camera.size
+	var burst := smoothstep(.0,.24,t)*(1.0-smoothstep(.28,.94,t))
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.04,.015,.08,.36*burst))
+	for i in 26:
+		var f := i/26.0
+		draw_circle(center,unit*(3.6-3.45*f),Color(1,.76+.24*f,.47+.53*f,burst*(.013+.20*f*f)))
+	var radius := unit*(.3+3.7*(1.0-pow(1.0-t,3)))
+	draw_arc(center,radius,0,TAU,80,Color(1,.89,.68,burst*.7),2.0,true)
+	for i in 18:
+		var ray := Vector2.from_angle(i*TAU/18+.13)
+		var base := center+ray*radius*.42
+		var side := ray.orthogonal()*unit*.06
+		var tip := center+ray*radius*(.88+.31*sin(23*i))
+		draw_colored_polygon([base-side,tip,base+side],Color(1,.97,.9,.85*burst))
+
+
 func _draw():
+	if is_instance_valid(boss) and boss.phase == 2:
+		_draw_phase_flare()
 	# The dim goes under the HUD, so the plate and the bar stay easy to read.
 	if result_visible:
 		if result_won:
@@ -339,15 +364,16 @@ func _draw():
 			label_at(Vector2(44,271+spell_row*15),line,11,tint)
 			spell_row += 1
 	var x := size.x-250
-	draw_rect(Rect2(x,28,220,46),INK)
-	label_at(Vector2(x+16,58),"01",19,GOLD)
-	draw_line(Vector2(x+55,38),Vector2(x+55,64),GOLD,2)
-	label_at(Vector2(x+72,58),"CITY BREACH",18,Color.WHITE)
-	# Wave, kill and clock plate, cached from the stage signals.
+	# Keep progress and the way out together, clear of the fighting floor.
 	if stage and stage.state != Stage.IDLE:
-		draw_rect(Rect2(x,82,220,46),INK)
-		label_at(Vector2(x+16,104),stage_wave + "   " + stage_kills,13,Color.WHITE)
-		label_at(Vector2(x+16,120),stage_time + "   " + stage_downs,12,Color("9d94ad"))
+		draw_rect(Rect2(x,28,220,50),INK)
+		draw_rect(Rect2(x,28,4,50),GOLD)
+		label_at(Vector2(x+16,49),stage_wave + "   " + stage_kills,13,Color.WHITE)
+		label_at(Vector2(x+16,66),stage_time + "   " + stage_downs,12,Color("9d94ad"))
+		if stage.route_open and stage.state == Stage.RUNNING and not paused and not downed:
+			draw_rect(Rect2(x,80,220,30),INK)
+			var direction := "RETURN TO ROAD   ↑" if actor.position.z > actor.LIMIT.y else "CONTINUE   →"
+			label_at(Vector2(x+16,100),direction,13,Color("84ffcd"))
 	var prompt := "L STICK Move    A Jump    B Blink    X Light    Y Heavy    RB Spell" if actor.using_pad else "WASD Move    SPACE Jump    SHIFT Blink    J Light    K Heavy    E Spell"
 	draw_rect(Rect2(30,size.y-66,640,36),INK)
 	label_at(Vector2(44,size.y-42),prompt,15,Color.WHITE)
@@ -455,7 +481,6 @@ func _draw_clear_splash() -> void:
 	if alpha <= 0.0:
 		return
 	var cy := size.y * 0.30 + rise
-	centered("STAGE 01  /  CITY BREACH", cy - 54, 12, _fade(VIOLET, alpha))
 	var title := "ZONE CLEAR"
 	var title_height := 72
 	centered(title, cy + 16, title_height, _fade(GOLD, alpha))

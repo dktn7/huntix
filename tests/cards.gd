@@ -62,6 +62,7 @@ func begin_run():
 	current_scene.get_node("HUD/Title").begin()
 	stage.max_deaths = 999
 	stage.spawn_gap = 0.05
+	stage.walk_between_waves = false  # Isolate the timed arena fixture.
 	stage.wave_gap = 0.1
 
 
@@ -404,5 +405,5 @@ func _physics_process(_delta):
 				verify(actor.health.max_health == 100.0 and stage.upgrades.bonus_health == 0.0, "a stop clears the card health bonus")
 				verify(stage.upgrades.level_of(&"iron") == 0, "a stop clears the bought upgrade")
 				verify(not paused and not screen.active, "the stopped game stays unpaused")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false
