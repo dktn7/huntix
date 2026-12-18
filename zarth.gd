@@ -97,6 +97,8 @@ var _shift_move := 0.0
 var _shift_target := 0.0
 var _bounds_set := false
 var _dying := false
+## Times the Arm Wall has shoved the hunter, which the tests read.
+var shoves := 0
 var _wall_x := 0.0
 
 
@@ -537,7 +539,9 @@ func _raise_wall() -> void:
 	# no damage: it is a hand on the chest, not a hit.
 	if _target_alive():
 		var to := target.global_position - global_position
-		if absf(to.x - WALL_DISTANCE) < 1.5 and absf(to.z) < 8.4:
+		# The stone stands west of him, on the hunter's side, so the hunter is in
+		# it when their x is WALL_DISTANCE behind his.
+		if absf(to.x + WALL_DISTANCE) < 1.5 and absf(to.z) < 8.4:
 			var away := to.normalized() if to.length() > 0.01 else Vector3.RIGHT
 			_shove_player(away * WALL_PUSH)
 	var fall := create_tween()
@@ -607,6 +611,7 @@ func _shove_player(push: Vector3) -> void:
 	if health_node == null or health_node.is_dead:
 		return
 	health_node.shove(push, self)
+	shoves += 1
 
 
 # --------------------------------------------------------------- presentation ---

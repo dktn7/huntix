@@ -100,10 +100,11 @@ and the hunter given back when the reveal ends.
 godot --headless --fixed-fps 60 --script tests/zarth.gd
 ```
 
-20 checks, 0 failures, on the fight itself: he is zone 2's boss and not a borrowed
+21 checks, 0 failures, on the fight itself: he is zone 2's boss and not a borrowed
 one, brings his own name and 720 health, is built from the ruin rather than a
 sprite sheet, stands up before he attacks, opens phase 1 on the Slam, raises an Arm
-Wall that is solid stone and not a marking, reaches a hunter standing in the lane,
+Wall that is solid stone and not a marking, shoves a hunter standing in it as it comes
+up, reaches a hunter standing in the lane,
 holds his ground instead of chasing, turns over at 60% health with the arena
 answering it, brings the phase 2 set including fragments that fall on the hunter,
 and dies by going out rather than down — fissures dark one by one, dust settled,

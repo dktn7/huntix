@@ -22,6 +22,7 @@ var saw_fragment := false
 var hits_taken := 0
 var risen_at := -1
 var phase_two_at := -1
+var shove_at := -1
 var dead_at := -1
 var health_start := 0.0
 var fade_from := 0.0
@@ -129,9 +130,17 @@ func _physics_process(_delta):
 		verify(telegraphs.has(&"arm-wall"), "phase 1 raises the Arm Wall")
 		verify(saw_wall, "the Arm Wall is stone in the floor, not a marking")
 		verify(hits_taken > 0, "the Slam reaches a hunter standing in the lane")
+		# Stand in the stone as it comes up: it has to shove the hunter back, and
+		# the wall is west of him, on the hunter's side.
+		player.global_position = boss.global_position + Vector3(-4.2, 0.05, 0.0)
+		player.velocity = Vector3.ZERO
+		boss._raise_wall()
+		shove_at = tick
 		verify(absf(boss.global_position.x - boss.bounds.position.x) < 8.0, "he holds his ground instead of chasing")
 		# Push him into phase 2 by working his health down.
 		boss_health.set_health(boss_health.max_health * 0.55)
+	if shove_at >= 0 and tick == shove_at + 1:
+		verify(boss.shoves > 0 and player.velocity.x <= 0.0, "standing in the Arm Wall as it comes up shoves the hunter back")
 	if phase_two_at >= 0 and tick == phase_two_at + 8:
 		verify(phases.has(2), "60% health turns the fight over")
 		fade_from = float(boss.get("_quiet"))
