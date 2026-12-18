@@ -546,10 +546,6 @@ func _apply_pop() -> void:
 	# without moving reads as a cut-out no matter how good the drawing is.
 	var breath := sin(_life * BREATH_RATE) * BREATH_DEPTH
 	var grow := 1.0 + extra + _pop + breath
-	body.scale = _base_scale * grow
-	# The sprite is centred on its cell, so a pop would push its boots under the
-	# road; lift it by the same growth to keep the feet planted.
-	body.position.y = _base_height * grow + absf(breath) * _base_height
 	# A charging body leans into the dash and a recovering one folds over the
 	# strike. The sprite is billboarded and Godot draws no node rotation on one,
 	# so the lean is a squash: wider and shorter into the dash, narrower and
@@ -559,8 +555,12 @@ func _apply_pop() -> void:
 		lean = CHARGE_LEAN
 	elif state == State.RECOVER:
 		lean = -RECOVER_LEAN
-	body.scale = Vector3(body.scale.x * (1.0 + lean), body.scale.y * (1.0 - lean),
-		body.scale.z)
+	var squat := 1.0 - lean
+	body.scale = Vector3(_base_scale.x * grow * (1.0 + lean),
+		_base_scale.y * grow * squat, _base_scale.z * grow)
+	# The sprite is centred on its cell, so growing or squashing it would push the
+	# boots under the road or lift them off it; the hold keeps the feet planted.
+	body.position.y = _base_height * grow * squat + absf(breath) * _base_height
 
 
 ## Builds the sheet's rows onto the sprite, from the same manifest the enemies

@@ -317,7 +317,9 @@ func _physics_process(dt: float) -> void:
 	# Waiting is where the idle life shows: the body has nothing to attack with,
 	# so it gives itself something to do. One call here covers every path that
 	# parks a body, which the scattered calls did not.
-	_tick_life(dt, state == State.WAIT or state == State.IDLE or state == State.AGGRO)
+	# Only while it stands: a body walking to its slot is already moving, and a
+	# glance sideways on top of it reads as a glitch rather than as life.
+	_tick_life(dt, state == State.WAIT or state == State.IDLE)
 
 
 ## Shows or hides the enemy and switches its body collision.
