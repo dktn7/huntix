@@ -349,7 +349,7 @@ func clamp_to_arena(point: Vector3, from_x := position.x) -> Vector3:
 	if exit_open and (from_x > east or point.z <= 4.1):
 		east += 16
 	point.x = clampf(point.x, block_x - LIMIT.x, east)
-	var south := south_limit if point.x <= LIMIT.x else 4.1
+	var south := south_limit if point.x <= block_x + LIMIT.x else LIMIT.y
 	point.z = clampf(point.z, -LIMIT.y, south)
 	return point
 

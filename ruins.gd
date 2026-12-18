@@ -99,7 +99,7 @@ func fractures():
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES,mat)
-	for entry in [[6,-5,2.13,20],[-16,-2,.45,16],[17,6,2.76,19],[-9,19,-1.28,17],[9,19,-2.18,13],[-1,5,3.02,11]]:
+	for entry in [[26,15,-.9,14],[80,12,-2,14],[97,18,-.8,22],[118,18,-2.3,23],[114,-5,2.1,19],[6,-5,2.13,20],[-16,-2,.45,16],[17,6,2.76,19],[-9,19,-1.28,17],[9,19,-2.18,13],[-1,5,3.02,11]]:
 		crack(mesh,Vector2(entry[0],entry[1]),entry[2],entry[3],.13)
 	mesh.surface_end()
 	var marks := MeshInstance3D.new()

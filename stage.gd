@@ -71,6 +71,8 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 ## City Breach connects arenas. Standalone combat scenes can use timed waves.
 @export var walk_between_waves := false
 const BLOCK := 36.0
+# Southern edge of each fighting floor. Transfer lanes stay on the road.
+const SOUTH := [18.1, 14.0, 11.5, 17.5]
 const DISTRICTS := ["METRO 04", "FREIGHT YARD", "COOLING WORKS", "CONTAINMENT"]
 var block_x := 0.0
 var route_open := false
@@ -241,8 +243,9 @@ func _set_block(index: int) -> void:
 	block_x = BLOCK * index
 	route_open = false
 	player.set("block_x",block_x)
+	player.set("south_limit",SOUTH[index])
 	player.set("exit_open",false)
-	director.bounds = slot_bounds if index == 0 else Rect2(block_x-15,-3.6,30,7.2)
+	director.bounds = slot_bounds if index == 0 else Rect2(block_x-15,-3.6,30,SOUTH[index]+3.3)
 	var spawn := player.get_node_or_null("Respawn") as Respawn
 	if spawn:
 		spawn.respawn_point = Vector3.ZERO if index == 0 else Vector3(block_x-8,0,0)
@@ -322,6 +325,8 @@ func _spawn(entry: Dictionary) -> void:
 	get_parent().add_child(enemy)
 	_scale_enemy(enemy)
 	enemy.global_position = entry.point
+	if block_x > 0:
+		enemy.notice_range = maxf(enemy.notice_range,director.bounds.size.length()+2)
 	enemy.target = player
 	if director:
 		director.register(enemy)
@@ -596,8 +601,8 @@ func _points() -> Array:
 			found.append((child as Marker3D).global_position)
 	if block_x > 0:
 		# Leave a safe landing strip on the west side of each new block.
-		return [Vector3(block_x+3,.2,-2.7), Vector3(block_x+10,.2,2.5),
-			Vector3(block_x+6,.2,1.8), Vector3(block_x+13,.2,-2.3)]
+		return [Vector3(block_x+3,.2,-2.7), Vector3(block_x+10,.2,director.bounds.end.y-1.5),
+			Vector3(block_x+4,.2,director.bounds.end.y*.66), Vector3(block_x+13,.2,-2.3)]
 	# Reinforcements can enter from the south arcade after the opening wave.
 	if wave > 1 and slot_bounds.end.y > 16 and found.size() >= 4:
 		found[0].z = 16

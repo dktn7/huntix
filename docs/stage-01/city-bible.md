@@ -25,3 +25,9 @@ The [south deck](../../evacuation.gd) is beyond the parapet. Fire there is scene
 ## Eastbound approach | First hunt · 2026-12-18
 
 [Playable route](crossings.md). The proposed freight shutters face the same road as the Metro because deliveries and shift workers shared the industrial approach. Crates stop at the loading bays. Exposed supply lines take their place farther east. Steam gives way to furnace light as Dabik approaches containment. The road carries the player back toward the source of the failure. The shutter at the far end is where VRAEL enters. This is one hunt with three waves and a separate boss fight. Entering a new block commits the hunter to it.
+
+## The service road ends here | First hunt · 2026-12-18
+
+The proposed layout follows the material flow into the lab. Before the closure a truck could swing clear of the street and reverse into a marked lane beneath the freight hoist. At Cooling Works the truck markings stop. Drains run from the municipal supply side toward the return pipes. The same failure that fed the fires along the route now vents steam through the damaged joints. At Containment even the asphalt stops. A safety circle on the floor marks the clearance once kept around the equipment. Fire and debris have reached the rim. The faded paint is safe to cross during the duel. Only VRAEL’s active attacks hurt the hunter.
+
+See [the three floors](crossings.md). These details extend the industrial approach. They leave the cause of the experiment and any survivors’ fate open.

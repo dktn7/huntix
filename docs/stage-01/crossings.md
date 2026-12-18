@@ -2,6 +2,28 @@
 
 Built on the [south plaza](district.md) at a345589. A run moves east through four connected blocks. Clear the current group and follow the green road markings. If you finish in the plaza, return north to the street first. You can stay for supplies before leaving. Entering the next block closes the way back.
 
+## Where the road opens up
+
+[Gameplay stills](yards.jpg) · [Local history](city-bible.md)
+
+![Three short movement tests in the expanded fighting spaces](yards.gif)
+
+The connecting road has 8.2 units of playable depth. Walk south after the wave starts to use the full floor. Return to the road to cross east after clearing it.
+
+| Block | Playable depth | What the space was for |
+| --- | ---: | --- |
+| Metro 04 | 22.2 | Passengers crossing between the station and the clinic |
+| Freight Yard | 18.1 | Trucks turning beneath a loading hoist |
+| Cooling Works | 15.6 | Service access between the supply and return pipes |
+| Containment | 21.6 | A clear perimeter around the damaged chamber |
+
+The floor markings carry no damage. The side walls stay closed when the road opens. Dabik, Shadow Step, enemy pursuit and VRAEL’s charge share the expanded limits with allowances for the bodies’ widths. A camera pullback opens the view in each yard.
+
+The preview cuts between three isolated encounters using simulated input and extra health. It skips the crossings, banners and boss introduction. Reproduce with `godot --path . --fixed-fps 10 --script tests/yard_review.gd --write-movie .godot/yard.png`. Run `godot --headless --fixed-fps 60 --script tests/courtyards.gd` to check the new floors, pursuit and diagonal framing.
+
+## Earlier crossing recordings
+
+These clips show the original gates and encounter order before the floors were expanded.
 ![From Metro 04 to Freight Yard](freight.gif)
 
 | Encounter | Landmark | Enemies |

@@ -123,7 +123,7 @@ func _duel_frame(boss_at: Vector3, weight: float):
 	var high := maxf(p.dot(up)+3.25,boss_at.dot(up)+5.35)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var span := maxf((absf(p.x-boss_at.x)+6.0)/aspect,(high-low)/.73)
-	var lens := maxf(normal_lens,span)
+	var lens := maxf(normal_lens + (2.25 if $Stage.block_x > 0 else 0.0),span)
 	# Expand immediately on a dash or Metro trip, ease back in on approach.
 	camera.size = maxf(lens,lerpf(camera.size,lens,weight*.65 if weight < 1 else 1.0))
 	var half := camera.size*aspect*.5
@@ -161,7 +161,10 @@ func follow_hunter(weight: float):
 	if $Stage.boss_alive():
 		_duel_frame($Stage.boss.position,weight)
 		return
-	camera.size = lerpf(camera.size,normal_lens,weight)
+	# Pull back gradually after the narrow approach. Retain the original Metro framing.
+	var inset := absf(p.x-$Stage.block_x)
+	var opening := 1.0-smoothstep(7.0,15.5,inset) if $Stage.block_x > 0 else 0.0
+	camera.size = lerpf(camera.size,normal_lens+opening*2.25,weight)
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	var bound := maxf(0,17.8-half_width)
 	var target := Vector3(clampf(p.x,-bound,3*Stage.BLOCK+bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
