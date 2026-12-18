@@ -36,6 +36,7 @@ func _initialize() -> void:
 	var to := ""
 	var frames := 0
 	var clean := false
+	var white := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--in="):
 			from = arg.trim_prefix("--in=")
@@ -45,6 +46,8 @@ func _initialize() -> void:
 			frames = int(arg.trim_prefix("--frames="))
 		elif arg == "--clean":
 			clean = true
+		elif arg == "--white":
+			white = true
 	if from.is_empty() or to.is_empty():
 		print("USAGE --in=<image> --out=<image>")
 		quit(1)
@@ -69,6 +72,12 @@ func _initialize() -> void:
 			var soft := clampf((lead - ramp) / SOFT, 0.0, 1.0)
 			image.set_pixel(x, y, Color(colour.r, colour.g, colour.b, 1.0 - soft))
 	keyed += _unpanel(image)
+	# Fire can close a ring around a patch of the panel, so the flood from the
+	# border never reaches it and a white block is left standing in the flames.
+	# The neutral-white pass takes what is left of the panel and nothing painted:
+	# VRAEL's glow is saturated orange, so only flat paper matches.
+	if white:
+		keyed += _paper(image)
 	# A dying pose can come back with the parts the generator dropped still
 	# floating: a hand or a plate hanging in the air beside the body. Keeping only
 	# the largest island in each frame leaves the body and nothing else.
@@ -139,6 +148,25 @@ func _unpanel(image: Image) -> int:
 ## How far apart two colours are, on their widest channel.
 func _distance(a: Color, b: Color) -> float:
 	return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), absf(a.b - b.b))
+
+
+## Clears what is left of a white panel: pixels that are near-white and neutral,
+## which a painted character or its flames are not. The ramp keeps a soft edge.
+func _paper(image: Image) -> int:
+	var taken := 0
+	for y in image.get_height():
+		for x in image.get_width():
+			var colour := image.get_pixel(x, y)
+			if colour.a <= 0.04:
+				continue
+			var low := minf(colour.r, minf(colour.g, colour.b))
+			var spread := maxf(colour.r, maxf(colour.g, colour.b)) - low
+			if low < 0.82 or spread > 0.12:
+				continue
+			taken += 1
+			var soft := clampf((low - 0.82) / 0.06, 0.0, 1.0)
+			image.set_pixel(x, y, Color(colour.r, colour.g, colour.b, 1.0 - soft))
+	return taken
 
 
 ## Keeps the largest opaque island in each of `count` even slices of the strip
