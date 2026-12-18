@@ -15,6 +15,8 @@
 
 </div>
 
+[Build or review a zone](docs/zones/README.md) · [World-building skill](.agents/skills/huntix-world-building/SKILL.md) · [Zone handoff template](docs/zones/template.md)
+
 ---
 
 ## 🎮 City Breach
