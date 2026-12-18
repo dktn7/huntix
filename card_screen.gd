@@ -26,6 +26,7 @@ const ACCENTS := {
 	"POWER": GOLD,
 	"MOBILITY": Color("8bd4ff"),
 	"SURVIVAL": Color("ff8f9c"),
+	"ARCANE": Color("8bd4ff"),
 	"SPELL MOD": VIOLET,
 }
 
@@ -206,6 +207,7 @@ func _draw() -> void:
 
 func _draw_card(font: Font, rect: Rect2, id: StringName, index: int, chosen: bool, alpha: float, k: float) -> void:
 	var kind := cards.kind_of(id) if cards else ""
+	var rank := cards.choice_rank(index) if cards else 1
 	var accent: Color = ACCENTS.get(kind, VIOLET)
 	var pad := 18.0 * k
 	# Soft glow under the chosen card, then the plate.
@@ -217,14 +219,18 @@ func _draw_card(font: Font, rect: Rect2, id: StringName, index: int, chosen: boo
 	var x := rect.position.x + pad
 	var inner_w := rect.size.x - pad * 2.0
 	# Kind label and the pick number.
-	draw_string(font, Vector2(x, rect.position.y + 28.0 * k), kind, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11.0 * k), _fade(accent, alpha))
+	var label := kind + ("   RANK II" if rank >= 2 else "")
+	draw_string(font, Vector2(x, rect.position.y + 28.0 * k), label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11.0 * k), _fade(accent, alpha))
 	var num := str(index + 1)
 	var num_w := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11.0 * k)).x
 	draw_string(font, Vector2(rect.end.x - pad - num_w, rect.position.y + 28.0 * k), num, HORIZONTAL_ALIGNMENT_LEFT, -1, int(11.0 * k), _fade(LOCKED, alpha))
 	# Name, rule and description.
-	draw_string(font, Vector2(x, rect.position.y + 62.0 * k), cards.title_of(id) if cards else String(id), HORIZONTAL_ALIGNMENT_LEFT, inner_w, int(20.0 * k), _fade(Color.WHITE if chosen else Color("e8d8ff"), alpha))
+	var title := cards.title_of(id) if cards else String(id)
+	if rank >= 2:
+		title += " II"
+	draw_string(font, Vector2(x, rect.position.y + 62.0 * k), title, HORIZONTAL_ALIGNMENT_LEFT, inner_w, int(20.0 * k), _fade(Color.WHITE if chosen else Color("e8d8ff"), alpha))
 	draw_line(Vector2(x, rect.position.y + 76.0 * k), Vector2(x + inner_w, rect.position.y + 76.0 * k), _fade(accent, 0.7 * alpha), 1.0)
-	draw_multiline_string(font, Vector2(x, rect.position.y + 102.0 * k), cards.description_of(id) if cards else "", HORIZONTAL_ALIGNMENT_LEFT, inner_w, int(13.0 * k), 6, _fade(MUTED, alpha))
+	draw_multiline_string(font, Vector2(x, rect.position.y + 102.0 * k), cards.description_of(id, rank) if cards else "", HORIZONTAL_ALIGNMENT_LEFT, inner_w, int(13.0 * k), 6, _fade(MUTED, alpha))
 	# Selected marker at the foot of the card.
 	if chosen:
 		draw_string(font, Vector2(x, rect.end.y - 16.0 * k), "> SELECTED", HORIZONTAL_ALIGNMENT_LEFT, -1, int(11.0 * k), _fade(GOLD, alpha))
@@ -242,7 +248,10 @@ func _draw_build(font: Font, w: float, h: float, k: float, alpha: float, top: fl
 	var names: Array[String] = []
 	if cards:
 		for id in cards.owned:
-			names.append(cards.title_of(id))
+			var owned_name := cards.title_of(id)
+			if cards.rank_of(id) >= 2:
+				owned_name += " II"
+			names.append(owned_name)
 	var picked_line := "CARDS  " + (", ".join(names) if not names.is_empty() else "NONE")
 	draw_string(font, Vector2(x, rect.position.y + 44.0 * k), picked_line, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 44.0 * k, int(12.0 * k), _fade(MUTED, alpha))
 	var hp := 0.0

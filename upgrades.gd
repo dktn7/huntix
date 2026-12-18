@@ -8,9 +8,10 @@ extends Node
 ##
 ## Two upgrades exist. BLADES raises the light and heavy attack damage of the
 ## player. IRON SKIN raises the maximum health and adds the same amount to the
-## current health. Each costs 30, 60 and 90 essence for levels 1, 2 and 3.
-## Keys 1 and 2 buy them during a running stage. `reset()` restores the base
-## values and clears the levels, so every run starts fresh.
+## current health. Each has five levels and costs 20, 25, 30, 30 and 30 essence
+## (135 for a full track, the full wave clear of Stage 01). Keys 1 and 2 buy
+## them during a running stage. `reset()` restores the base values and clears
+## the levels, so every run starts fresh.
 
 ## An upgrade was bought. `level` is the new level, 1-based.
 signal bought(id: StringName, level: int)
@@ -21,10 +22,12 @@ signal changed
 const IDS: Array[StringName] = [&"blades", &"iron"]
 ## Short titles shown in the HUD.
 const TITLES := {&"blades": "BLADES", &"iron": "IRON SKIN"}
-## Price of level 1. Each later level costs 30 more.
-const BASE_COST := 30
+## Price of level 1. Kept for callers that only need the starting price.
+const BASE_COST := 20
+## Price of each level, in order. The sum is 135, the wave essence of one run.
+const COSTS: Array[int] = [20, 25, 30, 30, 30]
 ## Highest level of each upgrade.
-const MAX_LEVEL := 3
+const MAX_LEVEL := 5
 ## Light attack damage added by each BLADES level.
 const BLADE_LIGHT_BONUS := 4.0
 ## Heavy attack damage added by each BLADES level.
@@ -83,7 +86,7 @@ func cost_of(id: StringName) -> int:
 	var level := level_of(id)
 	if level >= MAX_LEVEL:
 		return -1
-	return BASE_COST * (level + 1)
+	return COSTS[level]
 
 
 ## Title shown in the HUD.

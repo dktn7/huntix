@@ -52,6 +52,10 @@ const HOLD_TIME := 0.35
 const STEP_PUSH := 4.0
 ## Health restored by Shadow Step with the Soul Siphon card.
 const SIPHON_HEAL := 8.0
+## Extra seconds of taunt from the Lingering Shade card.
+const CLONE_LONG_BONUS := 2.0
+## Shadow Clone cooldown with the Veiled Shade card.
+const CLONE_FAST_COOLDOWN := 5.0
 
 ## Current mana, between zero and `max_mana`.
 var mana: float = BASE_MAX_MANA
@@ -69,8 +73,25 @@ var decoy: Decoy
 var mod_trail := false
 ## True while Double Blink gives Shadow Step two charges.
 var mod_double_blink := false
+## True while Double Blink rank 2 gives Shadow Step three charges.
+var mod_double_blink_rank2 := false
 ## True while Soul Siphon heals on each Shadow Step.
 var mod_siphon := false
+## True while Shadow Clone lasts longer (Lingering Shade).
+var mod_clone_long := false
+## True while Shadow Clone has a shorter cooldown (Veiled Shade).
+var mod_clone_fast := false
+## Phantom Trail numbers. Rank 2 raises both.
+var trail_damage := 6.0
+var trail_duration := 2.0
+## Health restored by Shadow Step with Soul Siphon. Rank 2 doubles it.
+var siphon_heal := SIPHON_HEAL
+## Extra clone taunt seconds from Lingering Shade. Rank 2 doubles it.
+var clone_long_bonus := CLONE_LONG_BONUS
+## Clone cooldown with Veiled Shade. Rank 2 lowers it to 3 s.
+var clone_fast_cooldown := CLONE_FAST_COOLDOWN
+## Extra maximum mana from the Mana Shard card.
+var bonus_mana := 0.0
 ## Shadow Step charges left before the cooldown starts.
 var step_charges: int = 1
 
@@ -149,12 +170,33 @@ func reset() -> void:
 	clone_cooldown = 0.0
 	mod_trail = false
 	mod_double_blink = false
+	mod_double_blink_rank2 = false
 	mod_siphon = false
+	mod_clone_long = false
+	mod_clone_fast = false
+	trail_damage = 6.0
+	trail_duration = 2.0
+	siphon_heal = SIPHON_HEAL
+	clone_long_bonus = CLONE_LONG_BONUS
+	clone_fast_cooldown = CLONE_FAST_COOLDOWN
+	bonus_mana = 0.0
 	step_charges = 1
 	_holding = false
 	_hold = 0.0
 	_light_swing = false
 	end_clone()
+	mana_changed.emit(mana, max_mana)
+
+
+## Adds a flat maximum-mana bonus from a level-up card and restores the same
+## amount of mana.
+func add_max_mana_bonus(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	bonus_mana += amount
+	var level := levels.level if levels else 1
+	max_mana = BASE_MAX_MANA + LEVEL_MANA_BONUS * maxi(0, level - 1) + bonus_mana
+	mana = minf(mana + amount, max_mana)
 	mana_changed.emit(mana, max_mana)
 
 
@@ -192,8 +234,11 @@ func cooldown_of(id: StringName) -> float:
 	return 0.0
 
 
-## Shadow Step charges the current cards allow: 2 with Double Blink, else 1.
+## Shadow Step charges the current cards allow: 3 with Double Blink rank 2,
+## 2 with Double Blink, else 1.
 func max_step_charges() -> int:
+	if mod_double_blink_rank2:
+		return 3
 	return 2 if mod_double_blink else 1
 
 
@@ -300,7 +345,7 @@ func _cast_step() -> bool:
 	if mod_siphon:
 		var health := actor.get_node_or_null("Health") as Health
 		if health:
-			health.heal(SIPHON_HEAL)
+			health.heal(siphon_heal)
 	if mod_trail:
 		_spawn_trail(landing)
 	mana_changed.emit(mana, max_mana)
@@ -312,14 +357,14 @@ func _spawn_trail(point: Vector3) -> void:
 	if actor == null or actor.get_parent() == null:
 		return
 	var zone := BleedZone.new()
-	zone.setup(actor, stage)
+	zone.setup(actor, stage, trail_damage, trail_duration)
 	actor.get_parent().add_child(zone)
 	zone.global_position = Vector3(point.x, 0.06, point.z)
 
 
 func _cast_clone() -> bool:
 	mana -= CLONE_COST
-	clone_cooldown = CLONE_COOLDOWN
+	clone_cooldown = clone_fast_cooldown if mod_clone_fast else CLONE_COOLDOWN
 	end_clone()
 	var raw_forward = actor.get("direction")
 	var forward: Vector3 = raw_forward if raw_forward is Vector3 and raw_forward.length() > 0.01 else Vector3.RIGHT
@@ -332,7 +377,7 @@ func _cast_clone() -> bool:
 	if actor.get_parent():
 		actor.get_parent().add_child(decoy)
 		decoy.global_position = spawn
-	clone_left = CLONE_DURATION
+	clone_left = CLONE_DURATION + (clone_long_bonus if mod_clone_long else 0.0)
 	if stage:
 		for enemy in stage.enemies:
 			if not is_instance_valid(enemy) or enemy.target != actor:
@@ -365,7 +410,7 @@ func _flat(v: Vector3) -> Vector3:
 
 
 func _on_leveled(level: int) -> void:
-	max_mana = BASE_MAX_MANA + LEVEL_MANA_BONUS * maxi(0, level - 1)
+	max_mana = BASE_MAX_MANA + LEVEL_MANA_BONUS * maxi(0, level - 1) + bonus_mana
 	mana = max_mana
 	mana_changed.emit(mana, max_mana)
 
