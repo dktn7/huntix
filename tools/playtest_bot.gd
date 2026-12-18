@@ -562,7 +562,7 @@ func report() -> void:
 
 	# Simple rules that turn the numbers into review lines.
 	if timed_out:
-		note("The run did not end in 150 s. Kills %d of %d, still standing: %s." % [stage.kills, Stage.TOTAL, survivors()])
+		note("The run did not end in 150 s. Kills %d of %d, still standing: %s." % [stage.kills, stage.kill_total(), survivors()])
 	elif won and down_ticks.is_empty() and hits_on_player <= 1:
 		note("Too easy: the stage cleared with almost no damage taken.")
 	elif won and down_ticks.size() >= 2:
@@ -606,7 +606,7 @@ func report() -> void:
 	lines.append("|---|---|")
 	lines.append("| Result | %s |" % result)
 	lines.append("| Result time | %s |" % seconds(exit_tick))
-	lines.append("| Kills | %d / %d |" % [stage.kills, Stage.TOTAL])
+	lines.append("| Kills | %d / %d |" % [stage.kills, stage.kill_total()])
 	lines.append("| Kills by kind | %s |" % kind_line(kills_by_kind))
 	lines.append("| Downs | %d / %d |" % [stage.deaths, stage.max_deaths])
 	lines.append("| Hits taken | %d |" % hits_on_player)

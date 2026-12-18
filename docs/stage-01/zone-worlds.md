@@ -24,13 +24,31 @@ builds each one from parts, not from a modelled scene:
 - and a `match index` block of bespoke landmarks: freight hoist, loading doors,
   dock stops, marked pad.
 
-**Zone is data.** `Stage.zone` (`@export_range(1, 4)`) drives `WAVES`,
-`ZONE_BREED`, `CORRUPTED_BY_ZONE`, `HUSKS_BY_ZONE`, `ELEMENT_BY_ZONE`,
-`ZONE_HAZARD`, `ZoneCurve` multipliers, the boss scene and `BOSS_SPAWN`. Change
-the number and the fighters change; the world does not.
+**Zone is data.** `Stage.zone` (`@export_range(1, 4)`) drives `ZONE_BREED`,
+`CORRUPTED_BY_ZONE`, `HUSKS_BY_ZONE`, `ELEMENT_BY_ZONE`, `ZONE_HAZARD` and the
+`ZoneCurve` multipliers, and since `zone_content.gd` it also selects the zone's
+own waves, boss scene and boss spawn. What it still does not select is the world:
+every zone fights in the same four courtyards, and the three later bosses are
+designed but not built, so a zone with no boss of its own ends on VRAEL.
 
 **Enemy identity per zone is art, not world.** `enemy.gd::set_zone_look()` plus
 `tools/zone_sheets.gd` recolour and reframe the bodies per zone.
+
+## What a zone selects now
+
+`zone_content.gd` holds one row per zone: name, waves, boss scene, boss spawn.
+`Stage.waves()`, `Stage.boss_scene()`, `Stage.boss_spawn()` and
+`Stage.kill_total()` read it, and the HUD and the playtest bot count kills from
+`kill_total()` instead of a constant, so a zone reports its own numbers.
+
+- Zone 1's row is the authored set and a test pins it to `Stage.WAVES` so it
+  cannot drift.
+- Zones 2 to 4 carry the legacy rosters with the bodies this build has. The
+  mapping is written in `zone_content.gd`, including where a legacy body has no
+  equivalent yet: the Shadow Core's Lumen Hound and Null Choir are carried by the
+grunt and ranged bodies until real ones exist.
+- A zone whose boss is empty falls back to `Stage.BOSS_SCENE`. ZARTH, KIBAD and
+  THYXIS need scenes and art before zones 2 to 4 stop ending on VRAEL.
 
 ## What a zone still needs before it plays as its own place
 
