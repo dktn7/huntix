@@ -258,8 +258,7 @@ func _draw():
 	if t >= 1.67:
 		var reveal := smoothstep(1.67,2.05,t)
 		var x := 109.0-32*(1-reveal)
-		draw_rect(Rect2(x,268,65*reveal,4),HEAT)
-		draw_string(font,Vector2(x,312),"01    /    CITY BREACH",HORIZONTAL_ALIGNMENT_LEFT,-1,21,Color(HEAT,reveal))
+		draw_rect(Rect2(x,306,65*reveal,4),HEAT)
 		draw_string(font,Vector2(x-6,430),Boss.DISPLAY_NAME,HORIZONTAL_ALIGNMENT_LEFT,-1,124,Color(1,.93,.82,reveal))
 		draw_string(font,Vector2(x,480),"F I R E    B R U I S E R",HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color(1,.65,.36,reveal))
 	for i in 12:

@@ -45,6 +45,7 @@ func _physics_process(_delta):
 		181,191,201: use_station(false,false)
 		185:
 			verify(district.used.is_empty(),"full HP preserves charge")
+			verify(district.displays[-1].visible and not district.displays[1].visible,"only nearby first aid prompt")
 			actor.health.set_health(40)
 		195:
 			verify(is_equal_approx(actor.health.current_health,75),"keyboard first aid")
@@ -68,6 +69,7 @@ func _physics_process(_delta):
 		232: use_station(false,false)
 		236:
 			verify(actor.position.z > 15,"metro south")
+			verify(not district.stops[0].visible and not district.stops[1].visible,"train prompts disappear at exit")
 			actor.position = Vector3(0,0,17.7)
 		241: use_station(true,true)
 		242: use_station(true,false)

@@ -5,7 +5,7 @@ extends Node3D
 @onready var street = district.arcades
 @onready var stage: Stage = city.get_node("Stage")
 var gates: Array[Node3D] = []
-var arrows: Array[Node3D] = []
+var guide_lights: Array[Node3D] = []
 const TINT := ["","ffc25c","60e5eb","ff633b"]
 
 func _ready():
@@ -20,7 +20,7 @@ func refresh():
 		var open := stage.route_open and stage.wave == i+1
 		gates[i].position.x = 4.0 if stage.block_x > i*Stage.BLOCK else 0.0
 		gates[i].visible = not open
-		arrows[i].visible = open
+		guide_lights[i].visible = open
 
 func slab(x,y,z,w,h,d,color,lit := false):
 	return district.slab(x,y,z,w,h,d,color,lit)
@@ -45,18 +45,36 @@ func build(index: int):
 		var mesh: Mesh = street.SHUTTERS if index == 1 else street.GARAGE
 		street.place(self,mesh,Vector3(at,-.1,-7.25),Vector3(.01,.016,.012),"Buildings_001")
 		street.place(self,street.WINDOWS,Vector3(at,3.42,-7.85),Vector3(.01,.017,.013),"Buildings_002",0,.07*sin(i*5))
-		slab(at,3.24,-5.72,3.86,.09,.1,tint,true)
+		# Work lamps survive in patches. Broken brackets hang toward the blast.
+		if i in [1,3,4,7]:
+			var broken := i == 4 and index > 1
+			var tilt := -.39 if broken else 0.0
+			slab(at,3.24,-5.65,1.64,.19,.38,"302f3d").rotation.z = tilt
+			slab(at,3.17,-5.42,1.43,.075,.09,"483536" if broken else tint,not broken).rotation.z = tilt
+			if not broken and i in [3,4]:
+				district.light(Vector3(at,2.96,-4.65),tint,1.7)
 		if index == 1:
-			# Stacked freight with diagonal braces. One stack has slid into the fire.
-			for j in (2 if i%3 == 0 else 1):
+			# Keep two shutters clear for unloading. Loose lids lie at the burnt bay.
+			if i in [2,5]:
+				for dx in [-1.4,1.4]:
+					street.place(self,street.CONE,Vector3(at+dx,.16,-4.96),Vector3.ONE*6,"bf7550")
+				if i == 5:
+					slab(at,.34,-4.98,2.3,.17,.64,"624638").rotation.z = -.19
+				continue
+			for j in (2 if i in [0,3,6] else 1):
 				var h := .73+j*1.34
-				slab(at,h,-5.56,2.2,1.29,.93,"784132" if i%2 else "45495b").rotation.z = .13*j
-				slab(at,h,-5.06,2.42,.105,.08,"b78a61").rotation.z = .48
-				slab(at,h,-5.06,2.42,.105,.08,"b78a61").rotation.z = -.48
+				var load_x := at+.46*sin(i*2.1)+j*.18
+				slab(load_x,h,-5.56,2.2,1.29,.93,"784132" if i%2 else "45495b")
+				for side in [-1,1]:
+					slab(load_x,h,-5.06,2.42,.105,.08,"b78a61").rotation.z = side*.48
+				if j == 0:
+					slab(load_x-.7,h+.36,-5,.4,.23,.035,"bda886")
 		elif index == 2:
 			for height in [1.15,1.82]:
 				street.tube(self,Vector3(at,height,-5.34),.28,4,"406171",Vector3.FORWARD)
-			if i%2 == 0: district.get_node("Ruins").plume(Vector3(at,.4,-4.9),true)
+				street.tube(self,Vector3(at-1.91,height,-5.34),.34,.16,"292932",Vector3.FORWARD)
+			if i in [1,4,7]:
+				district.get_node("Ruins").plume(Vector3(at-1.91,1.65,-4.96),true)
 		else:
 			for h in 5:
 				slab(at-1.2+h*.46,1.65,-5.45,.16,3.3,.28,"403443").rotation.z = .25
@@ -66,23 +84,24 @@ func build(index: int):
 		fire.model(fire.DEBRIS,Vector3(fx,-.09,-5.05),1.1,.7,0)
 		fire.burn(Vector3(fx,.13,-4.86),3.6,3.8 if index==3 else 2.25)
 		district.light(Vector3(fx,1.5,-4.2),"ff5921",3.5)
-	slab(x-3.2,3.44,-5.2,8.4,.95,.28,"171521")
-	district.sign_at(Vector3(x-3.2,3.48,-5),"%02d   /   %s" % [index+1,Stage.DISTRICTS[index]],tint,.48)
-	district.light(Vector3(x-3.2,2.7,-3.7),tint,2.5)
 	var gate := Node3D.new()
 	var go := Node3D.new()
 	add_child(gate)
 	add_child(go)
 	gates.append(gate)
-	arrows.append(go)
+	guide_lights.append(go)
 	var edge := x-Stage.BLOCK+16
 	for i in 9:
 		street.trim(gate,Vector3(edge,.36,i-4),Vector3(.34,.72,.89),"453642")
 		street.trim(gate,Vector3(edge,.75,i-4),Vector3(.35,.06,.8),"fa593c",true)
 		street.trim(gate,Vector3(edge,.4,i-3.54),Vector3(.38,.64,.1),"e49a5a").rotation.x = .38
-	for j in 4:
-		for side in [-1,1]:
-			street.trim(go,Vector3(edge-1+j*2.55,.026,side*.63),Vector3(.23,.04,1.65),"84ffcd",true).rotation.y = -side*.64
+	# Recessed guide lights trace the open lane between the two gate posts.
+	for side in [-1,1]:
+		for j in 6:
+			var at: float = edge-1+j*1.55
+			street.trim(self,Vector3(at,.018,side*2.7),Vector3(.82,.03,.19),"282631")
+			street.trim(go,Vector3(at,.041,side*2.7),Vector3(.62,.022,.09),"84ffcd",true)
+		street.trim(go,Vector3(edge,.76,side*4.5),Vector3(.28,.22,.26),"84ffcd",true)
 
 func courtyard(index: int, x: float, tint: String, fire):
 	var south: float = Stage.SOUTH[index]

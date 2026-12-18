@@ -41,7 +41,7 @@ func _physics_process(_dt):
 			Input.action_press("left")
 		48:
 			Input.action_release("left")
-			check(p.position.x < x-9 and p.position.z > 3,"diagonal into "+Stage.DISTRICTS[index])
+			check(p.position.x < x-9 and p.position.z > 3,"diagonal into block "+str(index))
 		197:
 			Input.action_release("down")
 			check(absf(p.position.z-south)<.03 and p.is_on_floor(),"walk to south edge "+str(index))

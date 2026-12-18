@@ -1,8 +1,20 @@
 # City Breach | Follow the industrial road
 
-Built on the [south plaza](district.md) at a345589. A run moves east through four connected blocks. Clear the current group and follow the green road markings. If you finish in the plaza, return north to the street first. You can stay for supplies before leaving. Entering the next block closes the way back.
+Built on the [south plaza](district.md) at a345589. A run moves east through four connected blocks. Clear the current group and follow the green guide lights. If you finish in the plaza, return north to the street first. You can stay for supplies before leaving. Entering the next block closes the way back.
 
-## Where the road opens up
+## Reading the street
+
+![The loading shutters give way to leaking pipes](landmarks.gif)
+
+[Full-size street views](landmarks.jpg)
+
+The street follows one continuous industrial route. Look for loose freight under the hoist, then steam leaking from the pipe collars. Beyond the last pipes the asphalt ends at a scorched apron. The location names below are for the development team. Older recordings show signs and interface labels removed in this pass.
+
+A closed barrier has a red strip. Green lamps embedded along the lane turn on after the last kill and switch off behind the hunter. A small directional cue beside the kill counter works from the far side of a yard. Clinic, power and transit controls appear within reach.
+
+The recording isolates the second crossing, clears the enemies by script and holds right with simulated input. Earlier kills are absent from its counter. To check the signals run `godot --headless --fixed-fps 60 --script tests/landmarks.gd`. To record it use `godot --path . --fixed-fps 10 --script tests/landmarks.gd --write-movie .godot/landmarks.png`.
+
+## Earlier floor studies
 
 [Gameplay stills](yards.jpg) · [Local history](city-bible.md)
 

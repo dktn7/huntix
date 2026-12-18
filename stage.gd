@@ -73,7 +73,6 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 const BLOCK := 36.0
 # Southern edge of each fighting floor. Transfer lanes stay on the road.
 const SOUTH := [18.1, 14.0, 11.5, 17.5]
-const DISTRICTS := ["METRO 04", "FREIGHT YARD", "COOLING WORKS", "CONTAINMENT"]
 var block_x := 0.0
 var route_open := false
 ## Delay between waves for single-arena stages.

@@ -122,15 +122,17 @@ func _physics_process(dt: float):
 		display.visible = stage.state == Stage.RUNNING and actor.alive and not stage.entrance.active
 		if not display.visible: continue
 		var near: bool = actor.is_on_floor() and actor.position.distance_to(Vector3(side*14,0,BAY_Z)) <= REACH
+		display.visible = near
+		if not near: continue
 		var title := "FIRST AID" if side < 0 else "GRID PULSE"
-		if near and not used.has(side) and Input.is_action_just_pressed("interact"):
+		if not used.has(side) and Input.is_action_just_pressed("interact"):
 			activate(side)
-		if report_time > 0 and near:
+		if report_time > 0:
 			display.text = report
 		elif used.has(side):
 			display.text = "DEPLETED"
 		else:
-			display.text = (("[LB]  " if actor.using_pad else "[F]  ") if near else "") + title
+			display.text = ("[LB]  " if actor.using_pad else "[F]  ") + title
 
 func activate(side: int):
 	report_time = 1.2
@@ -189,7 +191,8 @@ func metro_input():
 		if not label.visible: continue
 		var origin := NORTH if i == 0 else SOUTH
 		var near: bool = actor.is_on_floor() and actor.position.distance_to(origin) < 1.95
-		label.text = "M   04" if not near else ("[LB]  " if actor.using_pad else "[F]  ") + ("SOUTH PLAZA" if i == 0 else "NORTH LABS")
+		label.visible = near
+		label.text = ("[LB]  " if actor.using_pad else "[F]  ") + ("RIDE SOUTH" if i == 0 else "RIDE NORTH")
 		if near and Input.is_action_just_pressed("interact"):
 			actor.position = SOUTH + Vector3.FORWARD*2.5 if i == 0 else NORTH + Vector3.BACK*2.5
 			actor.velocity = Vector3.ZERO
