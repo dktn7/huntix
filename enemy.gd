@@ -22,6 +22,10 @@ extends CharacterBody3D
 signal state_changed(state: int, previous: int)
 ## The wind-up finished and the attack fired.
 signal attacked(at: Vector3)
+## The body said something. Nothing plays it yet: `audio.gd` belongs to another
+## agent, so the state machine only announces what it is about to do and the
+## sound lands when the audio side wires the signal up.
+signal barked(what: StringName)
 
 ## How the enemy fights. Ranged enemies fire bolts and never swing.
 enum Role { MELEE, RANGED }
@@ -37,6 +41,24 @@ const TELEGRAPH_COLOURS := {
 ## its drawn size.
 const BREATH_RATE := 2.4
 const BREATH_DEPTH := 0.02
+## Seconds between noticing the player and doing anything about it. Without it an
+## enemy snaps onto the player the frame they cross the line, which reads as a
+## machine; a quarter second reads as someone deciding.
+const REACTION_TIME := 0.25
+## How far a body's temper may move its reaction time, as a share.
+const REACTION_SPREAD := 0.45
+## The straight round of a body's temper: how quickly it decides and how often it
+## fills a wait with something of its own. A wave is never one crowd doing one
+## thing. Neither field touches the scene's own numbers or its walking speed, so
+## the zone curve keeps the last word on how hard a zone presses.
+const TEMPERS := {
+	&"aggressive": {"reaction": 0.7, "cadence": 1.4},
+	&"steady": {"reaction": 1.0, "cadence": 1.0},
+	&"cautious": {"reaction": 1.35, "cadence": 0.75},
+}
+## What a body does with itself while it has nothing to attack. Each one is a
+## small pose rather than a new row: the sheet only carries so many.
+const IDLE_ACTS := [&"look", &"settle", &"shuffle"]
 ## Colour of the armoured bruiser wind-up.
 const ARMOUR_GLOW := Color(0.9, 0.15, 0.1)
 ## Animation to play for each state. The sheet rows come from the build tool.
@@ -118,6 +140,9 @@ const HEAVY_PUSH := 6.0
 @export var telegraph_time := 0.4
 ## Seconds spent backing off after the attack.
 @export var recover_time := 0.3
+## Which way this body leans: an empty temper is rolled from where it spawned and
+## which archetype it is, so a wave spreads out and replays the same way.
+@export var temper: StringName = &""
 ## Seconds of stagger after a hit that lands.
 @export var hurt_time := 0.17
 ## Speed of the back-off step during RECOVER.
@@ -211,6 +236,21 @@ var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
 ## Seconds this body has been walking, which drives its breathing.
 var _life := 0.0
+## Seconds left before this body acts on what it has seen.
+var _reaction_left := 0.0
+## True once this body has taken the player's measure, which is what earns the
+## shorter re-engagement beat.
+var _spotted_once := false
+## The idle pose it is holding and how long is left of it.
+var _idle_act: StringName = &""
+var _idle_left := 0.0
+var _idle_cycle := 0
+## A number derived from where this body spawned, so two bodies of one kind never
+## idle in step and a replay still looks the same.
+var _life_seed := 0.0
+## Where the sprite sits and how far it is tilted, both driven by the idle life.
+var _base_height := 0.0
+var _sway := 0.0
 var _retry := 0.0
 var _fire_left := 0.0
 var _hurt_hits := 0
@@ -225,11 +265,14 @@ var _armour_shown := false
 
 
 func _ready() -> void:
+	_roll_life()
 	target = get_node_or_null(target_path) as Node3D
 	if health:
 		health.died.connect(_on_died)
 		health.damaged.connect(_on_damaged)
 	_sprite = body as AnimatedSprite3D
+	if _sprite:
+		_base_height = _sprite.position.y
 	_build_preview()
 	_build_frames()
 	_capture_material()
@@ -326,6 +369,41 @@ func cooldown_left() -> float:
 	return _fire_left
 
 
+## Decides how this body leans and gives it its own timing. Derived from the
+## spawn point and the archetype rather than a random source, so the bot
+## playtests replay exactly and the roster still spreads out.
+func _roll_life() -> void:
+	_life_seed = fmod(absf(global_position.x * 13.7 + global_position.z * 41.3
+		+ float(String(kind).hash() % 97)), 100.0) / 100.0
+	if temper == &"" or not TEMPERS.has(temper):
+		var names := TEMPERS.keys()
+		temper = names[int(_life_seed * names.size()) % names.size()]
+	var round: Dictionary = TEMPERS.get(temper, TEMPERS[&"steady"])
+	# A cautious body holds further off and turns later; an aggressive one crowds
+	# in. The scene keeps its own numbers, this only leans them.
+	# A temper does not move the scene's distances: the slot the director hands
+	# out is the scene's own, and the tests read it. It changes how long the body
+	# takes to decide and how hard it presses when it does.
+	_idle_cycle = int(_life_seed * 7.0)
+
+
+## How long this body takes to decide, in seconds.
+func reaction_time() -> float:
+	var round: Dictionary = TEMPERS.get(temper, TEMPERS[&"steady"])
+	return REACTION_TIME * float(round["reaction"])
+
+
+## How often this body finds something to do with itself while it waits.
+func cadence() -> float:
+	var round: Dictionary = TEMPERS.get(temper, TEMPERS[&"steady"])
+	return float(round["cadence"])
+
+
+## The idle pose this body is holding right now, empty when it is busy.
+func idle_act() -> StringName:
+	return _idle_act
+
+
 func _tick_timers(dt: float) -> void:
 	state_time += dt
 	if target and _gap() <= EnemyAttack.CAMP_RANGE:
@@ -336,6 +414,11 @@ func _tick_timers(dt: float) -> void:
 	_fire_left = maxf(0.0, _fire_left - dt)
 	_retreat_left = maxf(0.0, _retreat_left - dt)
 	_poise_left = maxf(0.0, _poise_left - dt)
+	_reaction_left = maxf(0.0, _reaction_left - dt)
+	if _idle_left > 0.0:
+		_idle_left = maxf(0.0, _idle_left - dt)
+		if _idle_left == 0.0:
+			_idle_act = &""
 	if _hurt_window > 0.0:
 		_hurt_window = maxf(0.0, _hurt_window - dt)
 		if _hurt_window == 0.0:
@@ -345,6 +428,7 @@ func _tick_timers(dt: float) -> void:
 ## The ordinary decision step: notice, chase, ask for a token, attack.
 func _tick_think(dt: float) -> void:
 	if not _target_alive():
+		_tick_life(dt, true)
 		_stop()
 		_drop_token()
 		_set_state(State.IDLE)
@@ -354,18 +438,31 @@ func _tick_think(dt: float) -> void:
 		_stop()
 		_drop_token()
 		_set_state(State.IDLE)
+		_tick_life(dt, false)
 		return
+	if state == State.IDLE:
+		# The frame it notices, it only turns. Acting on the same frame is what
+		# makes an enemy feel like a machine.
+		notice()
+		_face_target()
+		_stop()
+		_set_state(State.AGGRO)
+		return
+	_face_target()
 	if role == Role.RANGED:
 		_tick_ranged(gap, dt)
 		return
-	_tick_melee(gap)
+	_tick_melee(gap, dt)
 
 
-func _tick_melee(gap: float) -> void:
+func _tick_melee(gap: float, dt: float) -> void:
 	# A player who has stood inside this body's reach long enough gets shoved out
 	# of it. The body plants itself for that one attack and goes back to its slot
 	# afterwards, so a shove is an answer to camping rather than a stance.
-	if _can_shove() and gap <= EnemyAttack.CAMP_RANGE and _camping >= EnemyAttack.CAMP_TIME:
+	# Noticing is not the same as acting: a body that has just seen you still
+	# walks, it just does not swing yet.
+	var deciding := _reaction_left > 0.0
+	if not deciding and _can_shove() and gap <= EnemyAttack.CAMP_RANGE and _camping >= EnemyAttack.CAMP_TIME:
 		if can_attack():
 			_stop()
 			_pick_move(gap)
@@ -375,10 +472,18 @@ func _tick_melee(gap: float) -> void:
 		# The player disengaged. Do not sit on a token nobody can use.
 		_drop_token()
 	if gap <= attack_range:
+		# In reach but still deciding: keep pressing the player rather than
+		# parking at the slot, because a body that backs off while it thinks
+		# reads as a coward instead of a soldier.
+		if deciding:
+			_step_in()
+			_set_state(State.AGGRO)
+			return
 		if not can_attack():
 			_drop_token()
 			_circle(0.5)
 			_set_state(State.WAIT)
+			_tick_life(dt, true)
 			return
 		_pick_move(gap)
 		if _move_needs_token() and not _ensure_token():
@@ -405,6 +510,9 @@ func _tick_ranged(gap: float, dt: float) -> void:
 	if gap < retreat_distance and _retreat_left <= 0.0:
 		_drop_token()
 		_set_state(State.RETREAT)
+		return
+	if _reaction_left > 0.0:
+		_strafe_step(dt)
 		return
 	if gap <= fire_range and _fire_left <= 0.0:
 		if _ensure_token():
@@ -498,6 +606,7 @@ func _tick_hurt(dt: float) -> void:
 func _begin_telegraph() -> void:
 	if _move == &"":
 		_pick_move(_gap())
+	barked.emit(&"attacking")
 	_telegraph_span = maxf(0.05, telegraph_time * float(_move_data.get("telegraph", 1.0)))
 	_set_state(State.TELEGRAPH)
 	_stop()
@@ -517,6 +626,18 @@ func _pick_move(gap: float) -> void:
 ## Wash this breed lays over the sprite. The stage sets it with the rest of the
 ## breed numbers; a scene without a stage keeps white.
 var breed_tint := Color.WHITE
+
+
+## Starts the pause between noticing and acting. Called when a body first sees
+## the player, and again if the player leaves and comes back.
+func notice() -> void:
+	# The full beat is for the first sight of the player; re-engaging someone the
+	# body already knows costs it much less, or a fight against a runner is all
+	# hesitation and no pressure.
+	_reaction_left = reaction_time() * (1.0 if _spotted_once else 0.35)
+	if not _spotted_once:
+		barked.emit(&"spotted")
+	_spotted_once = true
 
 
 ## Puts a family on this body: the breed the rest of its numbers are read
@@ -962,6 +1083,39 @@ func _draw_preview() -> void:
 
 ## Ramps the glow and a small grow toward the active frame, so the wind-up
 ## reads at a glance even with a placeholder body.
+## What a body does with itself while it has nothing to attack. The poses are
+## small: a glance over the shoulder, a shift of weight, a heavy breath out. It
+## cycles rather than repeating one, and each body starts at a different point in
+## the cycle, so a crowd never moves as one.
+func _tick_life(dt: float, waiting: bool) -> void:
+	if _sprite == null or not alive:
+		return
+	if not waiting or _sprite.animation == "hurt" or _sprite.animation == "dead":
+		_idle_act = &""
+		return
+	if _idle_left <= 0.0:
+		_idle_cycle += 1
+		_idle_act = IDLE_ACTS[_idle_cycle % IDLE_ACTS.size()]
+		_idle_left = (1.4 + 0.5 * fmod(_life_seed * 3.7 + _idle_cycle, 1.0)) / cadence()
+		if _idle_act == &"look":
+			# Turn away from the player and back, as if weighing the ground.
+			_sway = 0.22 * (1.0 if _idle_cycle % 2 == 0 else -1.0)
+		elif _idle_act == &"shuffle":
+			_sway = 0.10
+		else:
+			_sway = 0.0
+	_match_sway(dt)
+
+
+## Eases the sprite's tilt toward whatever the current idle pose asks for, so a
+## glance is a movement rather than a snap.
+func _match_sway(dt: float) -> void:
+	if body == null:
+		return
+	var target := _sway if _idle_act != &"" else 0.0
+	body.rotation.z = lerpf(body.rotation.z, target, clampf(dt * 6.0, 0.0, 1.0))
+
+
 ## A body standing on one drawing reads as a cut-out: the breathing keeps its
 ## chest moving while it waits, and stops dead when it dies.
 func _breath() -> float:

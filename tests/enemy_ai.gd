@@ -144,7 +144,9 @@ func _physics_process(_delta):
 				armoured = true
 				bruiser.health.damage(5.0, actor, Vector3(4, 0, 0))
 				verify(bruiser.state == Enemy.State.TELEGRAPH, "an armoured bruiser finishes its wind-up")
-			elif t == 150:
+			elif t == 210:
+				# Slower than it used to be on purpose: a body takes a beat to
+				# decide, and a bruiser has further to walk before it swings.
 				verify(armoured, "the bruiser reached the armoured half of its wind-up")
 				verify(actor.health.current_health < 100.0, "the armoured wind-up lands its hit")
 				bruiser.queue_free()

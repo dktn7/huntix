@@ -190,6 +190,39 @@ A family only buys a tinted sheet. The silhouette, the telegraph and the token
 rules stay what they were, so the player meets a body they already know and learns
 the change from the fight.
 
+## Looking alive
+
+A body that notices the player and swings on the same frame reads as a machine.
+Every enemy now takes a beat before it acts: a quarter second from seeing the
+player, a third of that when it re-engages someone it already knows. It still
+walks and turns during the beat, it just does not swing, and the beat is spent
+facing the player so the turn is visible.
+
+Each body also leans one way, rolled from where it spawned and which archetype it
+is rather than from a random source, so a replay looks the same and the bot
+playtests stay comparable:
+
+| Temper | Reaction | Idle cadence |
+|---|---|---|
+| Aggressive | x0.7 | x1.4 |
+| Steady | x1.0 | x1.0 |
+| Cautious | x1.35 | x0.75 |
+
+While a body has nothing to attack it gives itself something to do: a glance over
+the shoulder, a shift of weight, a heavy breath out. The poses cycle rather than
+repeat, each body starts at a different point in the cycle, and the sprite is
+tilted into them so the movement is visible rather than implied.
+
+Bodies announce what they are about to do through `barked(what)` — `spotted` and
+`attacking` today. Nothing plays it yet: `audio.gd` belongs to another agent, so
+the state machine only says it.
+
+What this costs, measured on the three bots: aggressive clears zone 1 in 46.8 s
+with one down (was 53.0 s with two), cautious in 88.4 s (was 68.8 s), and the
+masher still fails at 73.7 s (was 67.2 s). A quarter second of hesitation helps
+whoever is attacking first, which is why the aggressive run got faster and the
+cautious one slower.
+
 ## Reading the fight
 
 Two cues were missing from the notes and are in now.
