@@ -18,9 +18,9 @@ signal hit_landed(target: Node, damage: float, at: Vector3)
 ## The cooldown ended and a swing is possible again.
 signal ready_changed(ready: bool)
 
-## Damage of the fast swing.
+## Damage of the fast swing. Set from the active weapon by `refresh_weapon()`.
 @export var light_damage: float = 12.0
-## Damage of the slow swing.
+## Damage of the slow swing. Set from the active weapon by `refresh_weapon()`.
 @export var heavy_damage: float = 26.0
 ## Distance from the body centre to the middle of the light hit sphere.
 @export var light_reach: float = 1.9
@@ -44,10 +44,56 @@ var actor: Node3D
 var cooldown_left: float = 0.0
 ## Multiplier on every swing's damage. Level-up cards raise it; 1.0 is base.
 var damage_mult: float = 1.0
+## Active weapon item. Starts as the unrolled Twin Curved Daggers.
+var weapon: Dictionary = Weapons.starter_item()
+## Flat BLADES upgrade level. Each level adds 4 light and 8 heavy damage
+## after the weapon roll and buffs, before `damage_mult`.
+var blade_level: int = 0
 
 
 func _ready() -> void:
 	actor = get_parent() as Node3D
+	refresh_weapon()
+
+
+## Makes `item` the active weapon and updates damage, cooldowns and reach from
+## its roll, buffs and traits. Unknown items fall back to the starter weapon.
+func set_weapon(item: Dictionary) -> void:
+	if Weapons.effective(item).is_empty():
+		weapon = Weapons.starter_item()
+	else:
+		weapon = Weapons.deserialize(Weapons.serialize(item))
+	refresh_weapon()
+
+
+## Copy of the active weapon item.
+func weapon_item() -> Dictionary:
+	return weapon
+
+
+## Sets the BLADES upgrade level and recomputes the swing numbers.
+func set_blade_level(level: int) -> void:
+	var use_level := maxi(0, level)
+	if use_level == blade_level:
+		return
+	blade_level = use_level
+	refresh_weapon()
+
+
+## Recomputes light and heavy damage, cooldowns and reach from the active
+## weapon, roll, buffs, traits and BLADES flat bonus. Card damage stays in
+## `damage_mult`, so the order is roll, buffs, BLADES flat, then card.
+func refresh_weapon() -> void:
+	var stats := Weapons.effective(weapon, blade_level)
+	if stats.is_empty():
+		weapon = Weapons.starter_item()
+		stats = Weapons.effective(weapon, blade_level)
+	light_damage = float(stats["light_damage"])
+	heavy_damage = float(stats["heavy_damage"])
+	light_cooldown = float(stats["light_cooldown"])
+	heavy_cooldown = float(stats["heavy_cooldown"])
+	light_reach = float(stats["light_reach"])
+	heavy_reach = float(stats["heavy_reach"])
 
 
 func _process(delta: float) -> void:

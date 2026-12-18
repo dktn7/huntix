@@ -5,19 +5,21 @@ extends Node
 ## killed enemy. Levels are per run and reset by `Stage` on start, stop and
 ## finish, like `Essence` and `Upgrades`.
 ##
-## Stage 01 is short, so three levels cover it: level 2 at 60 XP and level 3 at
-## 160 XP. `Magic` listens to `leveled` to raise maximum mana and unlock Shadow
-## Clone at level 3. The HUD shows the level, the XP bar and the level-up flash.
+## Stage 01 is short, so four levels cover it: level 2 at 60 XP, level 3 at
+## 160 XP and level 4 at 205 XP (the full wave clear, before the boss).
+## `Magic` listens to `leveled` to raise maximum mana and unlock Shadow Clone
+## at level 3. The HUD shows the level, the XP bar and the level-up flash.
 
-## The hunter reached a new level. `level` is the new level, 2 or 3.
+## The hunter reached a new level. `level` is the new level, 2, 3 or 4.
 signal leveled(level: int)
 ## The XP or the level changed.
 signal changed
 
 ## Highest level in this build.
-const MAX_LEVEL := 3
-## Cumulative XP needed for each level above 1.
-const XP_TO_REACH := {2: 60, 3: 160}
+const MAX_LEVEL := 4
+## Cumulative XP needed for each level above 1. The 11 wave enemies pay 205 XP,
+## so level 4 arrives on the last wave kill, before the boss.
+const XP_TO_REACH := {2: 60, 3: 160, 4: 205}
 
 ## XP earned in this run.
 var xp: int = 0

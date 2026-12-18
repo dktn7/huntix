@@ -21,14 +21,19 @@ var source: CharacterBody3D
 var stage: Stage
 ## Seconds left before the zone frees itself.
 var time_left := DURATION
+## Damage of one tick. Phantom Trail rank 2 raises it to 9.
+var tick_damage := TICK_DAMAGE
 
 var _tick_left := TICK_INTERVAL
 
 
 ## Connects the zone to the player and the stage and builds the disc mesh.
-func setup(owner_actor: CharacterBody3D, owner_stage: Stage) -> void:
+## `damage` and `duration` let the card rank pick the numbers.
+func setup(owner_actor: CharacterBody3D, owner_stage: Stage, damage: float = TICK_DAMAGE, duration: float = DURATION) -> void:
 	source = owner_actor
 	stage = owner_stage
+	tick_damage = damage
+	time_left = duration
 	if get_node_or_null("Disc") == null:
 		var disc := MeshInstance3D.new()
 		disc.name = "Disc"
@@ -72,6 +77,6 @@ func _tick() -> void:
 			continue
 		var gap := Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length()
 		if gap <= RADIUS:
-			var landed: bool = enemy.health.damage(TICK_DAMAGE, source)
+			var landed: bool = enemy.health.damage(tick_damage, source)
 			if landed and stage != null and enemy == stage.boss:
 				stage.note_boss_move(&"trail")

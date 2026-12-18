@@ -275,7 +275,18 @@ func _physics_process(_delta):
 					verify(hud.level_flash_sub == "+20 MAX MANA", "the level 2 flash names the mana gain")
 					var cards := stage.get_node("Cards") as Cards
 					verify(cards.is_open() and cards.offer_level == 2, "level 2 opens the card pick")
-					verify(cards.pick(0), "the magic suite takes the first level 2 card")
+					# Take a card that changes neither mana, damage nor clone timing.
+					var neutral := [Cards.SWIFT_SOLES, Cards.IRON_SKIN, Cards.PHANTOM_TRAIL, Cards.DOUBLE_BLINK, Cards.SOUL_SIPHON]
+					var pick_index := -1
+					for attempt in 64:
+						for i in cards.choices.size():
+							if neutral.has(cards.choices[i]):
+								pick_index = i
+								break
+						if pick_index >= 0:
+							break
+						cards.offer_for(2)
+					verify(pick_index >= 0 and cards.pick(pick_index), "the magic suite takes a neutral level 2 card")
 					verify(not cards.is_open() and not paused, "picking the card closes the pick and resumes")
 					verify(not magic.is_unlocked(Magic.CLONE) and not magic.can_cast(Magic.CLONE), "Shadow Clone stays locked at level 2")
 					verify(not magic.cast(Magic.CLONE) and magic.decoy == null, "Shadow Clone refuses to cast at level 2")
@@ -289,14 +300,24 @@ func _physics_process(_delta):
 				kill_one()
 				if levels.level == 3:
 					verify(levels.xp == 160 and stage.kills == 10, "ten kills reach 160 XP")
-					verify(levels.is_max() and levels.next_threshold() == -1 and levels.progress() == 1.0, "level 3 is the top level")
+					verify(not levels.is_max() and levels.next_threshold() == 205 and levels.progress() == 0.0, "level 3 is followed by level 4 at 205 XP")
 					verify(is_equal_approx(magic.max_mana, 160.0) and is_equal_approx(magic.mana, 160.0), "level 3 raises maximum mana to 160 and refills it")
-					verify(hud.level_text == "LEVEL 3   MAX" and hud.xp_ratio == 1.0, "hud shows the top level")
+					verify(hud.level_text == "LEVEL 3   XP 160 / 205" and absf(hud.xp_ratio) < 0.001, "hud shows level 3 and the next threshold")
 					verify(hud.mana_text == "MANA 160 / 160", "hud shows the 160 mana pool")
 					verify(hud.level_flash_title == "LEVEL 3" and hud.level_flash_sub == "SHADOW CLONE UNLOCKED", "the level 3 flash names Shadow Clone")
 					var cards := stage.get_node("Cards") as Cards
 					verify(cards.is_open() and cards.offer_level == 3, "level 3 opens the spell card pick")
-					verify(cards.pick(0), "the magic suite takes the first level 3 card")
+					var neutral := [Cards.SHARPENED_EDGE, Cards.SWIFT_SOLES, Cards.IRON_SKIN, Cards.PHANTOM_TRAIL, Cards.DOUBLE_BLINK, Cards.SOUL_SIPHON]
+					var pick_index := -1
+					for attempt in 64:
+						for i in cards.choices.size():
+							if neutral.has(cards.choices[i]):
+								pick_index = i
+								break
+						if pick_index >= 0:
+							break
+						cards.offer_for(3)
+					verify(pick_index >= 0 and cards.pick(pick_index), "the magic suite takes a neutral level 3 card")
 					verify(not cards.is_open() and not paused, "picking the spell card resumes the stage")
 					verify(magic.is_unlocked(Magic.CLONE) and magic.can_cast(Magic.CLONE), "level 3 unlocks Shadow Clone")
 					verify(hud.spell_lines.size() == 2 and hud.spell_lines[1] == "HOLD E  SHADOW CLONE", "hud drops the lock from Shadow Clone")

@@ -8,9 +8,10 @@ extends Node
 ##
 ## Two upgrades exist. BLADES raises the light and heavy attack damage of the
 ## player. IRON SKIN raises the maximum health and adds the same amount to the
-## current health. Each costs 30, 60 and 90 essence for levels 1, 2 and 3.
-## Keys 1 and 2 buy them during a running stage. `reset()` restores the base
-## values and clears the levels, so every run starts fresh.
+## current health. Each has five levels and costs 20, 25, 30, 30 and 30 essence
+## (135 for a full track, the full wave clear of Stage 01). Keys 1 and 2 buy
+## them during a running stage. `reset()` restores the base values and clears
+## the levels, so every run starts fresh.
 
 ## An upgrade was bought. `level` is the new level, 1-based.
 signal bought(id: StringName, level: int)
@@ -21,10 +22,12 @@ signal changed
 const IDS: Array[StringName] = [&"blades", &"iron"]
 ## Short titles shown in the HUD.
 const TITLES := {&"blades": "BLADES", &"iron": "IRON SKIN"}
-## Price of level 1. Each later level costs 30 more.
-const BASE_COST := 30
+## Price of level 1. Kept for callers that only need the starting price.
+const BASE_COST := 20
+## Price of each level, in order. The sum is 135, the wave essence of one run.
+const COSTS: Array[int] = [20, 25, 30, 30, 30]
 ## Highest level of each upgrade.
-const MAX_LEVEL := 3
+const MAX_LEVEL := 5
 ## Light attack damage added by each BLADES level.
 const BLADE_LIGHT_BONUS := 4.0
 ## Heavy attack damage added by each BLADES level.
@@ -40,11 +43,12 @@ var attack: Attack
 var health: Health
 ## Flat maximum-health bonus from level-up cards (Iron Skin).
 var bonus_health: float = 0.0
+## Maximum-health change from the active weapon: trait (Void Reapers -15)
+## plus Vital.
+var weapon_hp_delta: float = 0.0
 ## Current level of each upgrade id. Starts at zero.
 var levels := {}
 
-var _base_light := 0.0
-var _base_heavy := 0.0
 var _base_health := 0.0
 
 
@@ -52,12 +56,20 @@ func _ready() -> void:
 	essence = get_node_or_null("../Essence") as Essence
 	attack = get_node_or_null("../../Dabik/Attack") as Attack
 	health = get_node_or_null("../../Dabik/Health") as Health
-	if attack:
-		_base_light = attack.light_damage
-		_base_heavy = attack.heavy_damage
 	if health:
 		_base_health = health.max_health
 	reset()
+
+
+## Sets the active weapon and recomputes maximum health. BLADES damage is
+## applied on `Attack` itself, so flat BLADES stays after the weapon roll and
+## buffs and before the Sharpened Edge card.
+func set_weapon(item: Dictionary) -> void:
+	var stats := Weapons.effective(item)
+	if stats.is_empty():
+		stats = Weapons.effective(Weapons.starter_item())
+	weapon_hp_delta = float(stats["max_hp_delta"])
+	_apply()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,7 +95,7 @@ func cost_of(id: StringName) -> int:
 	var level := level_of(id)
 	if level >= MAX_LEVEL:
 		return -1
-	return BASE_COST * (level + 1)
+	return COSTS[level]
 
 
 ## Title shown in the HUD.
@@ -129,20 +141,18 @@ func reset() -> void:
 		levels[id] = 0
 	bonus_health = 0.0
 	if attack:
-		attack.light_damage = _base_light
-		attack.heavy_damage = _base_heavy
+		attack.set_blade_level(0)
 	if health:
-		health.set_max_health(_base_health)
+		health.set_max_health(_base_health + weapon_hp_delta)
 	changed.emit()
 
 
 func _apply() -> void:
 	if attack:
-		attack.light_damage = _base_light + BLADE_LIGHT_BONUS * level_of(&"blades")
-		attack.heavy_damage = _base_heavy + BLADE_HEAVY_BONUS * level_of(&"blades")
+		attack.set_blade_level(level_of(&"blades"))
 	if health:
 		var before := health.max_health
-		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron") + bonus_health)
+		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron") + bonus_health + weapon_hp_delta)
 		var gained := health.max_health - before
 		if gained > 0.0:
 			health.heal(gained)

@@ -148,6 +148,8 @@ var boss_bonus_essence := 0
 var boss_bonus_xp := 0
 ## Attack tokens and position slots for the live enemies.
 var director: EnemyDirector
+## Active weapon applied to the player for this zone.
+var weapon: Dictionary = Weapons.starter_item()
 
 var _queue: Array[Dictionary] = []
 var _spawn_timer := 0.0
@@ -185,8 +187,37 @@ func _ready() -> void:
 	var health := get_node_or_null("../Dabik/Health") as Health
 	if health:
 		health.damaged.connect(_on_player_damaged)
+	apply_active_weapon()
 	if autostart:
 		start()
+
+
+## Applies the active slot weapon of the saved climb to the player.
+func apply_active_weapon() -> void:
+	SaveData.ensure_loaded()
+	apply_weapon(SaveData.get_progression().active_weapon())
+
+
+## Applies `item` to the player: Attack gets damage, cooldowns and reach from
+## roll, buffs and traits; Magic gets light-hit mana, Shadow Step damage and
+## the clone cooldown buff; maximum health gets the trait and Vital through
+## `Upgrades`, which also composes Iron Skin and IRON SKIN on top. Unknown
+## items fall back to the starter weapon.
+func apply_weapon(item: Dictionary) -> void:
+	var use_item := item
+	if Weapons.effective(use_item).is_empty():
+		use_item = Weapons.starter_item()
+	weapon = Weapons.deserialize(Weapons.serialize(use_item))
+	if player == null:
+		return
+	var attack := player.get_node_or_null("Attack") as Attack
+	var player_magic := player.get_node_or_null("Magic") as Magic
+	if attack:
+		attack.set_weapon(weapon)
+	if player_magic:
+		player_magic.set_weapon(weapon)
+	if upgrades:
+		upgrades.set_weapon(weapon)
 
 
 ## Begins the first wave. Does nothing when the run already started.
