@@ -23,5 +23,6 @@ func _physics_process(_dt):
 		var frame: Image = current_scene.get_viewport().get_texture().get_image()
 		if frame.save_png("res://.godot/street-%02d.png" % tick) != OK:
 			quit(1)
-	if tick == 30: quit()
+	if tick == 30:
+		preload("res://tests/finish_run.gd").finish(self,false)
 	return false
