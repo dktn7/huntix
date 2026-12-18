@@ -10,7 +10,7 @@ These are design targets. Confirm implementation on the branch you are given. Th
 
 A classified industrial facility failed inside an inhabited district. Start at a reinforced entrance with a green access light. Lead the eye from fractured cylinders to an exposed pressure line and cycling vapour. Let a melted badge echo the boss's shoulder plate only when the serial can be verified. Keep the facility anonymous. The owner preferred bare sign mounts after seeing the fragment in play.
 
-Use a cool, ruined building line on the left and an orange source on the right. Leave room to learn movement, then widen the final approach. VRAEL emerges from the collapsed interior. Ordinary street fire stays scenic. The brief introduces damaging pools in phase two. The [district record](../stage-01/city-bible.md) contains prototype ideas. The clinic heal, Grid Pulse, Metro and shuttle are local additions. Do not export them as defaults.
+Use a cool, ruined building line on the left and an orange source on the right. Leave room to learn movement, then widen the final approach. VRAEL emerges from the collapsed interior. Ordinary street fire stays scenic. The brief introduces damaging pools in phase two. The [district record](../stage-01/city-bible.md) contains prototype ideas. Keep the east passage free of interactive equipment and signage. The clinic heal, Metro and shuttle are local additions. Do not export them as defaults.
 
 ### 2 · [Ruin Den][den] · ZARTH
 
