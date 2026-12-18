@@ -186,6 +186,10 @@ func _physics_process(delta: float) -> void:
 		State.CHARGE:
 			_tick_charge(delta)
 		State.RECOVER:
+			# The recovery fold has to be written here: nothing else runs the pop
+			# during RECOVER, so the lean set at the end of the dash otherwise
+			# stays on the body for the whole window.
+			_apply_pop()
 			_timer -= delta
 			if _timer <= 0.0:
 				_glow_off()

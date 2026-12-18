@@ -251,6 +251,9 @@ var _life_seed := 0.0
 ## Where the sprite sits and how far it is tilted, both driven by the idle life.
 var _base_height := 0.0
 var _sway := 0.0
+## True once this body has been given its own timing, which waits for the stage to
+## place it: `add_child` runs before the spawn point is set.
+var _life_rolled := false
 var _retry := 0.0
 var _fire_left := 0.0
 var _hurt_hits := 0
@@ -265,7 +268,6 @@ var _armour_shown := false
 
 
 func _ready() -> void:
-	_roll_life()
 	target = get_node_or_null(target_path) as Node3D
 	if health:
 		health.died.connect(_on_died)
@@ -284,6 +286,7 @@ func _physics_process(dt: float) -> void:
 	_flush_pending()
 	if not active:
 		return
+	_roll_life()
 	if not alive:
 		velocity = Vector3.ZERO
 		return
@@ -304,11 +307,16 @@ func _physics_process(dt: float) -> void:
 			_tick_think(dt)
 	move_and_slide()
 	_clamp_to_playfield()
+	_apply_body(dt)
 
 
 ## Shows or hides the enemy and switches its body collision.
 func activate(value: bool) -> void:
 	active = value
+	if value:
+		# The stage places the body before it switches it on, which is the first
+		# moment this body's own timing can be read off where it stands.
+		_roll_life()
 	_swing.stop()
 	if body:
 		body.visible = value
@@ -370,11 +378,20 @@ func cooldown_left() -> float:
 
 
 ## Decides how this body leans and gives it its own timing. Derived from the
-## spawn point and the archetype rather than a random source, so the bot
-## playtests replay exactly and the roster still spreads out.
-func _roll_life() -> void:
+## spawn point, the archetype and the order it arrived in rather than a random
+## source, so the bot playtests replay exactly and the roster still spreads out.
+## The order matters: a wave spawns several bodies of one kind on the same marker,
+## and without it the whole wave leans one way and idles in step.
+static var _bodies := 0
+
+
+func _roll_life(force := false) -> void:
+	if _life_rolled and not force:
+		return
+	_life_rolled = true
+	_bodies += 1
 	_life_seed = fmod(absf(global_position.x * 13.7 + global_position.z * 41.3
-		+ float(String(kind).hash() % 97)), 100.0) / 100.0
+		+ float(String(kind).hash() % 97) + float(_bodies) * 31.7), 100.0) / 100.0
 	if temper == &"" or not TEMPERS.has(temper):
 		var names := TEMPERS.keys()
 		temper = names[int(_life_seed * names.size()) % names.size()]
@@ -1107,13 +1124,29 @@ func _tick_life(dt: float, waiting: bool) -> void:
 	_match_sway(dt)
 
 
-## Eases the sprite's tilt toward whatever the current idle pose asks for, so a
-## glance is a movement rather than a snap.
+## Eases the sprite across toward whatever the current idle pose asks for, so a
+## glance is a movement rather than a snap. The sprite is billboarded, and Godot
+## ignores a billboarded sprite's node rotation, so a pose has to move it rather
+## than tilt it.
 func _match_sway(dt: float) -> void:
 	if body == null:
 		return
-	var target := _sway if _idle_act != &"" else 0.0
-	body.rotation.z = lerpf(body.rotation.z, target, clampf(dt * 6.0, 0.0, 1.0))
+	var target := _sway * _base_scale.x if _idle_act != &"" else 0.0
+	body.position.x = lerpf(body.position.x, target, clampf(dt * 5.0, 0.0, 1.0))
+
+
+## Writes the body's size and its sideways shift for this frame: the breath, the
+## pop, and the extra grow of a wind-up all land here, so a waiting body moves
+## without needing a row of its own.
+func _apply_body(dt: float) -> void:
+	if body == null or not alive:
+		return
+	_life += dt
+	var grow := 1.0 + _pop + _breath()
+	if state == State.TELEGRAPH:
+		grow += 0.06 * clampf(state_time / maxf(_telegraph_span, 0.01), 0.0, 1.0)
+	body.scale = _base_scale * grow
+	_match_sway(dt)
 
 
 ## A body standing on one drawing reads as a cut-out: the breathing keeps its

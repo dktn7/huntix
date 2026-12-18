@@ -60,8 +60,11 @@ func _physics_process(_delta):
 		var twin := (load(GRUNT) as PackedScene).instantiate() as Enemy
 		current_scene.add_child(twin)
 		twin.global_position = SPAWN
-		twin._roll_life()
-		verify(twin.temper == enemy.temper, "the same spot rolls the same temper")
+		twin.activate(true)
+		# Two bodies of one kind on the same marker still have to differ: the
+		# roll counts the order they arrived in.
+		verify(twin.temper != enemy.temper, "a wave does not lean one way ("
+			+ String(enemy.temper) + " vs " + String(twin.temper) + ")")
 		twin.queue_free()
 		# A body kept out of the fight, so its idle life is all it can do.
 		waiting = (load(GRUNT) as PackedScene).instantiate() as Enemy
@@ -87,7 +90,9 @@ func _physics_process(_delta):
 
 	if waiting.idle_act() != &"":
 		acts[waiting.idle_act()] = true
-	sway_peak = maxf(sway_peak, absf(waiting.body.rotation.z))
+	# The sprite is billboarded, so the pose moves it sideways rather than
+	# tilting it.
+	sway_peak = maxf(sway_peak, absf(waiting.body.position.x))
 
 	if tick == 360:
 		verify(notice_tick > 0, "the body notices the player")
@@ -96,7 +101,8 @@ func _physics_process(_delta):
 			+ str(reacted_tick - notice_tick) + " frames)")
 		verify(acts.size() >= 2, "a waiting body cycles through poses rather than holding one ("
 			+ str(acts.size()) + " poses)")
-		verify(sway_peak > 0.02, "its idle poses move the sprite, not just the sheet")
+		verify(sway_peak > 0.005, "its idle poses move the sprite, not just the sheet ("
+			+ str(snappedf(sway_peak, 0.001)) + " m)")
 		verify(barks.has(&"attacking"), "it says something before it swings")
 		print("CHECKS ", missed, " failed")
 		quit(0 if missed == 0 else 1)
