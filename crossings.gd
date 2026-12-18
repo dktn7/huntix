@@ -36,7 +36,10 @@ func build(index: int):
 	road.rotation.y = PI/2
 	road.material_override = city.asphalt
 	# Back the modular walls with a continuous dark interior at floor height.
-	slab(x,3.65,-8.75,36,7.6,.44,"191925")
+	slab(x,1.62,-8.75,36,3.54,.44,"191925")
+	# The failed bays expose the same distant city through each structure.
+	# Keep the floor below them sealed and the cinematic shutter intact.
+	var broken_bays: Array = [[1, 5, 6, 7], [1, 3, 4, 5, 7], [1, 2, 4, 5, 6]][index-1]
 	slab(x,3.34,-6.86,36,.37,2.64,"312e39")
 	for i in 9:
 		var post := x-18+i*4
@@ -53,7 +56,16 @@ func build(index: int):
 		if index == 3 and i >= 7: continue
 		var mesh: Mesh = street.SHUTTERS if index == 1 else street.GARAGE
 		street.place(self,mesh,Vector3(at,-.1,-7.25),Vector3(.01,.016,.012),"Buildings_001")
-		street.place(self,street.WINDOWS,Vector3(at,3.42,-7.85),Vector3(.01,.017,.013),"Buildings_002",0,.07*sin(i*5))
+		if i in broken_bays:
+			var side := 1 if (i + index) % 2 else -1
+			var height := .32 + .22 * ((i * 2 + index) % 4)
+			slab(at + side*1.51,3.5 + height*.5,-6.71,.96,height,1.45,"3a3238")
+			slab(at + side*1.15,3.68 + height,-6.27,1.84,.19,.64,"524245").rotation.z = side*.31
+			for rod in 3:
+				slab(at + side*(1.08 + rod*.29),3.72 + height,-6.19,.048,.86 + .33*rod,.06,"211f2c").rotation.z = side*(.45 - .17*rod)
+		else:
+			slab(at,5.43,-8.75,4,4.08,.44,"191925")
+			street.place(self,street.WINDOWS,Vector3(at,3.42,-7.85),Vector3(.01,.017,.013),"Buildings_002",0,.07*sin(i*5))
 		# Work lamps survive in patches. Broken brackets hang toward the blast.
 		if i in [1,3,4,7]:
 			var broken := i == 4 and index > 1

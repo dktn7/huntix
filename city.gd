@@ -173,9 +173,18 @@ func follow_hunter(weight: float):
 
 func _sync_skyline():
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
-	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
-	skyline.position.x = camera.position.x - fmod(maxf(camera.position.x,0),36.0)*.05
-	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
+	# One continuous panorama across the hunt. Reserve enough horizontal
+	# bleed for the full trip, including the widest duel and ultrawide views.
+	var half_texture := skyline.texture.get_width() * .5
+	var travel := clampf(camera.position.x / (3.0 * Stage.BLOCK), -0.1, 1.1)
+	var drift := travel * 0.32
+	skyline.pixel_size = maxf(.020 * maxf(1, camera.size / normal_lens), (half_width + .5) / (half_texture * .64))
+	skyline.position.x = camera.position.x - drift * half_texture * skyline.pixel_size
+	# Pin the upper edge in camera space when the duel lens zooms out.
+	var up := camera.basis.y
+	var horizon := lerpf(.55, .68, smoothstep(0.0, Stage.BLOCK, camera.position.x))
+	var rise := horizon * camera.size - skyline.texture.get_height() * skyline.pixel_size * .5
+	skyline.position.y = camera.position.y + (rise - (skyline.position.z - camera.position.z) * up.z) / up.y
 
 func atmosphere():
 	# Sagging utility lines follow the broken overpass.
