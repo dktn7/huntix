@@ -196,8 +196,9 @@ strip.surface_end()
 - **Landed hit** — `Fx.burst(self, Elements.SHADOW, at, {"count": 20, "life": 0.26, "shape": Fx.DOT})`.
   This is what `City.impact_fx` does.
 - **Ground zone** — make an `ElementZone` subclass and open it through
-  `Stage.open_zone(element, at, credit, mult)`; the disc and the motes come with
-  it. See `fire_pool.gd`, `bleed_zone.gd`, `void_zone.gd`, `storm_zone.gd`.
+  `Stage.open_zone(element, at, credit, mult)`; the footprint and the motes come
+  with it. See `fire_pool.gd`, `bleed_zone.gd`, `void_zone.gd`, `storm_zone.gd`,
+  and `hazard.gdshader` for the shape each element draws on the deck.
 - **Zone pulse** — `Fx.ring(zone.get_parent(), zone.element, zone.global_position, {"radius": zone.radius, "grow": 0.4, "life": 0.25})`.
 - **Personal aura** — `Fx.aura(actor, Elements.VOID, {"count": 12, "radius": 0.65})`.
   Keep the returned node if you need to end it early: `aura.queue_free()`.

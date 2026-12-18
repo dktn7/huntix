@@ -1,11 +1,11 @@
 class_name ElementZone
 extends Node3D
 
-## A ground zone of one element: a flat disc on the deck that ticks damage to
+## A ground zone of one element: a footprint on the deck that ticks damage to
 ## everything it covers for a set time and then frees itself. It is the shared
 ## base of every ground zone in the world:
 ##
-## - `element` names the element from `Elements`; the disc takes its colour.
+## - `element` names the element from `Elements`; the footprint takes its tone.
 ## - `affects_player` and `affects_enemies` say which side the ticks can hit.
 ## - `jump_clear` is the height above which a jumping player clears the zone.
 ##   Zero means nothing clears it.
@@ -13,13 +13,25 @@ extends Node3D
 ##   empty for a zone that does not count as one of the player's moves.
 ##
 ## A zone frees itself as soon as its stage is no longer running, and when its
-## `duration` runs out. It draws no art: the disc is a short unshaded cylinder
-## mesh in the element's colour. `attach` connects the zone to the body its
-## damage is credited to and to the stage; a scene-added zone that was never
-## attached still runs for its own `duration`.
+## `duration` runs out. Its footprint is drawn by `hazard.gdshader`: an inked,
+## irregular patch of the element's tone, charred in the body and hot on the lip,
+## so a zone reads as ground that is on fire, torn or electrified rather than as
+## a shape pasted on the road. `attach` connects the zone to the body its damage
+## is credited to and to the stage; a scene-added zone that was never attached
+## still runs for its own `duration`.
 
-## Opacity of the disc fill.
-const FILL_ALPHA := 0.36
+## The footprint on screen is drawn this much wider than `radius` (as a multiple
+## of it) so that its visible edge lands on the edge that actually hurts.
+const FOOTPRINT_SCALE := 2.13
+## Silhouette each element draws, matching `shape` in `hazard.gdshader`.
+const SHAPES := {
+	Elements.FLAME: 0.0,
+	Elements.SHADOW: 1.0,
+	Elements.VOID: 2.0,
+	Elements.LIGHTNING: 3.0,
+}
+## Outline colour every footprint is inked with.
+const INK := Color(0.035, 0.025, 0.045)
 
 ## Element id from `Elements`. Subclasses pick one in `_init`.
 var element: StringName = &""
@@ -49,14 +61,19 @@ var stage: Stage
 var time_left := 0.0
 ## Seconds until the next tick.
 var _tick_left := 0.0
+## Material of the footprint, kept so its embers can drift.
+var _footprint: ShaderMaterial
+## Seconds the footprint has been on the deck.
+var _footprint_time := 0.0
 
 
 ## Connects the zone to the body that owns it and to its stage, resets its
-## timers and builds the disc. Subclasses call this from their own `setup`.
+## timers and builds the footprint. Subclasses call this from their own `setup`.
 func attach(owner: Node3D, owner_stage: Stage) -> void:
 	source = owner
 	stage = owner_stage
 	time_left = duration
+	_safe_interval()
 	_tick_left = tick_interval
 	_ensure_disc()
 
@@ -64,10 +81,17 @@ func attach(owner: Node3D, owner_stage: Stage) -> void:
 func _ready() -> void:
 	if time_left <= 0.0:
 		time_left = duration
+	_safe_interval()
 	if _tick_left <= 0.0:
 		_tick_left = tick_interval
 	_ensure_disc()
 	_ensure_fx()
+
+
+## Keeps the tick loop finite: an interval of zero would spin `_physics_process`
+## forever, and a negative one would never advance.
+func _safe_interval() -> void:
+	tick_interval = maxf(0.05, tick_interval)
 
 
 func _physics_process(delta: float) -> void:
@@ -79,6 +103,7 @@ func _physics_process(delta: float) -> void:
 	while _tick_left <= 0.0:
 		_tick_left += tick_interval
 		_tick()
+	_animate_footprint(delta)
 	if time_left <= 0.0:
 		queue_free()
 
@@ -134,25 +159,32 @@ func _ensure_fx() -> void:
 	Fx.zone(self, element, {"radius": radius, "count": clampi(int(round(radius * 16.0)), 12, 60)})
 
 
-## Builds the disc mesh once, in the element's colour.
+## Builds the footprint once, in the element's tone.
 func _ensure_disc() -> void:
 	if get_node_or_null("Disc") != null:
 		return
 	var disc := MeshInstance3D.new()
 	disc.name = "Disc"
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = 0.02
-	mesh.radial_segments = 24
-	mesh.rings = 1
-	disc.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var tint := Elements.color_of(element)
-	material.albedo_color = Color(tint.r, tint.g, tint.b, FILL_ALPHA)
+	var footprint := PlaneMesh.new()
+	footprint.size = Vector2(radius, radius) * FOOTPRINT_SCALE
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://hazard.gdshader")
+	material.set_shader_parameter("fill", Elements.color_of(element))
+	material.set_shader_parameter("hot", Elements.hot_of(element))
+	material.set_shader_parameter("ink", INK)
+	material.set_shader_parameter("shape", SHAPES.get(element, 0.0))
+	material.set_shader_parameter("seed", float(SHAPES.get(element, 0.0)) * 41.0 + radius)
+	material.set_shader_parameter("seconds", 0.0)
+	disc.mesh = footprint
 	disc.material_override = material
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(disc)
+	_footprint = material
+
+
+## Drifts the embers of the footprint. The shader's only clock.
+func _animate_footprint(delta: float) -> void:
+	if _footprint == null:
+		return
+	_footprint_time += delta
+	_footprint.set_shader_parameter("seconds", _footprint_time)

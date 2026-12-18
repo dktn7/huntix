@@ -1,12 +1,11 @@
 class_name VoidZone
 extends ElementZone
 
-## A void rift on the road: a flat violet disc 2.4 m across that stays for
+## A void rift on the road: a torn violet rift 2.4 m across that stays for
 ## 4 seconds and strikes for 7 damage every 0.8 s. The rift belongs to the
 ## Shadow Core: it hurts the player and the enemies alike, and no jump clears
 ## it, so both sides step around it. These numbers are a first pass and need a
-## playtest. It draws no art; the disc is a short unshaded cylinder mesh in the
-## void colour.
+## playtest. It draws the torn rift of `hazard.gdshader`, inked along its lip.
 
 ## Radius in metres.
 const RADIUS := 2.4

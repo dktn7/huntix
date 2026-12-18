@@ -3,7 +3,7 @@ extends ElementZone
 
 ## A burning patch on the road: VRAEL drops three in phase two, and a husk leaves
 ## one where it dies or where it bursts, which is what makes standing still a
-## mistake. It is a flat orange disc on the deck that
+## mistake. It is a charred patch of flame tone on the deck that
 ## burns for 5 seconds. While the player stands inside it and is not jumping
 ## over it, it deals 8 damage every 0.6 s. It frees itself after its time or
 ## when the stage stops running. The legacy `VRAEL` doc calls for 8 s pools;

@@ -1,12 +1,11 @@
 class_name StormZone
 extends ElementZone
 
-## A storm field on the road: a flat electric-blue disc 2.0 m across that stays
+## A storm field on the road: a jagged electric-blue ring 2.0 m across that stays
 ## for 3 seconds and strikes for 6 damage every 0.6 s. It belongs to the Thunder
 ## Spire: the field hurts the player and the enemies alike, and the player
 ## clears it by jumping. These numbers are a first pass and need a playtest. It
-## draws no art; the disc is a short unshaded cylinder mesh in the lightning
-## colour.
+## draws the storm ring of `hazard.gdshader`, inked and sparkling at the lip.
 
 ## Radius in metres.
 const RADIUS := 2.0

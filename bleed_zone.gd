@@ -2,9 +2,9 @@ class_name BleedZone
 extends ElementZone
 
 ## Ground bleed left by Shadow Step with the Phantom Trail card. It is a flat
-## violet disc on the deck that stays for 2 seconds and ticks 6 damage every
-## 0.5 s to every live enemy inside its 1.5 m radius. It does not use any art:
-## the disc is a short unshaded cylinder mesh. It is a shadow `ElementZone` and
+## violet smear on the deck that stays for 2 seconds and ticks 6 damage every
+## 0.5 s to every live enemy inside its 1.5 m radius. Its footprint is the shadow
+## shape of `hazard.gdshader`. It is a shadow `ElementZone` and
 ## touches only enemies.
 
 ## Seconds between two damage ticks.
@@ -27,7 +27,7 @@ func _init() -> void:
 	boss_move = &"trail"
 
 
-## Connects the zone to the player and the stage and builds the disc mesh.
+## Connects the zone to the player and the stage and builds the footprint.
 ## `damage` and `life` let the card rank pick the numbers.
 func setup(owner_actor: CharacterBody3D, owner_stage: Stage, damage: float = TICK_DAMAGE, life: float = DURATION) -> void:
 	tick_damage = damage
