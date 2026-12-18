@@ -50,6 +50,9 @@ const ZONE_BREED := {
 ## How many of a wave arrive corrupted, taken from the back of the spawn order so
 ## the elite is the last thing to walk in.
 const CORRUPTED_BY_ZONE := {1: 0, 2: 0, 3: 1, 4: 2}
+## Husks a wave carries by zone. Zone 1 keeps the authored three bodies: the
+## ground-denial body arrives with the zone that has ground to deny.
+const HUSKS_BY_ZONE := {1: 0, 2: 1, 3: 1, 4: 2}
 ## Sum of the enemies in WAVES plus the zone boss.
 const TOTAL := 12
 ## Boss scene used after the last wave.
@@ -72,6 +75,10 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 @export var grunt_scene: PackedScene
 ## Scene for `ranged` spawns.
 @export var ranged_scene: PackedScene
+## Scene for `husk` spawns.
+@export var husk_scene: PackedScene
+## Scene used when `husk_scene` is unset.
+const HUSK_SCENE := preload("res://husk.tscn")
 ## Scene for `bruiser` spawns.
 @export var bruiser_scene: PackedScene
 ## Start the first wave when the scene loads.
@@ -268,7 +275,11 @@ func _next_wave() -> void:
 		_finish(true)
 		return
 	var points := _points()
-	var kinds: Array = WAVES[wave - 1]
+	var kinds: Array = WAVES[wave - 1].duplicate()
+	# Husks are added to the wave rather than woven into it, so the authored set
+	# keeps its order and zone 1 keeps its count.
+	for husk in int(HUSKS_BY_ZONE.get(zone, 0)):
+		kinds.append(&"husk")
 	var breed: StringName = ZONE_BREED.get(zone, EnemyBreed.STANDARD)
 	var corrupted := int(CORRUPTED_BY_ZONE.get(zone, 0))
 	_queue.clear()
@@ -310,6 +321,8 @@ func _spawn(entry: Dictionary) -> void:
 
 func _scene_for(kind: StringName) -> PackedScene:
 	match kind:
+		&"husk":
+			return husk_scene if husk_scene else HUSK_SCENE
 		&"ranged":
 			return ranged_scene if ranged_scene else RANGED_SCENE
 		&"bruiser":

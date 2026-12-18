@@ -31,6 +31,7 @@ signal hit_landed(body: Node, damage: float)
 ##   damage   multiplier on the scene's damage; zero is a shove
 ##   anim     sheet row the active window plays
 ##   token    false when the move needs no attack token (positional only)
+##   hazard   true when the move leaves the body's hazard instead of swinging
 const MOVES := {
 	&"grunt": {
 		&"swipe": {"arc": 120.0, "active": 0.10, "push": 2.5, "telegraph": 1.0,
@@ -47,6 +48,13 @@ const MOVES := {
 	&"ranged": {
 		&"bolt": {"arc": 90.0, "active": 0.10, "push": 1.5, "telegraph": 1.0,
 			"reach": 1.0, "damage": 1.0, "anim": "attack"},
+	},
+	# The husk does not swing to hurt: it answers the player standing on it by
+	# bursting the ground open, which leaves a hazard and needs no token.
+	&"husk": {
+		&"burst": {"arc": 360.0, "active": 0.30, "push": 2.0, "telegraph": 1.0,
+			"reach": 1.0, "damage": 0.0, "anim": "pool_spawn", "token": false,
+			"hazard": true},
 	},
 	&"vrael": {
 		&"swipe": {"arc": 110.0, "active": 0.06, "push": 2.5, "telegraph": 1.0,

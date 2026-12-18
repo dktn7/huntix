@@ -190,6 +190,26 @@ A family only buys a tinted sheet. The silhouette, the telegraph and the token
 rules stay what they were, so the player meets a body they already know and learns
 the change from the fight.
 
+## The husk: a body that denies ground
+
+The three authored bodies each answer one thing — the grunt pressures, the ranged
+unit holds distance, the bruiser punishes greed — and none of them denies ground.
+The husk does: it is slow and thin (45 health, 2.1 m/s), it never swings, and it
+bursts the road open where it stands. Killing it leaves a burning patch where it
+fell. Standing still in a cleared corner stops being safe.
+
+It is one move in the table (`burst`, the `pool_spawn` row, no damage of its own,
+no attack token) and a `hazard_scene` on the scene, which is the same `FirePool`
+VRAEL drops. `_leave_hazard()` runs both on the burst and on death, so the hazard
+is a property of the body rather than of a particular attack.
+
+It arrives with the zone that has ground to deny: `HUSKS_BY_ZONE` gives zone 1
+none, so the authored waves are untouched, and adds one from the Ruin Den and two
+from the Thunder Spire. Husks are appended to a wave rather than woven into it.
+
+Its sheet is the grunt's until a husk sheet exists, which makes it read as a small
+grunt. That is the honest state of the art, not a design choice.
+
 ## Looking alive
 
 A body that notices the player and swings on the same frame reads as a machine.

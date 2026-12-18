@@ -1,0 +1,57 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://enemy.gd" id="1"]
+[ext_resource type="Script" path="res://health.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/enemies/grunt-sheet.png" id="3"]
+[ext_resource type="Script" path="res://attack.gd" id="4"]
+[ext_resource type="PackedScene" path="res://fire_pool.tscn" id="5"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.32
+height = 1.8
+
+[node name="Husk" type="CharacterBody3D"]
+script = ExtResource("1")
+kind = &"husk"
+essence_reward = 8
+xp_reward = 12
+speed = 2.1
+notice_range = 26.0
+attack_range = 1.4
+preferred_distance = 1.1
+telegraph_time = 0.55
+recover_time = 0.45
+hurt_time = 0.2
+backoff_speed = 1.8
+stagger_hits = 1
+poise_time = 0.4
+hazard_scene = ExtResource("5")
+sheet_texture = ExtResource("3")
+sheet_data = "res://art/enemies/grunt-sheet.json"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+disabled = true
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Body")
+
+[node name="Body" type="AnimatedSprite3D" parent="."]
+position = Vector3(0, 0.95, 0)
+pixel_size = 0.0124
+billboard = 1
+alpha_cut = 2
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+max_health = 45.0
+invulnerability_time = 0.0
+
+[node name="Attack" type="Node" parent="."]
+script = ExtResource("4")
+light_damage = 4.0
+heavy_damage = 6.0
+light_reach = 1.1
+heavy_reach = 1.2
+light_cooldown = 1.8
+heavy_cooldown = 2.4
+light_push = 2.0
+hit_height = 0.95

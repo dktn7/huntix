@@ -1,7 +1,9 @@
 class_name FirePool
 extends Node3D
 
-## A fire pool VRAEL drops in phase 2. It is a flat orange disc on the deck that
+## A burning patch on the road: VRAEL drops three in phase two, and a husk leaves
+## one where it dies or where it bursts, which is what makes standing still a
+## mistake. It is a flat orange disc on the deck that
 ## burns for 5 seconds. While the player stands inside it and is not jumping
 ## over it, it deals 8 damage every 0.6 s. It frees itself after its time or
 ## when the stage stops running. The legacy `VRAEL` doc calls for 8 s pools;
@@ -18,8 +20,8 @@ const TICK_DAMAGE := 8.0
 ## Player height above which the pool is jumped over.
 const JUMP_CLEAR := 0.7
 
-## Boss the damage is credited to.
-var source: Boss
+## Body the damage is credited to. VRAEL drops these, and so does a husk.
+var source: Node3D
 ## Damage multiplier from the zone curve through the boss. 1.0 at zone 1.
 var damage_mult := 1.0
 ## Stage that holds the player.
@@ -30,8 +32,8 @@ var time_left := DURATION
 var _tick_left := TICK_INTERVAL
 
 
-func setup(owner_boss: Boss, owner_stage: Stage) -> void:
-	source = owner_boss
+func setup(owner: Node3D, owner_stage: Stage) -> void:
+	source = owner
 	stage = owner_stage
 	if get_node_or_null("Disc") == null:
 		var disc := MeshInstance3D.new()

@@ -179,6 +179,9 @@ const HEAVY_PUSH := 6.0
 @export var bolt_scene: PackedScene
 ## Ranged only: damage of one bolt.
 @export var bolt_damage := 8.0
+## Hazard this body leaves on the road, when it dies or when it bursts. Empty for
+## the bodies that leave nothing behind.
+@export var hazard_scene: PackedScene
 ## Sheet built by `tools/build_enemy_sheets.gd`. Empty keeps the placeholder.
 @export var sheet_texture: Texture2D
 ## Manifest that goes with `sheet_texture`: rows, frame counts, fps, looping.
@@ -591,6 +594,14 @@ func _fire() -> void:
 	# body has to earn the next one by being camped on again.
 	if _move == &"shove":
 		_camping = 0.0
+	# A burst is ground denial rather than a swing: it leaves the hazard where the
+	# body stands and does not sweep for a body at all.
+	if _move_leaves_hazard():
+		_leave_hazard()
+		_fire_left = maxf(_fire_left, attack.light_cooldown)
+		_set_state(State.RECOVER)
+		_stop()
+		return
 	var scale := float(_move_data.get("damage", 1.0))
 	var reach := attack.light_reach * float(_move_data.get("reach", 1.0))
 	_swing.begin(self, direction, attack.light_damage * attack.damage_mult * scale,
@@ -1156,6 +1167,33 @@ func _apply_body(dt: float) -> void:
 	_match_sway(dt)
 
 
+## Drops this body's hazard where it stands. Nothing happens for a body that
+## carries none, which is what keeps the other archetypes free of it.
+func _leave_hazard() -> void:
+	if hazard_scene == null or not is_inside_tree():
+		return
+	var pool := hazard_scene.instantiate()
+	if pool == null:
+		return
+	var holder := get_parent()
+	if holder == null:
+		return
+	# The stage is the body's sibling in the scene, and the hazard needs it to
+	# know when the run has stopped.
+	var stage := holder.get_node_or_null("Stage") as Stage
+	if stage == null and holder.get_parent() != null:
+		stage = holder.get_parent().get_node_or_null("Stage") as Stage
+	if stage != null and pool.has_method("setup"):
+		pool.setup(self, stage)
+	holder.add_child(pool)
+	pool.global_position = Vector3(global_position.x, 0.05, global_position.z)
+
+
+## True when the move being wound up leaves a hazard instead of swinging for one.
+func _move_leaves_hazard() -> bool:
+	return hazard_scene != null and bool(_move_data.get("hazard", false))
+
+
 ## A body standing on one drawing reads as a cut-out: the breathing keeps its
 ## chest moving while it waits, and stops dead when it dies.
 func _breath() -> float:
@@ -1230,6 +1268,9 @@ func _on_died(_source: Node) -> void:
 	_stop()
 	_drop_token()
 	_glow_off()
+	# The road remembers this body: whatever it was carrying goes off where it
+	# fell, so killing it in the wrong place costs the player ground.
+	_leave_hazard()
 	_set_state(State.DEAD)
 	if body:
 		body.visible = false
