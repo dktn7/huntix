@@ -44,7 +44,13 @@ func build(index: int):
 	for i in 9:
 		var post := x-18+i*4
 		if index==3 and i>=8: break
-		slab(post,3.3,-6.05,.24,6.6,.53,"373440")
+		var snapped := i in broken_bays and i-1 in broken_bays
+		var height := 3.75+.21*(i%3) if snapped else 6.6
+		slab(post,height*.5,-6.05,.46 if index==1 else .24,height,.53,"373440")
+		if snapped:
+			slab(post+.39,height+.18,-6.02,1.26,.21,.44,"8d5842").rotation.z = -.54
+		elif (i+index)%3 == 1:
+			slab(post+.65,4.42,-5.95,.19,2.54,.26,"745044").rotation.z = -.58
 		slab(post,3.37,-5.73,.5,.43,.27,"514a4c")
 	courtyard(index,x,tint,fire)
 	slab(x,-.15,-8,36,.3,5,"332d39")
@@ -54,7 +60,9 @@ func build(index: int):
 	for i in 9:
 		var at := x-16+i*4
 		if index == 3 and i >= 7: continue
-		var mesh: Mesh = street.SHUTTERS if index == 1 else street.GARAGE
+		var mesh: Mesh = street.SHUTTERS if index == 1 or i%4 == 1 else street.GARAGE
+		if index==2 and i in [2,6]:
+			mesh = street.MEDICAL
 		street.place(self,mesh,Vector3(at,-.1,-7.25),Vector3(.01,.016,.012),"Buildings_001")
 		if i in broken_bays:
 			var side := 1 if (i + index) % 2 else -1
@@ -65,7 +73,12 @@ func build(index: int):
 				slab(at + side*(1.08 + rod*.29),3.72 + height,-6.19,.048,.86 + .33*rod,.06,"211f2c").rotation.z = side*(.45 - .17*rod)
 		else:
 			slab(at,5.43,-8.75,4,4.08,.44,"191925")
-			street.place(self,street.WINDOWS,Vector3(at,3.42,-7.85),Vector3(.01,.017,.013),"Buildings_002",0,.07*sin(i*5))
+			if (i+index)%3 == 0:
+				# Louvered extraction plant above the surviving bays.
+				for row in 6:
+					slab(at,3.86+row*.49,-6.87,3.61,.24,.51,"58464a").rotation.x = -.34
+			else:
+				street.place(self,street.WINDOWS,Vector3(at,3.42,-7.85),Vector3(.01,.017,.013),"Buildings_002",0,.07*sin(i*5))
 		# Work lamps survive in patches. Broken brackets hang toward the blast.
 		if i in [1,3,4,7]:
 			var broken := i == 4 and index > 1
@@ -91,8 +104,11 @@ func build(index: int):
 				damage.valve(at-1.91)
 		else:
 			for h in 5:
-				slab(at-1.2+h*.46,1.65,-5.45,.16,3.3,.28,"403443").rotation.z = .25
-				slab(at-1.12+h*.46,1.65,-5.26,.045,3.2,.04,tint,true).rotation.z = .25
+				var length := 3.3 if i<3 else 1.1+absf(sin(i+h))*1.9
+				var lean := .25 if i<3 else .42+.18*sin(h)
+				slab(at-1.2+h*.46,length*.5,-5.45,.16,length,.28,"403443").rotation.z = lean
+				if i<3 or h==1:
+					slab(at-1.12+h*.46,length*.5,-5.26,.045,length-.1,.04,tint,true).rotation.z = lean
 	# Scorch the same structural bays that have lost their upper floors.
 	var breaches: Array = [[-11,4,10],[-12,-1,9],[-10,2,9]][index-1]
 	for j in breaches.size():
@@ -137,7 +153,12 @@ func build(index: int):
 
 func courtyard(index: int, x: float, tint: String, fire):
 	var south: float = Stage.SOUTH[index]
-	var deck = slab(x,-.16,17.5,36,.32,24,"373446")
+	var rail := south+1.1
+	var deck = slab(x,-.16,(rail+5.5)*.5,36,.32,rail-5.5,"373446")
+	var lower := preload("res://lower_street.gd").new()
+	lower.position = Vector3(x,0,rail)
+	add_child(lower)
+	lower.build(index)
 	var surface := ShaderMaterial.new()
 	surface.shader = preload("res://yard.gdshader")
 	surface.set_shader_parameter("centre",x)
@@ -156,7 +177,6 @@ func courtyard(index: int, x: float, tint: String, fire):
 		street.place(self,street.BARRIER,Vector3(edge+side*.94,0,5.03),Vector3.ONE*6,"90899a",PI/2)
 		for i in 3:
 			street.place(self,street.PILLAR,Vector3(edge,0,5.1+i*(south-4)*.5),Vector3(4,1.6,4),"615f70")
-	var rail := south+1.1
 	slab(x,.19,rail,32,.38,.49,"36323f")
 	for i in 16:
 		slab(x-15+i*2,.4,rail,1.45,.046,.19,tint,true)
