@@ -226,16 +226,22 @@ func _square(image: Image, count: int) -> Image:
 		var piece := width / count
 		for index in count:
 			spans.append(Rect2i(index * piece, 0, piece, height))
-	var out := Image.create(count * height, height, false, Image.FORMAT_RGBA8)
+	# A pose wider than it is tall — a body lying on the road, a burst spreading
+	# at the feet — does not fit a cell as tall as the strip, so the cell grows to
+	# the widest pose and every pose stands on its own bottom edge inside it.
+	var side := height
+	for span in spans:
+		side = maxi(side, span.size.x)
+	var out := Image.create(count * side, side, false, Image.FORMAT_RGBA8)
 	out.fill(Color(0, 0, 0, 0))
 	for index in spans.size():
 		var span: Rect2i = spans[index]
 		var taken := image.get_region(span)
 		# A figure narrower than the cell is centred in it, so every cell keeps
 		# the same distance from the body to the edge.
-		var offset := (height - span.size.x) / 2
-		out.blit_rect(taken, Rect2i(0, 0, span.size.x, height),
-			Vector2i(index * height + offset, 0))
+		var offset := (side - span.size.x) / 2
+		out.blit_rect(taken, Rect2i(0, 0, span.size.x, span.size.y),
+			Vector2i(index * side + offset, side - span.size.y))
 	return out
 
 
