@@ -18,7 +18,10 @@ func _initialize() -> void:
 
 	var base: Dictionary = EnemyAttack.move_for(&"grunt", &"swipe", EnemyBreed.STANDARD)
 	var zone_grunt: Dictionary = EnemyAttack.move_for(&"grunt", &"swipe", EnemyBreed.ZONE)
-	verify(is_equal_approx(float(base["arc"]), 120.0), "the authored grunt swings 120 degrees")
+	# The authored cone is what a sidestep is meant to clear; the playtest bots
+	# moved it from 120 to 90, so the number below is the balance decision, and
+	# the zone row under it is what a breed adds on top.
+	verify(is_equal_approx(float(base["arc"]), 90.0), "the authored grunt swings 90 degrees")
 	verify(is_equal_approx(float(zone_grunt["arc"]), 150.0),
 		"a zone-variant grunt swings the wider arc the breed names")
 	verify(is_equal_approx(float(zone_grunt["damage"]), float(base["damage"])),

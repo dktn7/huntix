@@ -32,6 +32,14 @@ var release_next: Array = []
 # Play records.
 var damage_taken := 0.0
 var hits_on_player := 0
+## Damage taken while the player was standing still against damage taken on the
+## move. A hit that lands on a standing body is the profile's mistake; one that
+## lands on a moving body is the fight's, and the split is what tells the two
+## apart instead of guessing which number to soften.
+var damage_still := 0.0
+var damage_moving := 0.0
+var hits_still := 0
+var hits_moving := 0
 var swings := 0
 var hits := 0
 var blinks := 0
@@ -44,6 +52,7 @@ var wave_done := {}
 var down_ticks: Array = []
 var retreat_ticks := 0
 var route_ticks := 0
+var dodge_ticks := 0
 var idle_ticks := 0
 var pause_spent := 0
 var pause_tested := false
@@ -160,6 +169,12 @@ func _on_hit(_target: Node, _damage: float, _at: Vector3) -> void:
 func _on_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
 	damage_taken += amount
 	hits_on_player += 1
+	if actor != null and (actor as CharacterBody3D).velocity.length() > 1.2:
+		damage_moving += amount
+		hits_moving += 1
+	else:
+		damage_still += amount
+		hits_still += 1
 	if _source != null and _source.get("kind") != null:
 		var kind := str(_source.get("kind"))
 		hits_by_kind[kind] = hits_by_kind.get(kind, 0) + 1
@@ -431,6 +446,31 @@ func try_buy() -> void:
 			return
 
 
+## A body winding up within reach is the one hit worth not taking. The bot used
+## to walk straight into it, which is why nearly every hit it took landed while
+## it was "moving": moving at the enemy is not the same as getting out of its way.
+func winding_at_hand() -> Enemy:
+	for enemy in stage.enemies:
+		if not is_instance_valid(enemy) or not enemy.alive:
+			continue
+		if enemy.state != Enemy.State.TELEGRAPH:
+			continue
+		if flat_to(enemy.global_position).length() <= 2.6:
+			return enemy
+	return null
+
+
+## Steps out of a wind-up's arc: away from it, and to one side so a second body
+## behind cannot simply take the space.
+func dodge(enemy: Enemy) -> void:
+	var away := -flat_to(enemy.global_position).normalized()
+	var side := Vector3(-away.z, 0.0, away.x)
+	if (tick / 24) % 2 == 0:
+		side = -side
+	steer(side * 0.85 + away * 0.55)
+	dodge_ticks += 1
+
+
 ## Casts Shadow Step when the target is in spell range and it is ready.
 func try_step(gap: float) -> void:
 	if tick < next_step_tick or gap > 5.5:
@@ -452,6 +492,10 @@ func walk_route() -> void:
 
 
 func play_aggressive(target) -> void:
+	var winding := winding_at_hand()
+	if winding != null:
+		dodge(winding)
+		return
 	if target == null:
 		# No enemy yet: hold the middle of the deck.
 		steer(-flat_to(Vector3(0, 0, 0)))
@@ -475,6 +519,10 @@ func play_aggressive(target) -> void:
 
 
 func play_cautious(target) -> void:
+	var winding := winding_at_hand()
+	if winding != null:
+		dodge(winding)
+		return
 	if target == null:
 		steer(-flat_to(Vector3(0, 0, 0)))
 		idle_ticks += 1
@@ -577,6 +625,10 @@ func report() -> void:
 		note("Missed swings were out of reach: mean gap %.2f at a miss (light reach ends at 2.7)." % miss_gap)
 	if misses > 0 and miss_dot < 0.8:
 		note("Missed swings often pointed away from the enemy: mean aim %.2f (1.0 is straight at it)." % miss_dot)
+	if hits_still > hits_moving * 2 and hits_still >= 6:
+		note("Most damage landed while the profile stood still (%d hits for %.0f): the bot trades rather than dodges." % [hits_still, damage_still])
+	elif hits_moving > hits_still and hits_moving >= 6:
+		note("Most damage landed on a moving player (%d hits for %.0f): the telegraphs are being lost in the crowd." % [hits_moving, damage_moving])
 	if hits_on_player > 0 and first_contact == 0:
 		note("The player was hit at the first tick of the run.")
 	if first_contact >= 0 and first_kill >= 0 and first_contact < first_kill:
@@ -610,6 +662,8 @@ func report() -> void:
 	lines.append("| Kills by kind | %s |" % kind_line(kills_by_kind))
 	lines.append("| Downs | %d / %d |" % [stage.deaths, stage.max_deaths])
 	lines.append("| Hits taken | %d |" % hits_on_player)
+	lines.append("| Hits taken on the move / standing | %d / %d, %.0f / %.0f damage |"
+		% [hits_moving, hits_still, damage_moving, damage_still])
 	lines.append("| Hits taken by kind | %s |" % kind_line(hits_by_kind))
 	lines.append("| Attacks fired by kind | %s |" % kind_line(attacks_by_kind))
 	lines.append("| Most attackers at once | %d |" % max_attackers)
@@ -639,6 +693,8 @@ func report() -> void:
 		lines.append("| Boss fight time | %.1f s |" % stage.boss_fight_time)
 		lines.append("| Boss moves that hit | %s |" % (", ".join(moves) if not moves.is_empty() else "none"))
 		lines.append("| Boss rank | %s (+%d essence, +%d xp) |" % [stage.boss_grade, stage.boss_bonus_essence, stage.boss_bonus_xp])
+	if dodge_ticks > 0:
+		lines.append("| Stepped out of a wind-up | %s |" % seconds(dodge_ticks))
 	if route_ticks > 0:
 		lines.append("| Route walked | %s on foot between courtyards |" % seconds(route_ticks))
 	if pause_tested:

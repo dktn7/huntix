@@ -61,6 +61,14 @@ const TEMPERS := {
 const IDLE_ACTS := [&"look", &"settle", &"shuffle"]
 ## Colour of the armoured bruiser wind-up.
 const ARMOUR_GLOW := Color(0.9, 0.15, 0.1)
+## A thin bar over a body once it has taken damage. Four bodies with a boss-style
+## bar over each would be a wall of UI, but a player has to be able to tell the
+## body that shrugs blows from the one that dies to a light combo: the bar appears
+## with the first hit, stays while the body is hurt, and leaves once it is whole.
+const PIP_WIDTH := 0.98
+const PIP_HEIGHT := 0.13
+## Gap between the top of the drawn body and its bar.
+const PIP_LIFT := 0.12
 ## Animation to play for each state. The sheet rows come from the build tool.
 const STATE_ANIM := {
 	State.IDLE: "idle",
@@ -237,6 +245,10 @@ var _sprite: AnimatedSprite3D
 ## the swing will land instead of guessing from the animation alone.
 var _preview: MeshInstance3D
 var _preview_material: StandardMaterial3D
+var _pip: Node3D
+var _pip_back: MeshInstance3D
+var _pip_fill: MeshInstance3D
+var _pip_fill_material: StandardMaterial3D
 var _preview_radius := 0.0
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
@@ -282,10 +294,14 @@ func _ready() -> void:
 		health.damaged.connect(_on_damaged)
 	_sprite = body as AnimatedSprite3D
 	_build_preview()
+	if health:
+		health.health_changed.connect(_on_health_changed)
+	_build_pip()
 	_build_frames()
 	_capture_material()
 	activate(active)
 	_play_for_state()
+	_refresh_pip()
 
 
 func _physics_process(dt: float) -> void:
@@ -1100,6 +1116,97 @@ func _build_preview() -> void:
 	_preview.visible = false
 	_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_preview)
+
+
+## The bar over a body: a dark backing and a fill that shrinks from the right as
+## the body takes damage. Both are flat quads that face the camera, so the bar
+## reads from anywhere in the lane without a second draw pass.
+func _build_pip() -> void:
+	if body == null:
+		return
+	_pip = Node3D.new()
+	_pip.name = "HealthPip"
+	_pip.visible = false
+	add_child(_pip)
+	_pip_back = _pip_quad(_pip, "Back", Color(0.05, 0.055, 0.08, 0.72))
+	# Two quads on the same plane are ordered by draw priority, not by depth: the
+	# backing is drawn first and the fill over it.
+	(_pip_back.material_override as StandardMaterial3D).render_priority = 0
+	_pip_fill = _pip_quad(_pip, "Fill", Color(0.45, 1.0, 0.5, 0.95))
+	_pip_fill_material = _pip_fill.material_override as StandardMaterial3D
+	_pip_fill_material.render_priority = 1
+
+
+func _pip_quad(parent: Node3D, node_name: String, colour: Color) -> MeshInstance3D:
+	var quad := MeshInstance3D.new()
+	quad.name = node_name
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(PIP_WIDTH, PIP_HEIGHT)
+	quad.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_color = colour
+	quad.material_override = material
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(quad)
+	return quad
+
+
+## How full the bar is, 0 to 1. Empty once the body is whole again, which is what
+## keeps a healthy crowd clean.
+func pip_ratio() -> float:
+	if health == null or health.max_health <= 0.0:
+		return 0.0
+	return clampf(health.current_health / health.max_health, 0.0, 1.0)
+
+
+## How much of the bar is filled, as a share, so a caller can check it without
+## reaching into the nodes.
+func pip_fill_share() -> float:
+	return _pip_fill.scale.x if _pip_fill != null else 0.0
+
+
+## Whether the bar is on screen: only while the body is hurt and still standing.
+func pip_shown() -> bool:
+	return _pip != null and _pip.visible
+
+
+func _on_health_changed(_current: float, _maximum: float) -> void:
+	_refresh_pip()
+
+
+func _refresh_pip() -> void:
+	if _pip == null:
+		return
+	var ratio := pip_ratio()
+	_pip.visible = alive and ratio > 0.0 and ratio < 0.999
+	if not _pip.visible:
+		return
+	# The body node is centred on the drawn cell, so the top of the art is twice
+	# its height above the road.
+	_pip.position = Vector3(0.0, maxf(0.6, body.position.y * 2.0) + PIP_LIFT, 0.0)
+	_pip_fill.scale.x = maxf(ratio, 0.02)
+	_pip_fill.position.x = -PIP_WIDTH * (1.0 - ratio) * 0.5
+	if _pip_fill_material != null:
+		_pip_fill_material.albedo_color = _pip_colour(ratio)
+
+
+## Green at full, amber at half, red as the body runs out: the same language as
+## the hunter's own bar, so a player reads both without learning a second one.
+func _pip_colour(ratio: float) -> Color:
+	var gold := Color(0.98, 0.74, 0.31)
+	var low := Color(0.92, 0.22, 0.24)
+	var ok := Color(0.45, 1.0, 0.5)
+	var colour: Color
+	if ratio >= 0.5:
+		colour = gold.lerp(ok, clampf((ratio - 0.5) * 2.0, 0.0, 1.0))
+	else:
+		colour = low.lerp(gold, clampf(ratio * 2.0, 0.0, 1.0))
+	colour.a = 0.95
+	return colour
 
 
 ## Turns the arc to the body's current facing. The body keeps turning to the

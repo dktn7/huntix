@@ -34,7 +34,11 @@ signal hit_landed(body: Node, damage: float)
 ##   hazard   true when the move leaves the body's hazard instead of swinging
 const MOVES := {
 	&"grunt": {
-		&"swipe": {"arc": 120.0, "active": 0.10, "push": 2.5, "telegraph": 1.0,
+		# The arc is what a player pays for with a sidestep. At 120 degrees a
+		# circling body stayed inside the cone and ate the swing anyway — the
+		# playtest bot connected 21 of 23 while never standing still — so the cone
+		# now leaves room to step out of it and the window is shorter.
+		&"swipe": {"arc": 90.0, "active": 0.08, "push": 2.5, "telegraph": 1.0,
 			"reach": 1.0, "damage": 1.0, "anim": "attack"},
 	},
 	&"bruiser": {
