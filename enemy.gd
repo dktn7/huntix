@@ -140,9 +140,14 @@ const HEAVY_PUSH := 6.0
 @export var telegraph_time := 0.4
 ## Seconds spent backing off after the attack.
 @export var recover_time := 0.3
-## Which way this body leans: an empty temper is rolled from where it spawned and
-## which archetype it is, so a wave spreads out and replays the same way.
+## Which way this body leans: an empty temper is rolled from where it spawned,
+## which archetype it is and which slot of its wave it filled, so a wave spreads
+## out and a restart replays the same way.
 @export var temper: StringName = &""
+## Which slot of its wave this body filled. The stage numbers them: the scene
+## reloads keep this script alive, so a counter inside it would carry on from the
+## last attempt and the same zone would play differently every restart.
+@export var spawn_id := 0
 ## Seconds of stagger after a hit that lands.
 @export var hurt_time := 0.17
 ## Speed of the back-off step during RECOVER.
@@ -287,6 +292,7 @@ func _physics_process(dt: float) -> void:
 	if not active:
 		return
 	_roll_life()
+	_life += dt
 	if not alive:
 		velocity = Vector3.ZERO
 		return
@@ -308,6 +314,10 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	_clamp_to_playfield()
 	_apply_body(dt)
+	# Waiting is where the idle life shows: the body has nothing to attack with,
+	# so it gives itself something to do. One call here covers every path that
+	# parks a body, which the scattered calls did not.
+	_tick_life(dt, state == State.WAIT or state == State.IDLE or state == State.AGGRO)
 
 
 ## Shows or hides the enemy and switches its body collision.
@@ -382,16 +392,12 @@ func cooldown_left() -> float:
 ## source, so the bot playtests replay exactly and the roster still spreads out.
 ## The order matters: a wave spawns several bodies of one kind on the same marker,
 ## and without it the whole wave leans one way and idles in step.
-static var _bodies := 0
-
-
 func _roll_life(force := false) -> void:
 	if _life_rolled and not force:
 		return
 	_life_rolled = true
-	_bodies += 1
 	_life_seed = fmod(absf(global_position.x * 13.7 + global_position.z * 41.3
-		+ float(String(kind).hash() % 97) + float(_bodies) * 31.7), 100.0) / 100.0
+		+ float(String(kind).hash() % 97) + float(spawn_id) * 31.7), 100.0) / 100.0
 	if temper == &"" or not TEMPERS.has(temper):
 		var names := TEMPERS.keys()
 		temper = names[int(_life_seed * names.size()) % names.size()]
@@ -1141,7 +1147,6 @@ func _match_sway(dt: float) -> void:
 func _apply_body(dt: float) -> void:
 	if body == null or not alive:
 		return
-	_life += dt
 	var grow := 1.0 + _pop + _breath()
 	if state == State.TELEGRAPH:
 		grow += 0.06 * clampf(state_time / maxf(_telegraph_span, 0.01), 0.0, 1.0)
@@ -1165,7 +1170,6 @@ func _pulse(progress: float, dt: float) -> void:
 	if _preview and _preview.visible and _preview_material:
 		_preview_material.albedo_color = Color(_telegraph_colour(), 0.28 + 0.32 * progress)
 	_pop = maxf(0.0, _pop - dt * 1.2)
-	_life += dt
 	if body:
 		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop + _breath())
 

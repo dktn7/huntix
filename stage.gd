@@ -273,7 +273,7 @@ func _next_wave() -> void:
 	var corrupted := int(CORRUPTED_BY_ZONE.get(zone, 0))
 	_queue.clear()
 	for i in kinds.size():
-		var entry := {"kind": kinds[i], "point": points[i % points.size()]}
+		var entry := {"kind": kinds[i], "point": points[i % points.size()], "slot": i}
 		entry["breed"] = EnemyBreed.CORRUPTION if i >= kinds.size() - corrupted else breed
 		_queue.append(entry)
 	_spawn_timer = 0.0
@@ -290,6 +290,9 @@ func _spawn(entry: Dictionary) -> void:
 		return
 	# The enemy lives next to the player, so its default target path works.
 	get_parent().add_child(enemy)
+	# Bodies are numbered by their slot in the wave, so a restart replays the same
+	# leans instead of counting on from the attempt before.
+	enemy.spawn_id = int(entry.get("slot", 0))
 	enemy.set_breed(entry.get("breed", EnemyBreed.STANDARD), EnemyBreed.tint(
 		entry.get("breed", EnemyBreed.STANDARD), zone))
 	_scale_enemy(enemy)

@@ -551,13 +551,16 @@ func _apply_pop() -> void:
 	# road; lift it by the same growth to keep the feet planted.
 	body.position.y = _base_height * grow + absf(breath) * _base_height
 	# A charging body leans into the dash and a recovering one folds over the
-	# strike, which is the difference between a push and a glide.
+	# strike. The sprite is billboarded and Godot draws no node rotation on one,
+	# so the lean is a squash: wider and shorter into the dash, narrower and
+	# lower as he folds over the strike.
 	var lean := 0.0
 	if state == State.CHARGE:
 		lean = CHARGE_LEAN
 	elif state == State.RECOVER:
 		lean = -RECOVER_LEAN
-	body.rotation.z = lean
+	body.scale = Vector3(body.scale.x * (1.0 + lean), body.scale.y * (1.0 - lean),
+		body.scale.z)
 
 
 ## Builds the sheet's rows onto the sprite, from the same manifest the enemies

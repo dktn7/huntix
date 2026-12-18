@@ -60,6 +60,8 @@ func _physics_process(_delta):
 		var twin := (load(GRUNT) as PackedScene).instantiate() as Enemy
 		current_scene.add_child(twin)
 		twin.global_position = SPAWN
+		# The same marker, but the next slot of the wave: the stage numbers them.
+		twin.spawn_id = enemy.spawn_id + 1
 		twin.activate(true)
 		# Two bodies of one kind on the same marker still have to differ: the
 		# roll counts the order they arrived in.
