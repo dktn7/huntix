@@ -13,8 +13,6 @@ const LAMP = preload("res://art/breach/light-curved.res")
 const CONE = preload("res://art/breach/construction-cone.res")
 const BARRIER = preload("res://art/breach/construction-barrier.res")
 const MARKER = preload("res://art/breach/construction-light.res")
-const PAVING = preload("res://art/breach/Sidewalk_Chunk_2.res")
-const TILE = preload("res://art/breach/Sidewalk_Tile_1.res")
 
 var materials := {}
 var fronts := {}
@@ -27,13 +25,12 @@ var clock := 0.0
 func _ready():
 	district = get_parent()
 	# Load each texture atlas once for the whole street.
-	for key in ["Buildings_001","Buildings_002","Props","Roads"]:
+	for key in ["Buildings_001","Buildings_002","Props"]:
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://weathered.gdshader")
 		mat.set_shader_parameter("paint",load("res://art/breach/T_"+key+"Diffuse.webp"))
 		mat.set_shader_parameter("lamps",load("res://art/breach/BAKE_"+key+"Emissive.webp"))
 		mat.set_shader_parameter("tint",Color("a9abb9") if key!="Props" else Color("d7bda8"))
-		mat.set_shader_parameter("damage",.48 if key=="Roads" else 1.0)
 		materials[key] = mat
 	for color in ["615f70","bf7550","90899a"]:
 		var paint := StandardMaterial3D.new()
@@ -46,8 +43,6 @@ func _ready():
 		perimeter(side)
 	# The central path leads from the pedestrian crossing to Metro 04.
 	metro_stairs()
-	for i in 5:
-		place(self,PAVING,Vector3(0,-.21,6.65+i*2.03),Vector3(.0186,.011,.0101),"Roads")
 
 func place(parent: Node3D, mesh: Mesh, at: Vector3, scale_by: Vector3, paint: String, yaw := 0.0, roll := 0.0) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -102,14 +97,15 @@ func build(side: int):
 		place(block,DISH,Vector3(10.4,5.29,6.25),Vector3.ONE*.024,"Props",-.6,-.25)
 		for i in 3:
 			trim(block,Vector3(14.5+i*.34,5.32,6.88),Vector3(.22,2.85-i*.34,.19),"44404b").rotation.z = -.18
-	# Crumbling upper ledge. Keep soot and steel on the same cutaway.
-	var wreck := Sprite3D.new()
-	wreck.texture = preload("res://art/breach-rubble.png")
-	wreck.pixel_size = .0037
-	wreck.flip_h = west
-	wreck.position = Vector3(x,5.54,7.56)
-	wreck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	block.add_child(wreck)
+	# Project the bearing lines of the lower piers through the upper storey.
+	for edge in [-1,1]:
+		var pier: float = x+edge*3.61
+		trim(block,Vector3(pier,3.21,7.51),Vector3(.55,5.78,.64),"514950")
+		trim(block,Vector3(pier,1.85,7.85),Vector3(.31,2.78,.08),"302e36")
+		trim(block,Vector3(pier,3.44,7.82),Vector3(.79,.34,.38),"736258")
+		trim(block,Vector3(pier-edge*.57,4.99,7.64),Vector3(.15,1.88,.23),"292832").rotation.z = -edge*.75
+	trim(block,Vector3(x,4.55,7.63),Vector3(8.24,.2,1.14),"74645a")
+	trim(block,Vector3(x,4.39,8.16),Vector3(8.24,.14,.13),"332e34")
 	# Torn conduit stays on the outer pier, clear of the opening.
 	for wire in 2:
 		var origin := Vector3(x+side*(3.55-.27*wire),3.75,7.68)
@@ -122,15 +118,12 @@ func build(side: int):
 
 func perimeter(side: int):
 	# Ground detail always stays in place when upper geometry cuts away.
-	for i in 2:
-		place(self,TILE,Vector3(side*(10.98+i*3.95),-.177,9.31),Vector3(.00985,.0098,.009),"Roads")
 	place(self,LAMP,Vector3(side*16.94,0,-4.85),Vector3.ONE*7,"615f70",side*PI*.5,side*.11)
 	place(self,BARRIER,Vector3(side*5,.09,19.16),Vector3.ONE*7,"90899a",PI*.5,side*.09)
 	place(self,MARKER,Vector3(side*3.35,.1,19.12),Vector3.ONE*5.6,"bf7550",PI*.5)
 	place(self,CONE,Vector3(side*7,.04,18.94),Vector3.ONE*7,"bf7550")
 	place(self,CONE,Vector3(side*7.78,.12,19.2),Vector3.ONE*6,"bf7550",0,side*1.24)
 	place(self,BARRIER,Vector3(side*7.8,.07,-4.86),Vector3.ONE*6,"615f70",PI*.43)
-	place(self,CONE,Vector3(side*6.5,.06,-4.74),Vector3.ONE*6,"bf7550")
 
 func metro_stairs():
 	# The staircase is a transit trigger. Keep its threshold at deck height.
