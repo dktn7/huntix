@@ -35,7 +35,7 @@ const FRAGMENT_AREA := 0.20
 const STRIP_PARTS := ["", "-b", "-c"]
 ## Kinds drawn entirely as strips, with no legacy atlas to fall back on. The
 ## value is the cell size their strips are cut to, in pixels.
-const STRIP_ONLY := {"vrael": 320}
+const STRIP_ONLY := {"vrael": 320, "husk": 224}
 ## Rows a kind may carry beyond ORDER, in the order they are laid out.
 const EXTRA_ROWS := ["run", "charge_windup", "charge_active", "pool_spawn"]
 ## Rows that have been drawn again as their own strip, art/enemies/<kind>-<anim>.png:
@@ -53,6 +53,10 @@ const ROWS_OFF := {
 ## Brightness every kind is graded to, so no enemy reads as a black mass against
 ## a lit street. Measured on Dabik's own sheet, which sits at 0.18.
 const TARGET_LUMA := 0.21
+## A kind drawn deliberately dark needs more lift than the rest to hold its shape
+## against the road: the husk is charred plate, and at the shared target it read
+## as a silhouette at the far end of the arena.
+const KIND_LUMA := {"husk": 0.30}
 ## How far each kind is pulled toward grey, to sit nearer Dabik's near-neutral
 ## palette than the warm brown or the blue the generator used.
 const DESATURATE := 0.5
@@ -190,7 +194,8 @@ func build(kind: String) -> void:
 	var mean_luma := luma_sum / maxf(1.0, float(luma_count))
 	# A curve under 1 lifts the darks, over 1 darkens: a kind that already comes
 	# out brighter than the target has to be pulled down, not lifted further.
-	var curve := clampf(log(TARGET_LUMA) / log(maxf(0.01, mean_luma)), 0.55, 1.5)
+	var target := float(KIND_LUMA.get(kind, TARGET_LUMA))
+	var curve := clampf(log(target) / log(maxf(0.01, mean_luma)), 0.55, 1.5)
 	print("  grade mean luma %.3f, curve %.2f" % [mean_luma, curve])
 	for anim in rows:
 		for index in composed[anim].keys():

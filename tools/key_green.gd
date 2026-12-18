@@ -20,6 +20,13 @@ const FLOOR := 118.0
 ## Pixels this far short of the threshold stay fully opaque, so a soft edge keeps
 ## its colour instead of haloing.
 const SOFT := 26.0
+## A strip can arrive on an opaque painted panel instead of a green screen. When
+## the border is one colour, that colour is background: it is flooded from the
+## edge inward so a white or grey panel leaves the same clean margin a key would.
+const PANEL_REACH := 0.09
+## Pixels this close to the panel colour are taken whole; the ramp up to
+## PANEL_REACH leaves the antialiased edge part-transparent instead of ragged.
+const PANEL_SOLID := 0.04
 
 var missed := 0
 
@@ -28,6 +35,7 @@ func _initialize() -> void:
 	var from := ""
 	var to := ""
 	var frames := 0
+	var clean := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--in="):
 			from = arg.trim_prefix("--in=")
@@ -35,6 +43,8 @@ func _initialize() -> void:
 			to = arg.trim_prefix("--out=")
 		elif arg.begins_with("--frames="):
 			frames = int(arg.trim_prefix("--frames="))
+		elif arg == "--clean":
+			clean = true
 	if from.is_empty() or to.is_empty():
 		print("USAGE --in=<image> --out=<image>")
 		quit(1)
@@ -58,6 +68,12 @@ func _initialize() -> void:
 			keyed += 1
 			var soft := clampf((lead - ramp) / SOFT, 0.0, 1.0)
 			image.set_pixel(x, y, Color(colour.r, colour.g, colour.b, 1.0 - soft))
+	keyed += _unpanel(image)
+	# A dying pose can come back with the parts the generator dropped still
+	# floating: a hand or a plate hanging in the air beside the body. Keeping only
+	# the largest island in each frame leaves the body and nothing else.
+	if clean and frames > 0:
+		image = _largest(image, frames)
 	if frames > 0:
 		image = _square(image, frames)
 	var error := image.save_png(ProjectSettings.globalize_path(to))
@@ -71,6 +87,98 @@ func _initialize() -> void:
 	if frames > 0:
 		print("PASS squared into ", frames, " cells of ", image.get_height(), " px")
 	quit(0)
+
+
+## Removes a flat panel the figures were drawn on, when the generator ignored the
+## green screen and painted the background instead. Only what the border can
+## reach is taken, so a white highlight inside a figure stays where it is.
+func _unpanel(image: Image) -> int:
+	var width := image.get_width()
+	var height := image.get_height()
+	var panel := image.get_pixel(0, 0)
+	if panel.a <= 0.5:
+		return 0
+	for corner in [Vector2i(width - 1, 0), Vector2i(0, height - 1), Vector2i(width - 1, height - 1)]:
+		if _distance(image.get_pixel(corner.x, corner.y), panel) > PANEL_REACH:
+			return 0
+	var seen := PackedByteArray()
+	seen.resize(width * height)
+	var stack := []
+	for x in width:
+		stack.append(Vector2i(x, 0))
+		stack.append(Vector2i(x, height - 1))
+	for y in height:
+		stack.append(Vector2i(0, y))
+		stack.append(Vector2i(width - 1, y))
+	var taken := 0
+	while not stack.is_empty():
+		var at: Vector2i = stack.pop_back()
+		if at.x < 0 or at.y < 0 or at.x >= width or at.y >= height:
+			continue
+		var index := at.y * width + at.x
+		if seen[index] == 1:
+			continue
+		seen[index] = 1
+		var colour := image.get_pixel(at.x, at.y)
+		if colour.a > 0.04:
+			var gap := _distance(colour, panel)
+			if gap <= PANEL_REACH:
+				taken += 1
+				var soft := clampf((gap - PANEL_SOLID) / (PANEL_REACH - PANEL_SOLID), 0.0, 1.0)
+				image.set_pixel(at.x, at.y, Color(colour.r, colour.g, colour.b, soft))
+			else:
+				# A figure is a wall: the flood stops at its edge.
+				continue
+		stack.append(Vector2i(at.x + 1, at.y))
+		stack.append(Vector2i(at.x - 1, at.y))
+		stack.append(Vector2i(at.x, at.y + 1))
+		stack.append(Vector2i(at.x, at.y - 1))
+	return taken
+
+
+## How far apart two colours are, on their widest channel.
+func _distance(a: Color, b: Color) -> float:
+	return maxf(maxf(absf(a.r - b.r), absf(a.g - b.g)), absf(a.b - b.b))
+
+
+## Keeps the largest opaque island in each of `count` even slices of the strip
+## and clears the rest, which is how a dropped hand or a detached plate goes.
+func _largest(image: Image, count: int) -> Image:
+	var width := image.get_width()
+	var height := image.get_height()
+	var piece := width / count
+	var kept := 0
+	for slice in count:
+		var from_x := slice * piece
+		var seen := {}
+		var best := {}
+		for y in height:
+			for x in range(from_x, mini(from_x + piece, width)):
+				if seen.has(Vector2i(x, y)) or image.get_pixel(x, y).a <= 0.5:
+					continue
+				var island := {}
+				var stack := [Vector2i(x, y)]
+				while not stack.is_empty():
+					var at: Vector2i = stack.pop_back()
+					if at.x < from_x or at.x >= mini(from_x + piece, width) or at.y < 0 or at.y >= height:
+						continue
+					if seen.has(at) or image.get_pixel(at.x, at.y).a <= 0.5:
+						continue
+					seen[at] = true
+					island[at] = true
+					stack.append(Vector2i(at.x + 1, at.y))
+					stack.append(Vector2i(at.x - 1, at.y))
+					stack.append(Vector2i(at.x, at.y + 1))
+					stack.append(Vector2i(at.x, at.y - 1))
+				if island.size() > best.size():
+					best = island
+		for y in height:
+			for x in range(from_x, mini(from_x + piece, width)):
+				if image.get_pixel(x, y).a > 0.5 and not best.has(Vector2i(x, y)):
+					kept += 1
+					image.set_pixel(x, y, Color(0, 0, 0, 0))
+	print("PASS cleared ", kept, " pixels of dropped pieces")
+	return image
 
 
 ## Cuts a strip of `count` figures into square cells, one per figure, laid out

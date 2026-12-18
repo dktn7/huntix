@@ -207,8 +207,30 @@ It arrives with the zone that has ground to deny: `HUSKS_BY_ZONE` gives zone 1
 none, so the authored waves are untouched, and adds one from the Ruin Den and two
 from the Thunder Spire. Husks are appended to a wave rather than woven into it.
 
-Its sheet is the grunt's until a husk sheet exists, which makes it read as a small
-grunt. That is the honest state of the art, not a design choice.
+## The husk's art
+
+The husk is drawn from the same lineage as the grunt — the gate soldier — but
+burnt out: an empty suit of charred plate, no helmet and no face, only a cracked
+shell with a dark gap lit from inside, and the belly torn open around coals that
+still glow. It is drawn smaller and thinner than a grunt on purpose, so the first
+thing a player reads at distance is that this one is a shell, not a soldier.
+
+Six strips make the sheet, all of them redrawn (`STRIP_ONLY` in the sheet
+builder, cell 224): idle, walk, telegraph, hurt, dead and pool_spawn. There is no
+attack row because the husk never swings; its wind-up plays `telegraph` and the
+burst itself plays `pool_spawn`. The burst row is the one that sells the trick —
+the shell tearing open from inside with fire pouring out.
+
+Two things about its tone are deliberate. It is graded to a higher brightness
+than the other kinds (`KIND_LUMA`), because at the shared target charred plate
+reads as a silhouette at the far end of the street. And the strips are keyed with
+the panel pass in `tools/key_green.gd`: the generator painted a white slab behind
+each figure instead of using the green screen, so the border colour is flooded out
+from the edge inward, and the hurt and dead rows drop the pieces the generator
+left floating in the air.
+
+`tools/capture_husk.gd` shoots the roster beside a grunt, the wind-up, the burst
+and the patch it leaves, into `docs/stage-01/husk-*.png`.
 
 ## Looking alive
 
