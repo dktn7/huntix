@@ -7,6 +7,7 @@ extends SceneTree
 # collapse then the downed loop, and Respawn plays revive before idle returns.
 
 const IDLE_SHEET = preload("res://base/idle.png")
+const STRIKE_SHEET = preload("res://base/strikes.png")
 const COMBAT_SHEET = preload("res://base/legacy.png")
 const SKILL_SHEET = preload("res://base/skills.png")
 
@@ -41,12 +42,12 @@ func _physics_process(_delta):
 		0:
 			if tick < 2:
 				return false
-			verify(DabikAnim.duration(&"attack_light") > 0.59 and DabikAnim.duration(&"attack_light") < 0.61, "light clip lasts 0.6 s from the kit timing")
-			verify(absf(DabikAnim.duration(&"attack_heavy") - 1.0) < 0.002, "heavy clip lasts 1.0 s")
+			verify(is_equal_approx(DabikAnim.duration(&"attack_light"), 0.5), "light holds guard through cooldown")
+			verify(is_equal_approx(DabikAnim.duration(&"attack_heavy"), 0.88), "heavy holds guard through cooldown")
 			verify(absf(DabikAnim.duration(&"step") - 0.4333) < 0.002, "Shadow Step clip lasts 0.43 s")
 			verify(absf(DabikAnim.duration(&"clone") - 0.5) < 0.002, "Shadow Clone clip lasts 0.5 s")
-			verify(DabikAnim.frame_at(&"attack_light", 0.0) == 0 and DabikAnim.frame_at(&"attack_light", 0.3) == 4 and DabikAnim.frame_at(&"attack_light", 0.7) == 7, "light clip plays cells 0 to 7 in order")
-			verify(DabikAnim.frame_at(&"attack_heavy", 0.0) == 20 and DabikAnim.frame_at(&"attack_heavy", 1.0) == 21, "heavy clip starts at cell 20 and ends at 21")
+			verify(DabikAnim.frame_at(&"attack_light", 0.04) == 2 and DabikAnim.frame_at(&"attack_light", 0.3) == 0, "light extends and settles")
+			verify(DabikAnim.frame_at(&"attack_heavy", 0.0) == 4 and DabikAnim.frame_at(&"attack_heavy", 0.12) == 6, "heavy drops from overhead")
 			verify(DabikAnim.frame_at(&"downed", 0.0) == 47 and DabikAnim.frame_at(&"downed", 1.5) == 47, "downed loop wraps every 1.5 s")
 			verify(DabikAnim.is_loop(&"downed") and not DabikAnim.is_loop(&"revive"), "only downed loops")
 			verify(DabikAnim.sheet_of(&"step") == DabikAnim.SHEET_SKILLS and DabikAnim.sheet_of(&"hurt") == DabikAnim.SHEET_COMBAT, "clips select the skills and combat sheets")
@@ -57,15 +58,15 @@ func _physics_process(_delta):
 		1:
 			if tick == 4:
 				verify(actor.action_clip == &"attack_light", "Attack.swung starts the light clip")
-				verify(actor.sprite.texture == COMBAT_SHEET and actor.sprite.hframes == 8 and actor.sprite.vframes == 9, "light clip uses the 8 x 9 combat sheet")
-				verify(absf(actor.sprite.offset.y - 196.0) < 0.01, "combat sheet uses the 512 x 448 foot anchor")
+				verify(actor.sprite.texture == STRIKE_SHEET and actor.sprite.hframes == 8 and actor.sprite.vframes == 5, "light uses five strike views")
+				verify(absf(actor.sprite.offset.y - 182.0) < 0.01, "strikes share the movement foot anchor")
 				phase = 2
 		2:
 			if tick == 26:
 				actor.attack.heavy()
 			elif tick == 28:
 				verify(actor.action_clip == &"attack_heavy", "Attack.swung starts the heavy clip")
-				verify(actor.sprite.texture == COMBAT_SHEET, "heavy clip stays on the combat sheet")
+				verify(actor.sprite.texture == STRIKE_SHEET, "heavy shares the strike sheet")
 				phase = 3
 		3:
 			if actor.action_clip == &"":
@@ -115,7 +116,7 @@ func _physics_process(_delta):
 			if actor.action_clip == &"":
 				verify(actor.sprite.texture == IDLE_SHEET and actor.alive, "revive returns to the idle movement pose")
 				verify(actor.attack.cooldown_left == 0.0 and actor.blink_time == 0.0, "reset_state clears temporary poses and cooldowns")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	if tick > 900:
 		verify(false, "animation sequence timed out")
 		quit(1)

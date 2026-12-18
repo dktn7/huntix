@@ -20,6 +20,8 @@
 ## 🎮 City Breach
 [Walk the three City Breach crossings](docs/stage-01/crossings.md)
 
+[Watch Dabik strike in eight directions](docs/stage-01/strikes.md)
+
 [Review free movement and environmental damage](docs/stage-01/impact.md)
 
 Gates have opened. Elite hunters are the only answer.
@@ -122,6 +124,6 @@ The first command runs the real scene with injected keyboard and virtual control
 
 Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976b073a5136de0072de5d4c1bb86c49f) supplies both logos, the City Breach skyline, Road007 and the original Dabik sheets from `assets/flow-output/dabik`. The older `art/dabik*.png` atlas files stay in the repository for reference tools.
 
-Dabik's in-game presentation now uses the animation kit from `origin/feat/dabik-animation-kit`, merged under [tools/dabik](tools/dabik/README.md). Its weaponless movement base, combat atlas and skill atlas are copied to `base/`; `dabik.gd` draws from those sheets and plays clips from the existing gameplay signals without changing the movement, attack, spell, health or respawn rules. Idle, run, jump, landing and blink are weaponless; light and heavy attacks, Shadow Step, Shadow Clone, hurt, downed and revive clips come from the kit. Some attack and spell art still contains the original daggers, weapon sheaths remain, and attack views are side/three-quarter only. The kit also holds the generation pipeline, combat studies and a standalone sparring lab that is not used by the root game. See [docs/stage-01/animation.md](docs/stage-01/animation.md) and the frames in `docs/stage-01/anim-*.png`.
+Dabik's in-game presentation now uses the animation kit from `origin/feat/dabik-animation-kit`, merged under [tools/dabik](tools/dabik/README.md). Its weaponless movement base, combat atlas and skill atlas are copied to `base/`; `dabik.gd` draws from those sheets and plays clips from the existing gameplay signals without changing the movement, attack, spell, health or respawn rules. Movement and [directional melee](docs/stage-01/strikes.md) use weaponless artwork. Shadow Step, Shadow Clone, hurt, downed and revive clips come from the kit. Some spell art still contains the original daggers. The kit also holds the generation pipeline, combat studies and a standalone sparring lab that is not used by the root game. See [docs/stage-01/animation.md](docs/stage-01/animation.md) and the frames in `docs/stage-01/anim-*.png`.
 
 The older gallery frames below were captured with the previous sheets: [Eight directions](docs/stage-01/directional/eight-directions.png) · [Directional gameplay replay](docs/stage-01/directional/directions.mp4) · [Derived cycles](docs/stage-01/directional/depth-cycle.png) · [Front and back comparison](docs/stage-01/front-back.png)

@@ -17,6 +17,7 @@ const SIDE_SHEET = preload("res://base/side.png")
 const FRONT_SHEET = preload("res://base/front.png")
 const REAR_SHEET = preload("res://base/rear.png")
 const CITY_SHEET = preload("res://base/city.png")
+const STRIKE_SHEET = preload("res://base/strikes.png")
 const COMBAT_SHEET = preload("res://base/legacy.png")
 const SKILL_SHEET = preload("res://base/skills.png")
 const BASE_CELL := Vector2i(320, 384)
@@ -47,6 +48,7 @@ var action_clip: StringName = &""
 var action_time := 0.0
 # -1 keeps the current flip, 0 faces right, 1 faces left.
 var action_flip := -1
+var strike_row := 0
 @onready var sprite: Sprite3D = $Hunter
 @onready var health: Health = $Health
 @onready var attack: Attack = $Attack
@@ -214,6 +216,20 @@ func _clear_action():
 
 ## Draws the active clip, or the movement pose when no clip is playing.
 func _draw_pose(pace: float):
+	if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_STRIKES:
+		# Release the planted stance when movement resumes. This never
+		# changes Attack's cooldown or the direction of an active strike.
+		var recover := 0.25 if action_clip == &"attack_heavy" else 0.15
+		var moving := pace > 0.2 or not is_on_floor()
+		if blink_time > 0 or (moving and action_time >= recover):
+			_clear_action()
+			if facing == Facing.SIDE:
+				sprite.flip_h = direction.x < 0
+		else:
+			sprite.flip_h = action_flip == 1
+			var cell := strike_row * 8 + DabikAnim.frame_at(action_clip, action_time)
+			show_pose(STRIKE_SHEET, cell, BASE_CELL, BASE_OFFSET_Y, lane_scale() * 0.0078)
+			return
 	if action_clip != &"":
 		var sheet: Texture2D = SKILL_SHEET if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_SKILLS else COMBAT_SHEET
 		if action_flip >= 0:
@@ -294,7 +310,10 @@ func _update_card(dt: float, input_y: float, input: Vector2):
 	# so a facing change reads as a step instead of a swap.
 	turn_time = maxf(0, turn_time - dt)
 	var target_yaw := 0.0
-	if action_clip == &"":
+	if DabikAnim.sheet_of(action_clip) == DabikAnim.SHEET_STRIKES:
+		yaw = 0.0
+		turn_time = 0.0
+	elif action_clip == &"":
 		if depth:
 			target_yaw = clampf(-input.x * 0.75, -0.7, 0.7)
 		elif absf(input_y) > 0.15:
@@ -308,11 +327,9 @@ func _update_card(dt: float, input_y: float, input: Vector2):
 func _on_attack_swung(origin: Vector3, toward: Vector3, heavy: bool):
 	if not alive:
 		return
-	var flip := -1
-	if absf(toward.x) > 0.01:
-		flip = 1 if toward.x < 0 else 0
-	elif absf(direction.x) > 0.01:
-		flip = 1 if direction.x < 0 else 0
+	strike_row = DabikAnim.strike_view(toward)
+	var mirror := toward.x < 0 and strike_row in [DabikAnim.View.PROFILE, DabikAnim.View.FRONT_DIAGONAL, DabikAnim.View.REAR_DIAGONAL]
+	var flip := 1 if mirror else 0
 	var arc := preload("res://swing_trail.gd").new()
 	get_parent().add_child(arc)
 	arc.show_swing(origin,toward,heavy,attack.heavy_reach if heavy else attack.light_reach)

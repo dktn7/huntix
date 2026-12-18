@@ -6,7 +6,7 @@
 
 The movement reference is Hades. Use the other references for sprite art. Keep enough depth to pass behind a group, circle a target or cut back across its path. The player walks onward after each of three waves and reaches VRAEL in a separate arena.
 
-The stick controls continuous headings between the eight running poses. Reversing on foot now brakes harder. Straight running speed, air control and navigation are unchanged. A short violet arc shows the direction of melee contact. The attack sheets still face left or right. The next art priority is a matching set of upstage, downstage and diagonal strikes, with the dagger hand and shoulder turning together.
+The stick controls continuous headings between the eight running poses. Reversing on foot now brakes harder. Straight running speed, air control and navigation are unchanged. A short violet arc shows the direction of melee contact. The original impact capture predates the [eight-direction strike pass](strikes.md).
 
 ## What to try
 

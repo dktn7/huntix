@@ -1,6 +1,6 @@
 # Dabik animation kit integration
 
-Branch `dev`, on top of the boss rank/zone pass and the merge of
+[Directional melee update](strikes.md) follows the original integration on `dev` with
 `origin/feat/dabik-animation-kit` (`614923f`).
 Engine 4.8.stable.official.6b1d9928d.
 
@@ -23,15 +23,15 @@ test-balance code was copied over.
 | Jump and landing, side | `base/side.png` frames 12 to 23, driven by vertical speed and landing time |
 | Jump, landing, blink front/back | `base/city.png` frames 0 to 15 (four cells per facing) |
 | Blink, side | `base/side.png` frames 0, 3, 10, 8 over the 0.14 s blink |
-| `Attack.swung(heavy = false)` | `attack_light` on `base/legacy.png` (0.6 s, 8 cells) |
-| `Attack.swung(heavy = true)` | `attack_heavy` on `base/legacy.png` (1.0 s, 14 cells) |
+| `Attack.swung(heavy = false)` | `attack_light` on `base/strikes.png` (0.5 s including guard) |
+| `Attack.swung(heavy = true)` | `attack_heavy` on `base/strikes.png` (0.88 s including guard) |
 | `Magic.spell_cast(&"step")` | `step` on `base/skills.png` (0.433 s, 8 cells) |
 | `Magic.spell_cast(&"clone")` | `clone` on `base/skills.png` (0.5 s, 8 cells) |
 | `Health.damaged` | `hurt` on `base/legacy.png` (0.286 s) |
 | `Health.died` | `collapse` (0.615 s) then the looping `downed` clip (1.5 s cycle) |
 | `Respawn` -> `dabik.reset_state()` | `revive` on `base/legacy.png` (1.0 s), then back to movement |
 
-Clip cells and per-cell times come from the kit's `polished.tres` and
+Legacy clip cells and per-cell times come from the kit's `polished.tres` and
 `skills.tres` and live in `dabik_anim.gd` (`DabikAnim`). The root `Sprite3D`
 keeps its `hunter.gdshader`, and `show_pose` swaps both the sprite texture and
 the shader's `sheet` sampler on every sheet change. Base sheets use the
@@ -43,9 +43,7 @@ otherwise 0.0078) and the combat/skills sheets use the (256, 420) origin
 
 `Attack.swing` applies damage and emits `swung` and `hit_landed` in the same
 physics tick. The animation starts on `swung` in that tick and never applies
-damage itself, so damage is not delayed and never lands twice. The drawn
-contact peak (light cell 3/4 at about 0.23 s, heavy cell 16 at about 0.53 s)
-is therefore later than the damage tick. Root attack reach, cooldown, mana gain
+damage itself, so damage is not delayed and never lands twice. The light reach appears at 33 ms. Heavy descent starts at 50 ms and reaches the low pose at 100 ms. Root attack reach, cooldown, mana gain
 and card multipliers are unchanged.
 
 Other rules kept as they were:
@@ -105,11 +103,9 @@ respawn paths. It is a presentation capture, not a full fight.
 
 ## Known limits
 
-- The kit states that some attack and spell art still contains the original
-  daggers. The weaponless base covers movement and idle; belt sheaths remain.
-- Attack, hurt and downed clips are side/three-quarter artwork. If Dabik attacks
-  while facing front or back, the clip is mirrored by horizontal direction and
-  reads as a side pose; no directional attack sheets exist yet.
+- The directional melee atlas is weaponless. Some legacy spell art still contains daggers.
+- Hurt and downed clips still use the legacy side or three-quarter artwork.
+- The original animation gallery below the test results predates the [new strike capture](strikes.md).
 - Guard, plunge, domain, swap, chain and dead clips are not wired: root gameplay
   has no block, plunge, domain, weapon swap or multi-hit chain.
 - Older gallery frames under `docs/stage-01/` (for example `street.png`,
