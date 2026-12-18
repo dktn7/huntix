@@ -62,6 +62,7 @@ func build(index: int):
 	# Evacuation traffic was directed west. The lane ends in a cave-in.
 	for i in range(index*2,8):
 		var x := 15-i*4.0
+		if index != 3 and x == -5: continue # Keep the pedestrian stripes clear.
 		piece(x,-2.09,2.14,1.86,.025,.17,"cc9965")
 		for k in [-1,1]:
 			piece(x-.75,-2.09,2.14+k*.23,.76,.025,.16,"cc9965")
