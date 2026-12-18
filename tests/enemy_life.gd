@@ -44,6 +44,18 @@ func _physics_process(_delta):
 	if tick == 1:
 		current_scene.get_node("HUD/Title").begin()
 		current_scene.get_node("Stage").stop()
+		# The build boots behind the title card, which holds the tree paused:
+		# press Enter the way a player does so bodies tick from the next frame.
+		var enter := InputEventKey.new()
+		enter.keycode = KEY_ENTER
+		enter.physical_keycode = KEY_ENTER
+		enter.pressed = true
+		Input.parse_input_event(enter)
+		var release := InputEventKey.new()
+		release.keycode = KEY_ENTER
+		release.physical_keycode = KEY_ENTER
+		Input.parse_input_event(release)
+		Input.flush_buffered_events()
 		return false
 	if tick == 2:
 		enemy = (load(GRUNT) as PackedScene).instantiate() as Enemy
@@ -72,6 +84,9 @@ func _physics_process(_delta):
 		waiting = (load(GRUNT) as PackedScene).instantiate() as Enemy
 		current_scene.add_child(waiting)
 		waiting.global_position = SPAWN + Vector3(-6.0, 0.0, 0.0)
+		# A body spawned in the scene picks the player up through `target_path`,
+		# so keeping it out of the fight means taking the target away.
+		waiting.target = null
 		waiting.activate(true)
 		return false
 	if tick < 3:

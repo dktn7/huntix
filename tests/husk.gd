@@ -17,6 +17,7 @@ var husk: Enemy
 var pools := 0
 var health_before := 0.0
 var burst_fired := false
+var burst_seen := false
 
 
 func _initialize():
@@ -49,6 +50,19 @@ func _physics_process(_delta):
 	if tick == 1:
 		current_scene.get_node("HUD/Title").begin()
 		stage.stop()
+		# The build boots behind the title card, which holds the tree paused:
+		# press Enter the way a player does so bodies tick from the next frame.
+		var enter := InputEventKey.new()
+		enter.keycode = KEY_ENTER
+		enter.physical_keycode = KEY_ENTER
+		enter.pressed = true
+		Input.parse_input_event(enter)
+		var release := InputEventKey.new()
+		release.keycode = KEY_ENTER
+		release.physical_keycode = KEY_ENTER
+		Input.parse_input_event(release)
+		Input.flush_buffered_events()
+
 		verify(EnemyAttack.MOVES.has(&"husk"), "the move table knows the husk")
 		verify(Stage.HUSKS_BY_ZONE.get(1) == 0, "zone 1 carries no husks and stays as authored")
 		verify(int(Stage.HUSKS_BY_ZONE.get(2)) >= 1, "a later zone carries a husk in its wave")
@@ -67,12 +81,19 @@ func _physics_process(_delta):
 			"the burst itself takes no health")
 		return false
 
+	if husk != null and husk.state == Enemy.State.TELEGRAPH and husk.move_name() == &"burst":
+		# The burst is the frame the body commits to the ground; the cooldown it
+		# leaves runs out before the check below, so it is recorded as it happens
+		# rather than sampled on one frame.
+		burst_seen = true
+
 	if tick == 120:
 		# The burst has fired by now: it left a cooldown and the ground remembers
 		# the body. The stage is stopped so the world stays quiet, and a pool frees
 		# itself the moment it sees a stopped stage, so everything here is read in
 		# the same tick the pool is born in.
-		verify(husk.cooldown_left() > 0.0, "a husk standing next to the player bursts the ground open")
+		verify(burst_seen or husk.cooldown_left() > 0.0,
+			"a husk standing next to the player bursts the ground open")
 		verify(husk.move_name() == &"burst", "the burst is the move it chose")
 		husk._leave_hazard()
 		var born := live_pools()

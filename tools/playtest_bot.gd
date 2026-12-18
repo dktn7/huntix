@@ -8,7 +8,9 @@ extends SceneTree
 #   godot --headless --fixed-fps 60 --script tools/playtest_bot.gd -- --profile=aggressive
 # Profiles: aggressive, cautious, masher.
 
-const MAX_TICKS := 60 * 150
+## Four courtyards and the boss is a longer run than one arena was: the bot also
+## walks between them now, so the cap covers the walking as well as the fights.
+const MAX_TICKS := 60 * 240
 const PROFILES := ["aggressive", "cautious", "masher"]
 const PAUSE_AT := 240
 
@@ -41,6 +43,7 @@ var wave_start := {}
 var wave_done := {}
 var down_ticks: Array = []
 var retreat_ticks := 0
+var route_ticks := 0
 var idle_ticks := 0
 var pause_spent := 0
 var pause_tested := false
@@ -365,6 +368,12 @@ func decide() -> void:
 	if paused:
 		# The tree is paused; the bot just waits for the resume key.
 		return
+	# A cleared wave opens the route: the stage waits for the player to walk into
+	# the next courtyard before the next wave, so the bot walks it the way a
+	# person does instead of standing in the one it just emptied.
+	if stage.route_open:
+		walk_route()
+		return
 	try_buy()
 	if stage.director:
 		max_attackers = maxi(max_attackers, stage.director.attackers().size())
@@ -430,6 +439,16 @@ func try_step(gap: float) -> void:
 	if magic and magic.can_cast(Magic.STEP):
 		tap(KEY_E)
 		next_step_tick = tick + 6
+
+
+## Walks east along the street until the stage opens the next courtyard. The
+## threshold only opens once the player is on the far side of the lane — the
+## near side stays walled until the courtyard behind is empty — so the bot walks
+## east and hugs that side instead of charging the wall in a straight line.
+func walk_route() -> void:
+	route_ticks += 1
+	var far := clampf((-4.0 - actor.global_position.z) * 0.25, -1.0, 1.0)
+	steer(Vector3(1.0, 0.0, far))
 
 
 func play_aggressive(target) -> void:
@@ -620,6 +639,8 @@ func report() -> void:
 		lines.append("| Boss fight time | %.1f s |" % stage.boss_fight_time)
 		lines.append("| Boss moves that hit | %s |" % (", ".join(moves) if not moves.is_empty() else "none"))
 		lines.append("| Boss rank | %s (+%d essence, +%d xp) |" % [stage.boss_grade, stage.boss_bonus_essence, stage.boss_bonus_xp])
+	if route_ticks > 0:
+		lines.append("| Route walked | %s on foot between courtyards |" % seconds(route_ticks))
 	if pause_tested:
 		lines.append("| Pause test | paused %s at %s, moved %.2f units while paused |" % [seconds(pause_spent), seconds(pause_start_tick), pause_move])
 	else:
