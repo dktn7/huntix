@@ -14,7 +14,7 @@ var lamps := {}
 var used := {}
 var report := ""
 var report_time := 0.0
-var roofs := {}
+var arcades := preload("res://arcade.gd").new()
 var stops: Array[Label3D] = []
 var cue := AudioStreamPlayer.new()
 
@@ -44,6 +44,7 @@ func light(at: Vector3, paint: String, power: float) -> OmniLight3D:
 
 func _ready():
 	name = "District"
+	add_child(arcades)
 	cue.bus = &"SFX"
 	add_child(cue)
 	add_child(preload("res://ruins.gd").new())
@@ -75,7 +76,6 @@ func _ready():
 	_wave(1,0,0)
 
 func bay(side: int):
-	arcade(side)
 	var paint := MINT if side < 0 else GOLD
 	var x := side*14.0
 	# Recessed ground floors stay open to both streets, with the upper
@@ -112,14 +112,8 @@ func _physics_process(dt: float):
 	metro_input()
 	var fighters := stage.live_targets()
 	fighters.append(actor)
+	arcades.update_cutaways(fighters)
 	for side in [-1,1]:
-		var clear := true
-		for fighter in fighters:
-			if fighter.position.x * side > 7.8 and fighter.position.z < 6.0:
-				clear = false
-				break
-		for piece in roofs[side]:
-			piece.visible = clear
 		var display: Label3D = displays[side]
 		display.visible = stage.state == Stage.RUNNING and actor.alive and not stage.entrance.active
 		if not display.visible: continue
@@ -200,41 +194,9 @@ func metro_input():
 			cue.play()
 			return
 
-func arcade(side: int):
-	var tint := MINT if side < 0 else GOLD
-	# Glazed upper floors, canopy, suspended wayfinding and service pipes.
-	var x := side*13.2
-	var first: int = city.get_child_count()
-	slab(x,3.92,6.45,7.9,.25,1.95,"252438")
-	slab(x,4.34,7.4,7.91,.91,.12,"161829")
-	slab(x,3.87,7.49,7.87,.053,.07,tint,true)
-	var header := sign_at(Vector3(x,4.34,7.5),"✚    EMERGENCY" if side < 0 else "ϟ    GRID   /   09",tint,.53)
-	var wreck := Sprite3D.new()
-	wreck.texture = preload("res://art/breach-rubble.png")
-	wreck.pixel_size = .0037
-	wreck.flip_h = side < 0
-	wreck.position = Vector3(x,5.74,7.28)
-	wreck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	city.add_child(wreck)
-	for i in [1,3,4]:
-		var sx: float = side*(9.97+i*1.28)
-		slab(sx,5.1,6.4,.095,1.4+i*.31,.13,"252534").rotation.z = side*(i-.9)*.21
-	for j in 3:
-		slab(side*16.1,1+j*.28,12,.15,.16,13,"999298")
-		slab(side*16,1+j*.28,12,.055,.04,13,tint,true)
-	for j in 2:
-		var post := side*(9.42+j*6.75)
-		slab(post,3.85,7.34,.13,.9,.14,"181926")
-		slab(post,3.45,7.36,.28,.08,.25,tint,true)
-	roofs[side] = [header]
-	for i in range(first,city.get_child_count()):
-		roofs[side].append(city.get_child(i))
-	light(Vector3(x,2.55,7),tint,3)
-
 func clear_shot():
-	for pieces in roofs.values():
-		for piece in pieces:
-			piece.hide()
+	for front in arcades.fronts.values():
+		front.hide()
 	for display in displays.values():
 		display.hide()
 	for stop in stops:

@@ -7,7 +7,19 @@ func _initialize():
 		quit(1)
 		return
 	var source := args[0]
-	for file in ["BuildingBlock_1","Building_3","debris-1"]:
+	var files := ["BuildingBlock_1","Building_3","debris-1"]
+	var maps := ["T_Buildings_002Diffuse","BAKE_Buildings_002Emissive"]
+	files.append_array(["BuildingBlock_2","BuildingBlock_18","BuildingBlock_19","BuildingBlock_24",
+		"SateliteDish","Advertising_5","Advertising_7","Sidewalk_Chunk_2","Sidewalk_Tile_1",
+		"construction-barrier","construction-cone","construction-light","light-curved","bridge-pillar"])
+	for atlas in ["Buildings_001","Props","Roads"]:
+		maps.append("T_"+atlas+"Diffuse")
+		maps.append("BAKE_"+atlas+"Emissive")
+	var palette := source.path_join("textures/props/city-breach/colormap.png")
+	if DirAccess.copy_absolute(palette,ProjectSettings.globalize_path("res://art/breach/colormap.png")) != OK:
+		quit(1)
+		return
+	for file in files:
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
 		var path := source.path_join("models/world/city-breach/"+file+".glb")
@@ -28,12 +40,13 @@ func _initialize():
 			image.generate_mipmaps()
 			mat.emission_texture = ImageTexture.create_from_image(image)
 		else:
-			mesh.surface_set_material(0,null)
+			for surface in mesh.get_surface_count():
+				mesh.surface_set_material(surface,null)
 		if ResourceSaver.save(mesh,"res://art/breach/"+file+".res",ResourceSaver.FLAG_COMPRESS) != OK:
 			quit(1)
 			return
 		scene.free()
-	for tex in ["T_Buildings_002Diffuse","BAKE_Buildings_002Emissive"]:
+	for tex in maps:
 		var image := Image.load_from_file(source.path_join("textures/props/city-breach/"+tex+"- 4K.png"))
 		image.resize(1024,1024,Image.INTERPOLATE_LANCZOS)
 		if image.save_webp("res://art/breach/"+tex+".webp",true,.96) != OK:

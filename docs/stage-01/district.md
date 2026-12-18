@@ -1,8 +1,16 @@
 # City Breach district prototype
 
-Built on the VRAEL introduction in 7b27403. This branch tests an expanded combat space and interactive streets before final environment art.
+The service buildings on `feat/breach-arcades` build on the VRAEL camera and phase work in 44768c3.
 
-![Street, Metro, containment lab, first aid, grid and return route](district.jpg)
+![Dabik crosses from the clinic to the substation](arcades.gif)
+
+The west clinic has green glass, a medical cross and a broken upper storey. Follow the raised pavement toward the amber shutters and satellite dish of Grid 09. Three lights on each fascia go dark when its station is spent. The blue M markers lead back to the north lab.
+
+This review holds enemy spawns and starts Dabik with partial health to show first aid, the crossing and the east cutaway. In combat, each building clears independently when any fighter moves behind it. The extra clearance before it reappears prevents flicker at the threshold. These are open service bays with scenic upper floors. The original walkable bounds, navigation and station costs are unchanged.
+
+![Clinic, Metro crossing, Grid 09 and east cutaway](arcades.jpg)
+
+[Earlier street and plaza study](district.jpg)
 
 The [City Breach brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) describes a containment failure. Look above the crossing for the collapsed lab, torn signage and still-burning cylinders. The Metro now occupies the dark opening below the cyan lights.
 
@@ -12,7 +20,7 @@ The [City Breach brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b0
 
 The recording uses accelerated waves to reach the boss quickly.
 
-The lab facade and foreground rubble are generated cutouts. The high-rises, damaged shopfronts and two smouldering debris piles use three original 3D models. In `firefront.gd`, rising flame shapes share an animation clock with flickering light. The southern flames fade as a fighter passes behind them. Fire continues through the boss introduction and freezes on player pause.
+The lab facade and foreground rubble are generated cutouts. The burning street uses the original high-rise, shopfront and smouldering debris meshes. The plaza adds 14 more legacy models. In `firefront.gd`, rising flame shapes share an animation clock with flickering light. The southern flames fade as a fighter passes behind them. Fire continues through the boss introduction and freezes on player pause.
 
 Godot adds smoke, intermittent steam, flickering light and seeded ground damage in `ruins.gd`. The narrow amber cracks are scenery. Only VRAEL’s combat pools cause fire damage. Rubble has no collision.
 
@@ -33,6 +41,7 @@ Use the project version of Godot 4.8. Run the standard route, facing and depth c
 
 ```sh
 godot --headless --fixed-fps 60 --script tests/district.gd
+godot --headless --fixed-fps 60 --script tests/arcades.gd
 godot --headless --fixed-fps 60 --script tests/entrance.gd
 godot --headless --fixed-fps 60 --script tests/entrance.gd -- far
 ```
@@ -41,9 +50,9 @@ The district scenario walks to the southern edge, checks enemy pursuit and simul
 
 ## Original world meshes
 
-The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The playable scene uses BuildingBlock_1, Building_3 and debris-1.
+The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The playable scene uses 17 meshes in `art/breach/`. The plaza uses four modular building sections, three rooftop and sign props, two pavement pieces, three construction props, a lamp and a pillar. The weathering shader adds soot to the original textures.
 
-To rebuild the three mesh resources and shared 1024 px textures from the legacy checkout, run the following in the Godot project. The input directory must include both models and textures from commit 0e381bc.
+To rebuild the mesh resources and shared 1024 px textures from the legacy checkout, run the following in the Godot project. The input directory must include both models and textures from commit 0e381bc.
 
 ```sh
 godot --headless --script tools/bake_breach.gd -- /path/to/huntix-legacy/assets
