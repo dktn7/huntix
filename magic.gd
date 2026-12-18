@@ -32,9 +32,9 @@ const BASE_MAX_MANA := 120.0
 const LEVEL_MANA_BONUS := 20.0
 ## Mana restored per second while the stage runs.
 const REGEN := 8.0
-## Mana restored by a landed light attack.
+## Mana restored by a landed light attack with the starter weapon.
 const LIGHT_HIT_MANA := 5.0
-## Shadow Step numbers.
+## Shadow Step numbers. `STEP_DAMAGE` is before the Umbral weapon buff.
 const STEP_COST := 15.0
 const STEP_COOLDOWN := 3.5
 const STEP_DAMAGE := 30.0
@@ -94,6 +94,14 @@ var clone_fast_cooldown := CLONE_FAST_COOLDOWN
 var bonus_mana := 0.0
 ## Shadow Step charges left before the cooldown starts.
 var step_charges: int = 1
+## Active weapon item. Starts as the unrolled Twin Curved Daggers.
+var weapon: Dictionary = Weapons.starter_item()
+## Mana restored by a landed light attack: weapon row mana plus Siphoning.
+var light_hit_mana: float = LIGHT_HIT_MANA
+## Shadow Step strike damage: 30 plus Umbral.
+var step_damage: float = STEP_DAMAGE
+
+var _step_bonus := 0.0
 
 var actor: CharacterBody3D
 var attack: Attack
@@ -117,7 +125,34 @@ func _ready() -> void:
 		attack.hit_landed.connect(_on_hit_landed)
 	if levels:
 		levels.leveled.connect(_on_leveled)
+	_apply_weapon_stats()
 	reset()
+
+
+## Makes `item` the active weapon and updates light-hit mana, Shadow Step
+## damage and clone cooldown buff from its stats, buffs and traits. Unknown
+## items fall back to the starter weapon.
+func set_weapon(item: Dictionary) -> void:
+	if Weapons.effective(item).is_empty():
+		weapon = Weapons.starter_item()
+	else:
+		weapon = Weapons.deserialize(Weapons.serialize(item))
+	_apply_weapon_stats()
+
+
+## Copy of the active weapon item.
+func weapon_item() -> Dictionary:
+	return weapon
+
+
+func _apply_weapon_stats() -> void:
+	var stats := Weapons.effective(weapon)
+	if stats.is_empty():
+		weapon = Weapons.starter_item()
+		stats = Weapons.effective(weapon)
+	light_hit_mana = float(stats["mana"])
+	_step_bonus = float(stats["step_bonus"])
+	step_damage = STEP_DAMAGE + _step_bonus
 
 
 func _physics_process(delta: float) -> void:
@@ -181,6 +216,7 @@ func reset() -> void:
 	clone_fast_cooldown = CLONE_FAST_COOLDOWN
 	bonus_mana = 0.0
 	step_charges = 1
+	step_damage = STEP_DAMAGE + _step_bonus
 	_holding = false
 	_hold = 0.0
 	_light_swing = false
@@ -339,7 +375,7 @@ func _cast_step() -> bool:
 		push = push.normalized() * STEP_PUSH
 	else:
 		push = Vector3.ZERO
-	var landed: bool = target.health.damage(STEP_DAMAGE, actor, push)
+	var landed: bool = target.health.damage(step_damage, actor, push)
 	if landed and stage != null and target == stage.boss:
 		stage.note_boss_move(&"step")
 	if mod_siphon:
@@ -364,7 +400,8 @@ func _spawn_trail(point: Vector3) -> void:
 
 func _cast_clone() -> bool:
 	mana -= CLONE_COST
-	clone_cooldown = clone_fast_cooldown if mod_clone_fast else CLONE_COOLDOWN
+	var base_cooldown := clone_fast_cooldown if mod_clone_fast else CLONE_COOLDOWN
+	clone_cooldown = Weapons.clone_cooldown(base_cooldown, weapon)
 	end_clone()
 	var raw_forward = actor.get("direction")
 	var forward: Vector3 = raw_forward if raw_forward is Vector3 and raw_forward.length() > 0.01 else Vector3.RIGHT
@@ -421,7 +458,7 @@ func _on_swung(_origin: Vector3, _toward: Vector3, heavy: bool) -> void:
 
 func _on_hit_landed(_target: Node, _damage: float, _at: Vector3) -> void:
 	if _light_swing and _running() and _actor_alive():
-		_add_mana(LIGHT_HIT_MANA)
+		_add_mana(light_hit_mana)
 
 
 func _add_mana(value: float) -> void:

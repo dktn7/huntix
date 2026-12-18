@@ -43,11 +43,12 @@ var attack: Attack
 var health: Health
 ## Flat maximum-health bonus from level-up cards (Iron Skin).
 var bonus_health: float = 0.0
+## Maximum-health change from the active weapon: trait (Void Reapers -15)
+## plus Vital.
+var weapon_hp_delta: float = 0.0
 ## Current level of each upgrade id. Starts at zero.
 var levels := {}
 
-var _base_light := 0.0
-var _base_heavy := 0.0
 var _base_health := 0.0
 
 
@@ -55,12 +56,20 @@ func _ready() -> void:
 	essence = get_node_or_null("../Essence") as Essence
 	attack = get_node_or_null("../../Dabik/Attack") as Attack
 	health = get_node_or_null("../../Dabik/Health") as Health
-	if attack:
-		_base_light = attack.light_damage
-		_base_heavy = attack.heavy_damage
 	if health:
 		_base_health = health.max_health
 	reset()
+
+
+## Sets the active weapon and recomputes maximum health. BLADES damage is
+## applied on `Attack` itself, so flat BLADES stays after the weapon roll and
+## buffs and before the Sharpened Edge card.
+func set_weapon(item: Dictionary) -> void:
+	var stats := Weapons.effective(item)
+	if stats.is_empty():
+		stats = Weapons.effective(Weapons.starter_item())
+	weapon_hp_delta = float(stats["max_hp_delta"])
+	_apply()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -132,20 +141,18 @@ func reset() -> void:
 		levels[id] = 0
 	bonus_health = 0.0
 	if attack:
-		attack.light_damage = _base_light
-		attack.heavy_damage = _base_heavy
+		attack.set_blade_level(0)
 	if health:
-		health.set_max_health(_base_health)
+		health.set_max_health(_base_health + weapon_hp_delta)
 	changed.emit()
 
 
 func _apply() -> void:
 	if attack:
-		attack.light_damage = _base_light + BLADE_LIGHT_BONUS * level_of(&"blades")
-		attack.heavy_damage = _base_heavy + BLADE_HEAVY_BONUS * level_of(&"blades")
+		attack.set_blade_level(level_of(&"blades"))
 	if health:
 		var before := health.max_health
-		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron") + bonus_health)
+		health.set_max_health(_base_health + IRON_HEALTH_BONUS * level_of(&"iron") + bonus_health + weapon_hp_delta)
 		var gained := health.max_health - before
 		if gained > 0.0:
 			health.heal(gained)
