@@ -754,6 +754,7 @@ func _circle(mult: float) -> void:
 
 
 func _move_to(point: Vector3, mult: float) -> void:
+	point = preload("res://street_obstacle.gd").approach(self, point, _body_radius())
 	var desired := _steering.arrive(global_position, point, speed * mult, )
 	desired += _neighbour_push()
 	desired = _stay_on_road(desired)

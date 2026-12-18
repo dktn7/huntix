@@ -13,7 +13,9 @@ var resting := Vector3.ZERO
 @onready var art: Sprite3D = hunter.get_node("Hunter")
 
 static func solid(parent: Node3D, at: Vector3, size: Vector3) -> StaticBody3D:
-	var body := StaticBody3D.new()
+	var body := preload("res://street_obstacle.gd").new()
+	body.half = Vector2(size.x,size.z)*.5
+	body.add_to_group(&"street_obstacles")
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size

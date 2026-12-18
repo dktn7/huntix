@@ -1,4 +1,14 @@
-# City Breach district prototype
+# City Breach service passages
+
+![Dabik at the clinic, Grid 09, the lab crossing and the clinic threshold](passages.jpg)
+
+The clinic and substation each have a 4.5-unit opening with 3.62 units of overhead clearance. Walk north from the plaza through the gap between the two piers, then back from the road. The upper floor cuts away for fighters. The four pier bases remain visible and solid. These are public passages. The upper rooms have no playable interior.
+
+The prototype clinic drawers carry the only care symbol. The breaker cabinet has a switch and vents. Stand beside either cabinet to see its action near the ground. At the north crossing, follow the blue lights into the Metro. The burning lab behind it has no floating sign.
+
+See [contact checks](contact.md) and the [world backlog](../world-building.md). Older images below predate the collision and doorway work.
+
+## Earlier studies from the district prototype
 
 ## South parapet
 

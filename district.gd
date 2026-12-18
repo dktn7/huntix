@@ -85,9 +85,13 @@ func bay(side: int):
 	# The eastern wall projects across the road when the camera scrolls.
 	# Let it cut away with the matching shop front.
 	var wall: Node3D = arcades.fronts[side]
-	arcades.trim(wall,Vector3(side*18,4,12),Vector3(3.2,8,14),"303047")
+	arcades.trim(wall,Vector3(side*17.17,1.98,12),Vector3(1.55,3.96,14),"303047")
+	# Roof service run follows the outer wall, visible from above.
+	for track in [-1,1]:
+		arcades.trim(wall,Vector3(side*17.17+track*.32,4.04,12),Vector3(.18,.16,13.87),"615965")
 	for i in 7:
-		arcades.trim(wall,Vector3(side*16.35,2.6,6+i*2),Vector3(.2,5.2,.23),"535066")
+		arcades.trim(wall,Vector3(side*17.17,4.14,6+i*2),Vector3(1.46,.09,.14),"262635")
+		arcades.trim(wall,Vector3(side*16.35,2,6+i*2),Vector3(.2,4,.23),"535066")
 		arcades.trim(wall,Vector3(side*16.34,2.1,7+i*2),Vector3(.15,3.6,1.64),"192339")
 		arcades.trim(wall,Vector3(side*16.2,3.85,7+i*2),Vector3(.15,.11,1.9),paint,true)
 	slab(side*13,.009,12,8,.012,9,"303246")
@@ -98,11 +102,23 @@ func bay(side: int):
 	Contact.solid(self,Vector3(x,.97,BAY_Z),Vector3(1.28,1.94,.68))
 	slab(x,.62,BAY_Z,1.28,1.24,.68,"18192a")
 	slab(x,.67,BAY_Z+.35,1,.82,.03,"393855")
-	slab(x,1.27,BAY_Z,1.36,.1,.78,paint,true)
+	# Clinic drawers and a vented breaker cabinet share a protected plinth.
+	slab(x,.09,BAY_Z,1.34,.18,.73,"303044")
+	slab(x,1.27,BAY_Z,1.34,.1,.73,"6c6870")
+	slab(x,1.22,BAY_Z+.37,.97,.046,.02,paint,true)
+	if side < 0:
+		for row in 2:
+			slab(x,.47+row*.4,BAY_Z+.38,.94,.35,.04,"81818b")
+			slab(x,.54+row*.4,BAY_Z+.41,.46,.078,.04,"242531")
+	else:
+		for row in 4:
+			slab(x-.13,.41+row*.16,BAY_Z+.39,.55,.065,.08,"191920")
+		slab(x+.31,.66,BAY_Z+.39,.15,.55,.07,"211f25")
+		slab(x+.31,.79,BAY_Z+.44,.18,.12,.08,"bb6335")
 	slab(x,1.63,BAY_Z,1.12,.64,.22,"121624")
 	sign_at(Vector3(x,1.65,BAY_Z+.14),"✚" if side < 0 else "⚡",paint,.56)
 	lamps[side] = light(Vector3(x,2.3,BAY_Z),paint,3.8)
-	var display := sign_at(Vector3(x,3.54,BAY_Z),"",paint,.38)
+	var display := sign_at(Vector3(side*11.75,.19,BAY_Z+3.18),"",paint,.38)
 	display.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	displays[side] = display
 
