@@ -867,6 +867,8 @@ func _shoot() -> void:
 	var holder := get_parent()
 	if holder == null:
 		return
+	# The bolt is drawn in the element of the zone the fight is in.
+	bolt.element = _zone_element()
 	holder.add_child(bolt)
 	bolt.global_position = global_position + Vector3.UP * 1.45
 	# The move table owns what a bolt is worth on top of the scene's damage, so a
@@ -1242,6 +1244,18 @@ func _leave_hazard() -> void:
 		pool.set("damage_mult", attack.damage_mult)
 	holder.add_child(pool)
 	pool.global_position = Vector3(global_position.x, 0.05, global_position.z)
+
+
+## Element this body's bolts are thrown in: the element of the zone it fights in,
+## read off the stage. A body with no stage throws the Spire's lightning.
+func _zone_element() -> StringName:
+	var holder := get_parent()
+	if holder == null:
+		return Elements.LIGHTNING
+	var stage := holder.get_node_or_null("Stage") as Stage
+	if stage == null and holder.get_parent() != null:
+		stage = holder.get_parent().get_node_or_null("Stage") as Stage
+	return stage.zone_element() if stage != null else Elements.LIGHTNING
 
 
 ## True when the move being wound up leaves a hazard instead of swinging for one.

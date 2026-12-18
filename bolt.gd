@@ -26,8 +26,14 @@ var team := "enemy"
 var shooter: Node
 ## Flat unit vector the bolt travels along.
 var direction := Vector3.RIGHT
+## Element of the head, its trail and the burst it leaves where it lands. A
+## stage sets it from the zone it is fighting in, so the Spire's bolts throw
+## lightning and the Ruin Den's bolts burn.
+@export var element: StringName = Elements.LIGHTNING
 
 var _age := 0.0
+var _trail: CPUParticles3D
+var _looked := false
 
 
 ## Points the bolt from `from` toward `toward`. The ranged enemy calls this
@@ -40,6 +46,63 @@ func setup(owner_node: Node, toward: Vector3, hit_damage: float = -1.0) -> void:
 	direction = flat.normalized() if flat.length() > 0.01 else Vector3.RIGHT
 	if owner_node is Node3D:
 		team = str(owner_node.get("team"))
+	_look()
+	# A bolt added to the scene before it was pointed still needs its trail sent
+	# the right way.
+	if _trail != null:
+		_trail.direction = -direction
+
+
+func _ready() -> void:
+	_look()
+
+
+## Gives the bolt a body of its own: a glowing head in its element and a trail of
+## motes that stay where they were let go, so a bolt crossing the road leaves a
+## streak instead of a floating bead. Built once, when the bolt joins the tree.
+func _look() -> void:
+	if _looked or not is_inside_tree():
+		return
+	_looked = true
+	var head := MeshInstance3D.new()
+	head.name = "Head"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(radius, radius) * 3.4
+	quad.material = Fx.glow_material(element, Fx.SHARD)
+	head.mesh = quad
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(head)
+	_trail = CPUParticles3D.new()
+	_trail.name = "Trail"
+	_trail.amount = 26
+	_trail.lifetime = 0.26
+	_trail.local_coords = false
+	_trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_trail.emission_sphere_radius = radius * 0.35
+	_trail.direction = -direction
+	_trail.spread = 8.0
+	_trail.gravity = Vector3.ZERO
+	_trail.initial_velocity_min = 0.08
+	_trail.initial_velocity_max = 0.35
+	_trail.scale_amount_min = 0.4
+	_trail.scale_amount_max = 1.0
+	_trail.color_ramp = Fx.ramp(element, 0.8)
+	_trail.emission_sphere_radius = radius * 0.5
+	_trail.mesh = Fx.particle_mesh(Fx.DOT, radius * 1.1)
+	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_trail.emitting = true
+	add_child(_trail)
+
+
+## The burst a bolt leaves where it lands, in its own element.
+func _impact(at: Vector3) -> void:
+	var holder := get_parent()
+	if holder == null or not is_instance_valid(holder) or not holder.is_inside_tree():
+		return
+	Fx.burst(holder, element, at, {
+		"count": 12, "life": 0.24, "size": 0.14, "shape": Fx.STAR,
+		"speed": 2.2, "radius": 0.14,
+	})
 
 
 func _physics_process(dt: float) -> void:
@@ -60,6 +123,7 @@ func _physics_process(dt: float) -> void:
 		var source: Node = shooter if is_instance_valid(shooter) else null
 		if health.damage(damage, source, direction * push):
 			hit_landed.emit(body, damage)
+			_impact(global_position)
 			queue_free()
 			return
 

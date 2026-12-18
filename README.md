@@ -113,6 +113,7 @@ godot --headless --fixed-fps 60 --script tests/animation.gd
 godot --headless --fixed-fps 60 --script tests/elements.gd
 godot --headless --fixed-fps 60 --script tests/fx.gd
 godot --headless --fixed-fps 60 --script tests/hazard_look.gd
+godot --headless --fixed-fps 60 --script tests/world_fx.gd
 python3 tools/build_audio.py
 godot --headless --fixed-fps 60 --script tools/playtest_bot.gd -- --profile=aggressive
 tests/cloud.sh

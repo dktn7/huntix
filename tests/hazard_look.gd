@@ -85,6 +85,45 @@ func check_footprint() -> void:
 		verify(not (flame.get_shader_parameter("fill") as Color).is_equal_approx(ElementZone.INK), "the element tone is not the ink it is outlined with")
 
 
+func layout_of(zone: ElementZone) -> Array:
+	var out := []
+	var dressing := zone.get_node_or_null("Dressing")
+	if dressing == null:
+		return out
+	for child in dressing.get_children():
+		out.append([child.name, child.position.snapped(Vector3.ONE * 0.01)])
+	return out
+
+
+func check_dressing() -> void:
+	for zone in zones:
+		if zone == null:
+			continue
+		var dressing := zone.get_node_or_null("Dressing") as Node3D
+		verify(dressing != null, "%s leaves debris lying in it" % zone.element)
+		if dressing == null:
+			continue
+		var chunks := 0
+		var props := 0
+		var inside := true
+		for child in dressing.get_children():
+			verify(child.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no %s debris casts a shadow" % zone.element)
+			if str(child.name).begins_with("Chunk"):
+				chunks += 1
+			elif str(child.name).begins_with("Prop"):
+				props += 1
+			if Vector2(child.position.x, child.position.z).length() > zone.radius:
+				inside = false
+		verify(chunks >= 4 and chunks <= HazardDressing.MAX_CHUNKS, "%s puts a handful of lumps down, not a field of them" % zone.element)
+		verify(props == int(HazardDressing.PROPS.get(zone.element, 3)), "%s stands its own props among the debris" % zone.element)
+		verify(inside, "every piece of %s debris lies inside the hazard it belongs to" % zone.element)
+	var first: ElementZone = zones[0]
+	var rebuilt := FirePool.new()
+	current_scene.add_child(rebuilt)
+	verify(layout_of(first) == layout_of(rebuilt) and layout_of(first).size() > 0, "a hazard of the same element breaks the same way twice")
+	rebuilt.queue_free()
+
+
 func check_guards() -> void:
 	var odd := ElementZone.new()
 	odd.element = &"frost"
@@ -135,6 +174,7 @@ func _physics_process(_delta):
 		return false
 	if tick == 3:
 		check_footprint()
+		check_dressing()
 		check_guards()
 		return false
 	if tick == 30:

@@ -53,6 +53,15 @@ const CORRUPTED_BY_ZONE := {1: 0, 2: 0, 3: 1, 4: 2}
 ## Husks a wave carries by zone. Zone 1 keeps the authored three bodies: the
 ## ground-denial body arrives with the zone that has ground to deny.
 const HUSKS_BY_ZONE := {1: 0, 2: 1, 3: 1, 4: 2}
+## Element each zone speaks in: its ground hazards, its ranged bolts and the
+## motes its husks leave. The Ruin Den burns, the Shadow Core bleeds violet, the
+## Vault tears, the Thunder Spire throws lightning.
+const ELEMENT_BY_ZONE := {
+	1: Elements.FLAME,
+	2: Elements.SHADOW,
+	3: Elements.VOID,
+	4: Elements.LIGHTNING,
+}
 ## Sum of the enemies in WAVES plus the zone boss.
 const TOTAL := 12
 ## Boss scene used after the last wave.
@@ -650,6 +659,12 @@ func _clear_boss() -> void:
 		boss.dismiss()
 		boss.queue_free()
 	boss = null
+
+
+## Element this zone speaks in, from `ELEMENT_BY_ZONE`. Unknown zones read as
+## void, the Shadow Core's own element.
+func zone_element() -> StringName:
+	return ELEMENT_BY_ZONE.get(zone, Elements.VOID)
 
 
 ## Records that move `id` damaged the boss during the boss fight.

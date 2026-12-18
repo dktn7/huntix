@@ -196,9 +196,14 @@ strip.surface_end()
 - **Landed hit** — `Fx.burst(self, Elements.SHADOW, at, {"count": 20, "life": 0.26, "shape": Fx.DOT})`.
   This is what `City.impact_fx` does.
 - **Ground zone** — make an `ElementZone` subclass and open it through
-  `Stage.open_zone(element, at, credit, mult)`; the footprint and the motes come
-  with it. See `fire_pool.gd`, `bleed_zone.gd`, `void_zone.gd`, `storm_zone.gd`,
-  and `hazard.gdshader` for the shape each element draws on the deck.
+  `Stage.open_zone(element, at, credit, mult)`; the footprint, the motes and the
+  debris lying in it come with the zone. See `fire_pool.gd`, `bleed_zone.gd`,
+  `void_zone.gd`, `storm_zone.gd`, `hazard.gdshader` for the stain each element
+  draws on the deck and `hazard_dressing.gd` for the lumps and props standing in
+  it. A hazard that hurts the ground has to look like ground.
+- **Ranged bolt** — `Bolt` draws itself through `Fx`: a head in `Elements` tone and
+  a trail of motes. It takes its element from the zone the fight is in
+  (`Stage.zone_element()`); set `bolt.element` before adding it to the tree.
 - **Zone pulse** — `Fx.ring(zone.get_parent(), zone.element, zone.global_position, {"radius": zone.radius, "grow": 0.4, "life": 0.25})`.
 - **Personal aura** — `Fx.aura(actor, Elements.VOID, {"count": 12, "radius": 0.65})`.
   Keep the returned node if you need to end it early: `aura.queue_free()`.

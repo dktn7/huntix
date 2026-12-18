@@ -384,9 +384,26 @@ func _cast_step() -> bool:
 			health.heal(siphon_heal)
 	if mod_trail:
 		_spawn_trail(landing)
+	_cast_flash(landing, target.global_position)
 	mana_changed.emit(mana, max_mana)
 	spell_cast.emit(STEP)
 	return true
+
+
+## The two halves of a Shadow Step on screen: a shadow ring the hunter leaves
+## where it lands and a burst on the body that took the blow. Presentation only —
+## it reads no health and hands none out.
+func _cast_flash(at: Vector3, hit_at: Vector3) -> void:
+	var holder := actor.get_parent() if actor != null else null
+	if holder == null or not holder.is_inside_tree():
+		return
+	Fx.ring(holder, Elements.SHADOW, Vector3(at.x, 0.06, at.z), {
+		"radius": 0.4, "grow": 1.2, "life": 0.34, "alpha": 0.75,
+	})
+	Fx.burst(holder, Elements.SHADOW, Vector3(hit_at.x, 0.9, hit_at.z), {
+		"count": 14, "life": 0.26, "size": 0.15, "shape": Fx.STAR,
+		"speed": 2.4, "radius": 0.2,
+	})
 
 
 func _spawn_trail(point: Vector3) -> void:
@@ -414,6 +431,9 @@ func _cast_clone() -> bool:
 	if actor.get_parent():
 		actor.get_parent().add_child(decoy)
 		decoy.global_position = spawn
+		Fx.aura(decoy, Elements.SHADOW, {
+			"count": 10, "radius": 0.55, "height": 0.9, "life": 0.8, "alpha": 0.8,
+		})
 	clone_left = CLONE_DURATION + (clone_long_bonus if mod_clone_long else 0.0)
 	if stage:
 		for enemy in stage.enemies:

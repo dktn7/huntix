@@ -92,6 +92,7 @@ func _ready() -> void:
 		_tick_left = tick_interval
 	_ensure_disc()
 	_ensure_fx()
+	HazardDressing.dress(self)
 
 
 ## Keeps the tick loop finite: an interval of zero would spin `_physics_process`
