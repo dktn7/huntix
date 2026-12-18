@@ -6,7 +6,8 @@ the three layers that make a zone, so a new zone is built once rather than
 invented three times.
 
 Written after checking the code rather than the plans: everything named here is in
-the tree, with the file that owns it. It sits on the zone stack, because
+the tree, with the file that owns it, and the zone designs were read out of the
+legacy docs rather than remembered. It sits on the zone stack, because
 `ELEMENT_BY_ZONE`, `ZONE_HAZARD` and the void and storm zones only exist there.
 
 ## What exists today
@@ -63,26 +64,44 @@ fight can happen.
 
 ## The three unbuilt zones
 
-| Zone | Name in code | Element | Ground hazard | World |
+The design material exists and does not have to be invented:
+`huntix-legacy/docs/ZONES.md` is the zone table and `huntix-legacy/docs/zones/`
+holds a file per zone. They are read-only reference, as the repo rules say. What
+follows is only what those files specify.
+
+| Zone | Legacy name | Boss | Tone and palette | Ground |
 | --- | --- | --- | --- | --- |
-| 2 | Ruin Den | flame (per `ELEMENT_BY_ZONE`) | `FirePool` per `ZONE_HAZARD` | not built |
-| 3 | Shadow Core | shadow | `VoidZone` per `ZONE_HAZARD` | not built |
-| 4 | Thunder Spire | lightning | `StormZone` per `ZONE_HAZARD` | not built |
+| 1 | City Breach | VRAEL | broken street, charcoal and orange fire glow, cracked asphalt with gate fissures | fire pools from the boss |
+| 2 | Ruin Den | ZARTH, earth tank | collapsed utility tunnels, grey and brown with faint green gate glow, dust haze | rubble columns narrow the fighting floor at the edges; no elemental ground |
+| 3 | Shadow Core | KIBAD, rogue angel | the void between worlds, black and deep purple with white cracks and silver light; floating debris that orients toward the boss, shadow tendrils that do not block movement, silver cracks that brighten with his bursts | shadow pools, visual only in the legacy MVP |
+| 4 | Thunder Spire | THYXIS, thunder beast | a storm ridge above the city, dark navy and electric blue with white lightning; paw prints pressed into fused stone, scorched resting circles, wind-blown debris | storm charge |
 
-Two things need the owner before these can be built honestly:
+The rosters are written down too — the Ruin Den introduces the ranged body as a
+Debris Caster whose rubble throw stuns for 0.3 s, and pairs it with Rubble Shards
+and Foundation Blocks. Both later bosses restructure their arena rather than
+standing in it: ZARTH closes the walls in his second phase, KIBAD's entry floods
+the zone with white-gold light.
 
-- **The layouts and the lore.** The only written world material in the repo is
-  [city-bible.md](city-bible.md), and it describes *City Breach* — the material
-  flow into the containment lab, the freight hoist, the pipes. There is no
-  equivalent for zones 2 to 4, and `huntix-legacy` has not been mined for them
-  yet. Inventing their look would break the rule that art direction comes from
-  the legacy docs.
-- **An element disagreement in the code.** `ELEMENT_BY_ZONE` says zone 2 speaks
-  shadow and zone 3 void; `ZONE_HAZARD` says zone 2's husks leave a *fire pool*
-  and zone 3's leave a void rift. Both cannot be right: either the Ruin Den burns
-  and the names in the comment above `ELEMENT_BY_ZONE` shift by one, or zone 2 is
-  the Shadow Core and its husks should leave a shadow ground effect, which does
-  not exist yet (`BleedZone` is enemy-only and takes no scene).
+What is missing is not design, it is build: no courtyards, landmarks or light for
+zones 2 to 4, no ZARTH, KIBAD or THYXIS scene, and no art for any of it.
+
+## An element mapping that fights the design
+
+The code disagrees with the legacy table, and guessing would bake the mistake
+into a zone:
+
+- `ELEMENT_BY_ZONE` reads `{1: flame, 2: shadow, 3: void, 4: lightning}` and its
+  comment names a "Vault" that does not exist — the legacy zones are City Breach,
+  Ruin Den, Shadow Core and Thunder Spire.
+- `ZONE_HAZARD` reads `{2: flame, 3: void, 4: lightning}`. The legacy Ruin Den's
+  hazard is physical — rubble that narrows the floor — so a fire pool under its
+  husks contradicts the design.
+
+The reading that matches both zone 1's behaviour and the legacy table: zone 1
+City Breach flame, zone 2 Ruin Den physical or stone, zone 3 Shadow Core void,
+zone 4 Thunder Spire lightning. That is one line in `stage.gd` plus a decision
+on what the Ruin Den's husks leave behind, and it belongs to whoever owns the
+element table.
 
 ## Division of work
 
