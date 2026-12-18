@@ -95,9 +95,19 @@ a line they step out of. The lane is a `top_level` mesh: VRAEL never turns his
 node, only his sprite, so a child rotation would read as a twist. It stays on the
 road through the dash and clears when the dash is spent.
 
-His idle row is redrawn from the generator with the ember-eaten face, the fused
-pauldrons and the hunched stance `BOSSES.md` asks for; the remaining rows are
-still the earlier drawing until they are generated the same way.
+His whole sheet is now redrawn: ten rows, every one of them a generated strip
+rather than a patchwork of the earlier drawing. The six that were still standing
+poses — `charge_windup`, `charge_active`, `recover`, `hurt`, `dead` and
+`pool_spawn` — were generated against a **character reference** in Flow rather
+than against a single strip. That is what changed: a bare reference image anchors
+the body but leaves the model free to repeat the pose it saw, which is why the
+crouch and the death came back as standing figures on every earlier attempt. A
+registered character does not.
+
+The rows read as the fight does: the wind-up sinks him into a coiled crouch, the
+charge is a bull-rush with one shoulder leading, recovery drags him upright, the
+death goes down through a knee and lands flat, and `pool_spawn` drives a fist into
+the road and bursts it.
 
 Fire pools fire on their own (`_physics_process`), free themselves after
 `DURATION`, and free themselves at once when the stage is no longer `RUNNING`.
