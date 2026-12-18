@@ -40,7 +40,7 @@ These clips show the original gates and encounter order before the floors were e
 
 | Encounter | Landmark | Enemies |
 | --- | --- | --- |
-| Wave 1 · Metro 04 | Blue station markers, wrecked shuttle, clinic and Grid 09 | Four grunts |
+| Wave 1 · Metro 04 | Blue station markers, wrecked shuttle, clinic and east passage | Four grunts |
 | Wave 2 · Freight Yard | Braced crates against the loading shutters | Three grunts and one ranged attacker |
 | Wave 3 · Cooling Works | Blue supply pipes venting steam | Two grunts and a bruiser |
 | Containment | Orange furnace grilles and the breach shutter | VRAEL, two phases |

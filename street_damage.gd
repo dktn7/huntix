@@ -118,7 +118,7 @@ func fly(t: float, bit: MeshInstance3D, start: Vector3, end: Vector3, duration: 
 	bit.rotation = Vector3(PI*t,angle*t,TAU*t)
 
 func vent(at: Vector3):
-	# A single pressure wave, with friendly fire disabled like Grid 09.
+	# A single pressure wave, with friendly fire disabled.
 	var jet := CPUParticles3D.new()
 	jet.amount = 64
 	jet.lifetime = .65

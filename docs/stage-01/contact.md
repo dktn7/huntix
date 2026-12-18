@@ -2,7 +2,7 @@
 
 [Watch the scripted collision check](contact.gif)
 
-Run into either service terminal, a passage pier or the rails beside the south Metro stairs. Dabik stops on a direct approach and slides on an angle. The centre of the stairs remains clear. Hold against a wall and the impact should settle instead of looping.
+Run into the clinic terminal, a passage pier or the rails beside the south Metro stairs. Dabik stops on a direct approach and slides on an angle. The centre of the stairs remains clear. Hold against a wall and the impact should settle instead of looping.
 
 - **Scenery** gives a cool flash and a muted thud. The existing arena limits also give feedback when the gate is closed. Open passages, loose debris, ground markings and background props stay passable.
 - **Enemies** use their existing body shapes. Running into one gives an amber contact mark and a short recoil on Dabik. Bumping causes no damage, stun or knockback. Combat still resolves through the attack system.

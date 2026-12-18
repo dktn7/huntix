@@ -87,15 +87,15 @@ func build(side: int):
 	trim(block,Vector3(x,3.75,6.28),Vector3(8.3,.26,3.25),"282530")
 	trim(block,Vector3(x,4.12,7.67),Vector3(8.14,.71,.52),"181725")
 	trim(block,Vector3(x,3.77,7.97),Vector3(4.5,.045,.085),tint,true)
-	var text: Label3D = district.sign_at(Vector3(x,4.12,7.97),"CLINIC" if west else "GRID 09",tint,.39)
-	text.reparent(block)
-	headers[side] = text
 	supply[side] = []
-	for i in 3:
-		var bar := trim(block,Vector3(x+(3.44-i*.22)*side,4.12,7.98),Vector3(.1,.25,.04),tint,true)
-		bar.material_override = bar.mesh.material.duplicate()
-		supply[side].append(bar)
 	if west:
+		var text: Label3D = district.sign_at(Vector3(x,4.12,7.97),"CLINIC",tint,.39)
+		text.reparent(block)
+		headers[side] = text
+		for i in 3:
+			var bar := trim(block,Vector3(x+(3.44-i*.22)*side,4.12,7.98),Vector3(.1,.25,.04),tint,true)
+			bar.material_override = bar.mesh.material.duplicate()
+			supply[side].append(bar)
 		place(block,WINDOWS,Vector3(x-.35,4.28,6),Vector3(.012,.009,.012),"Buildings_002",.02,-.065)
 	else:
 		place(block,GARAGE,Vector3(x+.8,4.02,6),Vector3(.015,.011,.013),"Buildings_001",-.08,.035)
@@ -170,6 +170,7 @@ func _process(dt):
 		var dip := .28 if fmod(clock+side+2,5.7)<.12 else 1.0
 		indicators[side].light_energy = (.35 if spent else 2.7)*dip
 		var tint := Color(district.MINT if side < 0 else district.GOLD)
+		if not headers.has(side): continue
 		headers[side].modulate = Color("9a9298") if spent else tint
 		for bar in supply[side]:
 			bar.material_override.albedo_color = Color("3a3540") if spent else tint

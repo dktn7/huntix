@@ -1,10 +1,10 @@
 # City Breach service passages
 
-![Dabik at the clinic, Grid 09, the lab crossing and the clinic threshold](passages.jpg)
+![Dabik at the clinic, east passage, the lab crossing and the clinic threshold](passages.jpg)
 
 The clinic and substation each have a 4.5-unit opening with 3.62 units of overhead clearance. Walk north from the plaza through the gap between the two piers, then back from the road. The upper floor cuts away for fighters. The four pier bases remain visible and solid. These are public passages. The upper rooms have no playable interior.
 
-The prototype clinic drawers carry the only care symbol. The breaker cabinet has a switch and vents. Stand beside either cabinet to see its action near the ground. At the north crossing, follow the blue lights into the Metro. The burning lab behind it has no floating sign.
+The prototype clinic drawers carry the only care symbol. The east passage is open and has no interaction. At the north crossing, follow the blue lights into the Metro. The burning lab behind it has no floating sign.
 
 See [contact checks](contact.md) and the [world backlog](../world-building.md). Older images below predate the collision and doorway work.
 
@@ -16,7 +16,7 @@ See [contact checks](contact.md) and the [world backlog](../world-building.md). 
 
 ![Dabik walks past the stalled Metro shuttle and broken deck](shuttle.gif)
 
-This branch builds on `feat/breach-arcades` at 016df0d. Walk south to the parapet, then east from the clinic. Match the destination plate to the Metro and follow the exposed pipes past the break. Spend Grid 09 with an enemy in range and return to the east side. The amber lamps should go out while the fires continue. Restarting restores power. The bridge and piers use legacy meshes. The shuttle is an original Godot model. The lane beyond the rail has no collision or damage triggers.
+This branch builds on `feat/breach-arcades` at 016df0d. Walk south to the parapet, then east from the clinic. Match the destination plate to the Metro and follow the exposed pipes past the break. The amber warning lights remain on. The bridge and piers use legacy meshes. The shuttle is an original Godot model. The lane beyond the rail has no collision or damage triggers.
 
 Run `godot --headless --fixed-fps 60 --script tests/evacuation.gd` to check power states. The GIF uses simulated movement with spawns suspended. Reproduce it with `godot --path . --fixed-fps 12 --script tests/shuttle_walk.gd --write-movie .godot/walk.png`.
 
@@ -26,11 +26,11 @@ The service buildings on `feat/breach-arcades` build on the VRAEL camera and pha
 
 ![Dabik crosses from the clinic to the substation](arcades.gif)
 
-The west clinic has green glass, a medical cross and a broken upper storey. Follow the raised pavement toward the amber shutters and satellite dish of Grid 09. Three lights on each fascia go dark when its station is spent. The blue M markers lead back to the north lab.
+The west clinic has green glass, a medical cross and a broken upper storey. Follow the raised pavement toward the amber shutters and satellite dish on the east side. The blue M markers lead back to the north lab.
 
 This review holds enemy spawns and starts Dabik with partial health to show first aid, the crossing and the east cutaway. In combat, each building clears independently when any fighter moves behind it. The extra clearance before it reappears prevents flicker at the threshold. These are open service bays with scenic upper floors. The original walkable bounds, navigation and station costs are unchanged.
 
-![Clinic, Metro crossing, Grid 09 and east cutaway](arcades.jpg)
+![Clinic, Metro crossing, east passage and east cutaway](arcades.jpg)
 
 [Earlier street and plaza study](district.jpg)
 
@@ -53,9 +53,8 @@ Start a hunt and follow the crossing south with S or the left stick. Dabik can n
 | Metro 04, cyan-lit opening west of the crossing | Travel directly to South Plaza |
 | South stairs at the end of the arrows | Return to North Labs |
 | West emergency bay, mint cross | Restore up to 35% of max health once per run |
-| East substation, amber bolt | Hit enemies within seven units of the terminal for 35 damage once per run |
 
-A full health meter or a pulse with no valid targets leaves the charge available. The Metro works in both directions throughout combat. The trip is instantaneous and the fight continues. The service bays are open to the plaza. The upper floors and northern shopfronts are scenery. The structures, signage and surface materials are provisional. The review stills use fixed camera positions with the wave announcement hidden.
+A full health meter leaves the charge available. The Metro works in both directions throughout combat. The trip is instantaneous and the fight continues. The service bays are open to the plaza. The upper floors and northern shopfronts are scenery. The structures, signage and surface materials are provisional. The review stills use fixed camera positions with the wave announcement hidden.
 
 ## Reproduction
 
