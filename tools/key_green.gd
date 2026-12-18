@@ -47,10 +47,13 @@ func _initialize() -> void:
 		for x in image.get_width():
 			var colour := image.get_pixel(x, y)
 			var lead := colour.g * 255.0 - maxf(colour.r, colour.b) * 255.0
-			if colour.g * 255.0 < FLOOR or lead <= THRESHOLD:
+			# The ramp starts below the threshold, so a pixel just short of it keeps
+			# its colour at partial alpha instead of being skipped and left opaque.
+			var ramp := THRESHOLD - SOFT
+			if colour.g * 255.0 < FLOOR or lead <= ramp:
 				continue
 			keyed += 1
-			var soft := clampf((lead - (THRESHOLD - SOFT)) / SOFT, 0.0, 1.0)
+			var soft := clampf((lead - ramp) / SOFT, 0.0, 1.0)
 			image.set_pixel(x, y, Color(colour.r, colour.g, colour.b, 1.0 - soft))
 	var error := image.save_png(ProjectSettings.globalize_path(to))
 	if error != OK:

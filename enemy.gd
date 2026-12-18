@@ -697,7 +697,10 @@ func _shoot() -> void:
 		return
 	holder.add_child(bolt)
 	bolt.global_position = global_position + Vector3.UP * 1.45
-	bolt.setup(self, direction, bolt_damage)
+	# The move table owns what a bolt is worth on top of the scene's damage, so a
+	# corrupted body's bolt is the same bolt made heavier.
+	var scale := float(_move_data.get("damage", 1.0))
+	bolt.setup(self, direction, bolt_damage * scale)
 
 
 ## Keeps the body on the street. Knockback and back-away steps would otherwise
@@ -859,7 +862,7 @@ func _capture_material() -> void:
 func _glow(colour: Color) -> void:
 	_glow_colour = colour
 	if _sprite:
-		_sprite.modulate = Color.WHITE.lerp(colour, 0.45)
+		_sprite.modulate = Color.WHITE.lerp(colour, 0.45) * breed_tint
 		return
 	if _material == null:
 		return
@@ -955,7 +958,7 @@ func _draw_preview() -> void:
 ## reads at a glance even with a placeholder body.
 func _pulse(progress: float, dt: float) -> void:
 	if _sprite:
-		_sprite.modulate = Color.WHITE.lerp(_glow_colour, 0.35 + 0.65 * progress)
+		_sprite.modulate = Color.WHITE.lerp(_glow_colour, 0.35 + 0.65 * progress) * breed_tint
 	elif _material:
 		_material.emission_energy_multiplier = 0.6 + 2.2 * progress
 	if _preview and _preview.visible and _preview_material:
@@ -967,7 +970,7 @@ func _pulse(progress: float, dt: float) -> void:
 
 func _glow_off() -> void:
 	if _sprite:
-		_sprite.modulate = Color.WHITE
+		_sprite.modulate = breed_tint
 	if _material:
 		_material.emission_enabled = false
 		_material.emission_energy_multiplier = 0.0

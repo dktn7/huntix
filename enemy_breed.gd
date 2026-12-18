@@ -60,15 +60,20 @@ const CORRUPTION_WASH := Color(1.0, 0.86, 1.05)
 ## the same fields `EnemyAttack.MOVES` carries, so a breed rewrites a swing's
 ## shape or timing without a second table. The override is read through
 ## `EnemyAttack.move_for(kind, move, breed)`.
+##
+## `arc`, `active` and `push` name the value; `telegraph`, `reach` and `damage`
+## are multipliers on the scene's numbers, so they scale the base move. Only the
+## fields the fight actually reads belong here: a bolt carries no wind-up of its
+## own, so a breed does not pretend to change one.
 const MOVES := {
 	ZONE: {
 		&"grunt": {&"swipe": {"arc": 150.0, "active": 0.11}},
-		&"ranged": {&"bolt": {"push": 0.0, "active": 0.12}},
-		&"bruiser": {&"slam": {"reach": 1.15}, &"shove": {"telegraph": 0.8}},
+		&"ranged": {&"bolt": {"push": 0.0}},
+		&"bruiser": {&"slam": {"reach": 1.15}},
 	},
 	CORRUPTION: {
 		&"grunt": {&"swipe": {"damage": 1.25, "push": 3.4, "active": 0.14}},
-		&"ranged": {&"bolt": {"damage": 1.25, "active": 0.14}},
+		&"ranged": {&"bolt": {"damage": 1.25}},
 		&"bruiser": {&"slam": {"damage": 1.2, "push": 6.0}, &"shove": {"push": 7.5}},
 	},
 }

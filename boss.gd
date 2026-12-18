@@ -435,6 +435,9 @@ func _drop_pools() -> void:
 func _enter_phase_two() -> void:
 	phase = 2
 	_attack_index = 0
+	# The phase change interrupts whatever was winding up, including a charge:
+	# the lane has to go with it or the road keeps promising a dash.
+	_hide_lane()
 	_freeze_left = PHASE_FREEZE
 	_flash = PHASE_FREEZE
 	_pop = 0.22

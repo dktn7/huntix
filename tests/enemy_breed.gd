@@ -27,6 +27,17 @@ func _initialize() -> void:
 		"a corrupted grunt swings for a quarter more")
 	verify(not EnemyAttack.move_for(&"grunt", &"swipe", EnemyBreed.ZONE).has("token"),
 		"a breed cannot invent a field the swing does not carry")
+	# The multiplier fields scale the base move; the absolute fields name a value.
+	var slam: Dictionary = EnemyAttack.move_for(&"bruiser", &"slam", EnemyBreed.ZONE)
+	verify(is_equal_approx(float(slam["reach"]), 1.0 * 1.15),
+		"a breed's reach scales the base multiplier instead of replacing it")
+	verify(is_equal_approx(float(EnemyAttack.move_for(&"grunt", &"swipe", EnemyBreed.ZONE)["telegraph"]), 1.0),
+		"a breed that says nothing about a multiplier leaves it alone")
+	var bolt: Dictionary = EnemyAttack.move_for(&"ranged", &"bolt", EnemyBreed.CORRUPTION)
+	verify(is_equal_approx(float(bolt["damage"]), 1.25), "a corrupted bolt carries more damage")
+	verify(is_equal_approx(float(EnemyAttack.move_for(&"ranged", &"bolt", EnemyBreed.ZONE)["active"]),
+		float(EnemyAttack.move_for(&"ranged", &"bolt", EnemyBreed.STANDARD)["active"])),
+		"a breed leaves alone the fields the fight does not read")
 
 	var zone: Dictionary = EnemyBreed.stats(EnemyBreed.ZONE, 2)
 	verify(is_equal_approx(zone["health"], 1.15), "a zone body carries more health")

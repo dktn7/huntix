@@ -53,6 +53,9 @@ const MOVES := {
 			"reach": 1.0, "damage": 1.0, "anim": "attack"},
 	},
 }
+## Move fields a breed scales rather than sets: everything that multiplies a
+## number the scene authors.
+const MULTIPLIER_FIELDS := ["telegraph", "reach", "damage"]
 ## Shape used by a kind or a move the table does not name.
 const DEFAULT_MOVE := {"arc": 110.0, "active": 0.12, "push": 3.0, "telegraph": 1.0,
 	"reach": 1.0, "damage": 1.0, "anim": "attack"}
@@ -104,6 +107,12 @@ static func move_for(kind: StringName, move := &"", breed := &"standard") -> Dic
 ## One move with a breed's rewrites laid over it. The breed only names fields
 ## this table already carries, so a missing or partial override cannot invent a
 ## shape the swing does not understand.
+##
+## The fields are two kinds. `arc`, `active` and `push` are absolute — a breed
+## names the value it wants. `telegraph`, `reach` and `damage` are multipliers on
+## the scene's own numbers, so a breed's number scales the base one rather than
+## replacing it: naming 0.8 on a move that already carries 0.44 asks for a little
+## longer wind-up than the base, not for 0.8 of the scene's.
 static func _with_breed(base: Dictionary, breed: StringName, kind: StringName,
 		move: StringName) -> Dictionary:
 	var override := EnemyBreed.move_override(breed, kind, move)
@@ -111,7 +120,11 @@ static func _with_breed(base: Dictionary, breed: StringName, kind: StringName,
 		return base
 	var merged := base.duplicate()
 	for key in override.keys():
-		if base.has(key):
+		if not base.has(key):
+			continue
+		if MULTIPLIER_FIELDS.has(key):
+			merged[key] = float(base[key]) * float(override[key])
+		else:
 			merged[key] = override[key]
 	return merged
 
