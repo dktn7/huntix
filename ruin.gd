@@ -322,7 +322,7 @@ func _build_history() -> void:
 	# ------------------------------------------------- the second set of prints
 	# The crew's own tracks now carry on to the drill. A second line comes in
 	# after them, stops short and turns back out: the ones who came to get them.
-	for i in 18:
+	for i in 21:
 		var crew_at := Vector3(-1.2 + i * 1.05, 0.03, 1.4 - i * 0.16)
 		var crew_print = block(crew_at, Vector3(0.22, 0.012, 0.4), "3a3228")
 		crew_print.name = "CrewPrint%d" % i

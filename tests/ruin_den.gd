@@ -77,7 +77,7 @@ func check_place() -> void:
 	verify(city.get_node_or_null("SealingPlug") != null and named("CementBag") == 4,
 		"the sealing attempt is where it stopped: poured plug, bags dropped beside it")
 	verify(city.get_node_or_null("HandPump") != null, "the last shift's pump is still on the scaffold")
-	verify(named("CrewPrint") == 18, "the crew's prints carry on to the drill")
+	verify(named("CrewPrint") == 21, "the crew's prints carry on to the drill")
 	var rescue: Node = city.get_node_or_null("RescuePrints")
 	verify(rescue != null and rescue.get_child_count() == 13, "a second set of prints comes in after them and stops short")
 	verify(named("RescueHatBrim") == 2, "two helmets of theirs lie where the search ended")

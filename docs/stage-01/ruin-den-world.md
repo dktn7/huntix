@@ -64,8 +64,8 @@ afterwards.
 
 ### 4. Two sets of prints, not one
 
-- **The crew's prints** now carry all the way to the drill at x=21, and stop there.
-  Nothing comes back.
+- **The crew's prints** now carry all the way to the drill at x=21 — the last of
+  them beside the bit — and stop there. Nothing comes back.
 - **A second line** enters behind them at a different stride, stops a third of the
   way in, and turns back out. **Two helmets lie where the search turned around** —
   not the crew's, and never collected. That is the sealing attempt told as tracks
@@ -106,7 +106,7 @@ with the camera placed rather than followed so each can be read on its own.
 
 `tests/ruin_den.gd` asserts the world is in the level rather than only describable:
 the run's junction box and access door, the plug with its four cement bags, the
-hand pump, the crew's eighteen prints carrying on to the drill, the second set of
+hand pump, the crew's twenty-one prints carrying on to the drill, the second set of
 thirteen prints and the two helmets at the end of them, the daylight crack, and the
 drain with its drip. 34 checks, 0 failures.
 
