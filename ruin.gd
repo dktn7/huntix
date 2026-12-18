@@ -94,9 +94,10 @@ func _build_tunnel() -> void:
 		block(grit, Vector3(rng.randf_range(0.14, 0.5), 0.05, rng.randf_range(0.12, 0.42)), "1b1713")
 	# Midground: broken columns standing in the lane's shoulders, close enough to
 	# pass between the camera and the wall. This is what makes the tunnel have a
-	# middle distance instead of a floor and a backdrop.
+	# middle distance instead of a floor and a backdrop. They stay behind z -4.1,
+	# the hunter's own north limit, so no one walks through a column.
 	for i in 40:
-		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(-7.0, -3.4))
+		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(-7.0, -4.7))
 		var tall := rng.randf_range(1.4, 5.2)
 		block(Vector3(at.x, tall * 0.5, at.z), Vector3(rng.randf_range(0.5, 1.1), tall, rng.randf_range(0.5, 1.1)), STONE_DARK)
 		if i % 4 == 0:
@@ -199,7 +200,7 @@ func _build_landmarks() -> void:
 	# Boot prints going in. None coming back.
 	for i in 11:
 		var print_at := Vector3(-12.0 + i * 1.05, 0.025, 2.2 - i * 0.28)
-		var mark = block(print_at, Vector3(0.22, 0.012, 0.4), "141210")
+		var mark = block(print_at, Vector3(0.22, 0.012, 0.4), "3a3228")
 		mark.name = "BootPrint%d" % i
 		mark.rotation.y = 0.12 * (-1 if i % 2 else 1)
 
@@ -307,7 +308,7 @@ func _build_history() -> void:
 		var stain_x := rng.randf_range(30.0, 124.0)
 		var stain_len := rng.randf_range(0.5, 2.6)
 		var stain = block(Vector3(stain_x, 1.6 - stain_len * 0.5, -10.2),
-			Vector3(rng.randf_range(0.12, 0.4), stain_len, 0.06), "6b6055")
+			Vector3(rng.randf_range(0.12, 0.4), stain_len, 0.06), "8a7c6b")
 		stain.rotation.z = rng.randf_range(-0.04, 0.04)
 	for i in 18:
 		var drift_at := Vector3(rng.randf_range(-16.0, 124.0), 0.12, rng.randf_range(-9.4, -8.2))
@@ -323,7 +324,7 @@ func _build_history() -> void:
 	# after them, stops short and turns back out: the ones who came to get them.
 	for i in 18:
 		var crew_at := Vector3(-1.2 + i * 1.05, 0.03, 1.4 - i * 0.16)
-		var crew_print = block(crew_at, Vector3(0.22, 0.012, 0.4), "141210")
+		var crew_print = block(crew_at, Vector3(0.22, 0.012, 0.4), "3a3228")
 		crew_print.name = "CrewPrint%d" % i
 		crew_print.rotation.y = 0.1 * (-1 if i % 2 else 1)
 	var rescue := Node3D.new()
@@ -331,9 +332,23 @@ func _build_history() -> void:
 	add_child(rescue)
 	for i in 13:
 		var res_at := Vector3(-11.4 + i * 0.92, 0.035, 5.4 - i * 0.1)
-		var res_print = block_mesh(rescue, res_at, Vector3(0.2, 0.012, 0.36), "201a15")
+		var res_print = block_mesh(rescue, res_at, Vector3(0.2, 0.012, 0.36), "443a2e")
 		res_print.name = "RescuePrint%d" % i
 		res_print.rotation.y = 0.16 * (-1 if i % 2 else 1)
+	# The lamp the rescue party carried in and dropped when the tunnel took them.
+	# It is why their tracks are the only ones a player can read at this end.
+	var rescue_lamp := OmniLight3D.new()
+	rescue_lamp.name = "RescueLamp"
+	rescue_lamp.light_color = Color("ffd0a0")
+	rescue_lamp.light_energy = 1.7
+	rescue_lamp.omni_range = 6.4
+	rescue_lamp.omni_attenuation = 2.0
+	rescue_lamp.position = Vector3(-2.4, 0.5, 4.8)
+	add_child(rescue_lamp)
+	var dropped = block(Vector3(-2.6, 0.1, 5.0), Vector3(0.3, 0.18, 0.2), "3d3a33")
+	dropped.rotation.z = 0.62
+	dropped.name = "RescueTorch"
+	block(Vector3(-2.5, 0.18, 4.9), Vector3(0.14, 0.05, 0.14), "ffe0ad", true)
 	# Two more helmets beside the rescue line's end: theirs, not the crew's, and
 	# never collected.
 	for i in 2:
@@ -403,6 +418,16 @@ func _build_history() -> void:
 	drip.mesh = drop
 	drip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drain.add_child(drip)
+	# The water comes down a shaft from the street, and a little of the street's
+	# light comes with it. Without it the grate is a shape in the dark.
+	var shaft := OmniLight3D.new()
+	shaft.name = "DrainShaft"
+	shaft.light_color = Color("9fb8cc")
+	shaft.light_energy = 1.3
+	shaft.omni_range = 5.6
+	shaft.omni_attenuation = 1.9
+	shaft.position = Vector3(86.0, 3.4, -6.2)
+	drain.add_child(shaft)
 
 
 ## A hard hat: brim and crown. `cracked` splits the crown with a dark line.
@@ -463,10 +488,24 @@ func _build_light() -> void:
 		var seam := OmniLight3D.new()
 		seam.position = Vector3(-14.0 + i * 18.0, 0.8, -8.4)
 		seam.light_color = Color("e35c22")
-		seam.light_energy = 1.5
-		seam.omni_range = 5.4
+		seam.light_energy = 2.4
+		seam.omni_range = 8.0
 		seam.omni_attenuation = 2.2
 		add_child(seam)
+	# The mouth of the run is the one place with city light in it: the entrance
+	# they cut still opens onto the surface, and the lamp over it was never taken
+	# down. Without it the first stretch reads as a black screen.
+	block(Vector3(-13.0, 3.5, -9.4), Vector3(0.5, 0.2, 0.5), "1a1714")
+	block(Vector3(-13.0, 3.2, -9.2), Vector3(0.9, 0.16, 0.5), STONE)
+	block(Vector3(-13.0, 3.1, -9.1), Vector3(0.7, 0.05, 0.4), "ffe6c2", true)
+	var mouth := OmniLight3D.new()
+	mouth.name = "MouthLamp"
+	mouth.light_color = Color("ffe0b6")
+	mouth.light_energy = 2.6
+	mouth.omni_range = 13.0
+	mouth.omni_attenuation = 1.6
+	mouth.position = Vector3(-12.6, 2.9, -7.6)
+	add_child(mouth)
 	dust = CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.amount = 20

@@ -39,6 +39,8 @@ afterwards.
 - **The access door**, warped and propped open — the crew came through here, and
   nobody has closed it since.
 - **A hand lamp on the floor** by the door, still lit, dropped rather than put down.
+- **A caged lamp over the mouth of the run**, still burning: the only city light that
+  reaches this far in, and what makes the entrance legible at all.
 
 ### 2. The seal they gave up on (x 24 to 34)
 
@@ -68,13 +70,16 @@ afterwards.
   way in, and turns back out. **Two helmets lie where the search turned around** —
   not the crew's, and never collected. That is the sealing attempt told as tracks
   instead of as a document.
+- **Their lamp** lies where they dropped it, and it is why those tracks are the only
+  ones a player can read at the west end of the tunnel.
 
 ### 5. The city above, unaware
 
 - **A hairline crack in the roof** at x=64 with a cold slice of daylight falling
   through it into the dark, and the pale pool it makes on the floor.
-- **A floor drain** at x=86, still working, still dripping. The city's water has to
-  go somewhere, and it goes here, into a place the city has no idea exists.
+- **A floor drain** at x=86, still working, still dripping, with a little of the
+  street's light coming down the shaft with the water. The city's water has to go
+  somewhere, and it goes here, into a place the city has no idea exists.
 
 ## What it changes
 
@@ -85,6 +90,8 @@ afterwards.
 | Why it is sealed | not stated | a plug, half poured, with the attempt still on it |
 | The city above | absent | one crack and one drain, both still leaking |
 | Light in the middle chambers | fissure pools only | a work lamp on the scaffold, a hand lamp by the door |
+| Light at the two ends | the entrance and the drain were black | a caged lamp over the mouth, the street's light down the drain shaft |
+| Walking through scenery | the midground columns stood inside the hunter's reach | every column now sits behind z -4.1, his own north limit |
 
 ## Seeing it
 
@@ -113,3 +120,10 @@ drain with its drip. 34 checks, 0 failures.
   or volumetric fog — the engine build has no volumetric lighting configured.
 - The two helmets are the same hat primitive as the crew's three, renamed, so a
   careful player reads them as helmets before they read them as a second crew.
+- The seepage stains and the dust drifts are the faintest things in the pass. The
+  stains were lifted to a mineral tone and the wall seam lights raised to carry
+  them, but at gameplay light levels they still read only up close; the stills use
+  a placed camera for the same reason. A texture pass is the real fix.
+- The props are meshes without collision, like the rest of the zone's scenery: the
+  tunnel's walls and limits are what stop the hunter, so decor is kept out of his
+  reach rather than made solid.
