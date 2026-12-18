@@ -59,6 +59,11 @@ func _physics_process(_delta):
 		city.camera.look_at(look_at_point, Vector3.UP)
 		started = tick
 		return false
+	# Waves keep spawning while the frame settles: clear them every frame so the
+	# still shows the tunnel and not a fight.
+	for enemy in stage.enemies.duplicate():
+		if is_instance_valid(enemy) and enemy.health != null and not enemy.health.is_dead:
+			enemy.health.damage(9999.0, player)
 	if tick - started >= SETTLE:
 		var image: Image = city.get_viewport().get_texture().get_image()
 		var shot := "ruin-world-%d" % index
@@ -80,8 +85,12 @@ func _setup(shot: Dictionary) -> void:
 			enemy.health.damage(9999.0, player)
 	# Dabik clamps to block_x +/- LIMIT, so the arena has to be the one the shot is
 	# taken in or he is pulled back out of frame.
-	var block_index := clampi(int(float(shot.x) / Stage.BLOCK), 0, 3)
+	var block_index := clampi(roundi(float(shot.x) / Stage.BLOCK), 0, 3)
 	stage._set_block(block_index)
+	# Entering a block spawns its wave, so clear the frame a second time.
+	for enemy in stage.enemies.duplicate():
+		if is_instance_valid(enemy) and enemy.health != null and not enemy.health.is_dead:
+			enemy.health.damage(9999.0, player)
 	var health: Node = player.get_node_or_null("Health")
 	if health != null:
 		health.reset()
