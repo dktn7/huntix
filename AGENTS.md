@@ -20,6 +20,10 @@ These instructions apply to everyone working in `dktn7/huntix`, including Codex 
 
 Read [Huntix game technology](.agents/skills/huntix-game-tech/SKILL.md) before choosing or evaluating gameplay technology, animation, VFX, environment tools or dependencies. It is a reference, not permission to install anything. Keep following the branch and verification rules above.
 
+## Particles and visual effects
+
+Read [docs/systems/fx.md](docs/systems/fx.md) before building particles or VFX. Build effects with the shared `Fx` system (`fx.gd`, `fx_projectile.gd`) and the `Elements` table (`elements.gd`). Do not add another particle stack or a new dependency. Effects are presentation only: they never change health, movement, input or game state. One-shot effects free themselves; looping effects belong to their owner. Add a check in `tests/fx.gd` for every new option, shape or form, and run `tests/elements.gd` after touching the element table.
+
 ## Preserve the game
 
 Keep Huntix's characters, proportions, artwork, branding and lore intact. Identify temporary art and missing poses honestly. Never substitute new character designs. Seek owner approval for major creative changes and milestones. Handle routine playtesting autonomously.

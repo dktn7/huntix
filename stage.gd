@@ -70,6 +70,21 @@ const FALLBACK_POINTS := [
 const GRUNT_SCENE := preload("res://grunt.tscn")
 const RANGED_SCENE := preload("res://ranged.tscn")
 const BRUISER_SCENE := preload("res://bruiser.tscn")
+## Element each later zone pours into the ground hazard its husks leave. Zone 1
+## keeps the fire pool its husk scene was built with; the Ruin Den keeps the
+## flame, the Shadow Core leaves a void rift and the Thunder Spire a storm field.
+const ZONE_HAZARD := {
+	2: Elements.FLAME,
+	3: Elements.VOID,
+	4: Elements.LIGHTNING,
+}
+## Ground-hazard scene by element, as a resource path. Elements without a
+## ground hazard are absent.
+const HAZARD_SCENES := {
+	&"flame": "res://fire_pool.tscn",
+	&"void": "res://void_zone.tscn",
+	&"lightning": "res://storm_zone.tscn",
+}
 
 ## Scene for `grunt` spawns.
 @export var grunt_scene: PackedScene
@@ -533,6 +548,34 @@ func live_targets() -> Array:
 	return out
 
 
+## Opens a ground zone of element `id` at `at` in the arena and returns it.
+## `credit` is the body its damage is credited to and `mult` scales its ticks.
+## Returns null for an element that has no ground zone (thunder has none yet).
+## The zone joins the arena next to the stage's other ground zones and frees
+## itself when the run stops.
+func open_zone(id: StringName, at: Vector3, credit: Node3D = null, mult: float = 1.0) -> ElementZone:
+	var ground: ElementZone = null
+	match id:
+		Elements.FLAME:
+			ground = FirePool.new()
+		Elements.SHADOW:
+			ground = BleedZone.new()
+		Elements.VOID:
+			ground = VoidZone.new()
+		Elements.LIGHTNING:
+			ground = StormZone.new()
+		_:
+			return null
+	var holder := get_parent()
+	if holder == null:
+		return null
+	ground.setup(credit, self)
+	ground.damage_mult = mult
+	holder.add_child(ground)
+	ground.global_position = Vector3(at.x, 0.05, at.z)
+	return ground
+
+
 # The shot freezes Dabik, so playback and skip resolve the same mark.
 func boss_entry_point() -> Vector3:
 	if player == null:
@@ -635,6 +678,7 @@ func _scale_enemy(enemy: Enemy) -> void:
 	# Past zone 1 the body wears its zone's own sheet, so the colour of the gate
 	# energy is the zone's rather than a wash laid over another zone's art.
 	enemy.set_zone_look(zone)
+	_apply_hazard_element(enemy)
 	var hp := ZoneCurve.health_mult(zone)
 	if not is_equal_approx(hp, 1.0) and enemy.health:
 		enemy.health.set_max_health(enemy.health.max_health * hp, false)
@@ -677,6 +721,20 @@ func _apply_breed(enemy: Enemy) -> void:
 	enemy.stagger_hits += int(breed["stagger"])
 	enemy.essence_reward = int(round(enemy.essence_reward * float(breed["essence"])))
 	enemy.xp_reward = int(round(enemy.xp_reward * float(breed["xp"])))
+
+
+## Hands a body that carries a hazard the element its zone's ground takes from
+## the Ruin Den on. Zone 1 and bodies with no hazard keep what their scenes
+## carry.
+func _apply_hazard_element(enemy: Enemy) -> void:
+	if enemy.hazard_scene == null:
+		return
+	var id: StringName = ZONE_HAZARD.get(clampi(zone, 1, ZoneCurve.MAX_ZONE), &"")
+	if not HAZARD_SCENES.has(id):
+		return
+	var scene := load(HAZARD_SCENES[id]) as PackedScene
+	if scene != null:
+		enemy.hazard_scene = scene
 
 
 ## Applies the zone health and damage multipliers to the zone boss.

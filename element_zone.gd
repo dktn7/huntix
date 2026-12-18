@@ -1,0 +1,158 @@
+class_name ElementZone
+extends Node3D
+
+## A ground zone of one element: a flat disc on the deck that ticks damage to
+## everything it covers for a set time and then frees itself. It is the shared
+## base of every ground zone in the world:
+##
+## - `element` names the element from `Elements`; the disc takes its colour.
+## - `affects_player` and `affects_enemies` say which side the ticks can hit.
+## - `jump_clear` is the height above which a jumping player clears the zone.
+##   Zero means nothing clears it.
+## - `boss_move` is the boss move the zone records when it lands on VRAEL, or
+##   empty for a zone that does not count as one of the player's moves.
+##
+## A zone frees itself as soon as its stage is no longer running, and when its
+## `duration` runs out. It draws no art: the disc is a short unshaded cylinder
+## mesh in the element's colour. `attach` connects the zone to the body its
+## damage is credited to and to the stage; a scene-added zone that was never
+## attached still runs for its own `duration`.
+
+## Opacity of the disc fill.
+const FILL_ALPHA := 0.36
+
+## Element id from `Elements`. Subclasses pick one in `_init`.
+var element: StringName = &""
+## Radius in metres.
+var radius := 1.6
+## Seconds the zone stays on the deck.
+var duration := 5.0
+## Seconds between two damage ticks.
+var tick_interval := 0.6
+## Damage of one tick before `damage_mult`.
+var tick_damage := 8.0
+## Damage multiplier from the zone curve, a breed or a boss. 1.0 is neutral.
+var damage_mult := 1.0
+## True when standing in the zone hurts the player.
+var affects_player := false
+## True when standing in the zone hurts every live enemy and the boss.
+var affects_enemies := false
+## Height above which the player clears the zone. Zero means no jump clears it.
+var jump_clear := 0.0
+## Boss move id this zone records when it lands on the boss, or empty.
+var boss_move: StringName = &""
+## Body the damage is credited to. May already be freed when a tick lands.
+var source: Node3D
+## Stage that holds the player and the live enemies.
+var stage: Stage
+## Seconds left before the zone frees itself.
+var time_left := 0.0
+## Seconds until the next tick.
+var _tick_left := 0.0
+
+
+## Connects the zone to the body that owns it and to its stage, resets its
+## timers and builds the disc. Subclasses call this from their own `setup`.
+func attach(owner: Node3D, owner_stage: Stage) -> void:
+	source = owner
+	stage = owner_stage
+	time_left = duration
+	_tick_left = tick_interval
+	_ensure_disc()
+
+
+func _ready() -> void:
+	if time_left <= 0.0:
+		time_left = duration
+	if _tick_left <= 0.0:
+		_tick_left = tick_interval
+	_ensure_disc()
+	_ensure_fx()
+
+
+func _physics_process(delta: float) -> void:
+	if stage != null and stage.state != Stage.RUNNING:
+		queue_free()
+		return
+	time_left -= delta
+	_tick_left -= delta
+	while _tick_left <= 0.0:
+		_tick_left += tick_interval
+		_tick()
+	if time_left <= 0.0:
+		queue_free()
+
+
+## Lands one tick of the zone. The player is hit first, then every live enemy.
+func _tick() -> void:
+	if affects_player:
+		_tick_player()
+	if affects_enemies:
+		_tick_enemies()
+
+
+func _tick_player() -> void:
+	if stage == null or stage.player == null:
+		return
+	var player := stage.player
+	if player.get("alive") == false:
+		return
+	if jump_clear > 0.0 and player.global_position.y > jump_clear:
+		return
+	var health := player.get_node_or_null("Health") as Health
+	if health == null or health.is_dead:
+		return
+	var gap := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
+	if gap <= radius:
+		# A husk's patch outlives the husk: the stage frees the body the frame it
+		# dies, so by the first tick its source can already be gone. There is
+		# nobody left to credit the hit to, and the tick still has to land.
+		var credit: Node = source if is_instance_valid(source) else null
+		health.damage(tick_damage * damage_mult, credit)
+
+
+func _tick_enemies() -> void:
+	if stage == null:
+		return
+	var targets: Array = stage.live_targets() if stage.has_method("live_targets") else stage.enemies.duplicate()
+	for enemy in targets:
+		if enemy == null or not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead:
+			continue
+		var gap := Vector2(enemy.global_position.x - global_position.x, enemy.global_position.z - global_position.z).length()
+		if gap <= radius:
+			var credit: Node = source if is_instance_valid(source) else null
+			var landed: bool = enemy.health.damage(tick_damage * damage_mult, credit)
+			if landed and enemy == stage.boss and boss_move != &"":
+				stage.note_boss_move(boss_move)
+
+
+## Adds the zone's element particles once, as a child named "FxZone" built by
+## `Fx.zone`. They rise from the disc and die with the zone.
+func _ensure_fx() -> void:
+	if get_node_or_null("FxZone") != null or not is_inside_tree():
+		return
+	Fx.zone(self, element, {"radius": radius, "count": clampi(int(round(radius * 16.0)), 12, 60)})
+
+
+## Builds the disc mesh once, in the element's colour.
+func _ensure_disc() -> void:
+	if get_node_or_null("Disc") != null:
+		return
+	var disc := MeshInstance3D.new()
+	disc.name = "Disc"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = 0.02
+	mesh.radial_segments = 24
+	mesh.rings = 1
+	disc.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tint := Elements.color_of(element)
+	material.albedo_color = Color(tint.r, tint.g, tint.b, FILL_ALPHA)
+	disc.material_override = material
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(disc)

@@ -220,45 +220,10 @@ func atmosphere():
 
 func impact_fx(_target: Node, _damage: float, at: Vector3):
 	# A short violet burst marks a landed hit until the attack art exists.
-	var burst := CPUParticles3D.new()
-	burst.amount = 20
-	burst.lifetime = 0.26
-	burst.one_shot = true
-	burst.explosiveness = 1.0
-	burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	burst.emission_sphere_radius = 0.22
-	burst.direction = Vector3.UP
-	burst.spread = 180
-	burst.gravity = Vector3(0, -6, 0)
-	burst.initial_velocity_min = 1.2
-	burst.initial_velocity_max = 2.6
-	burst.scale_amount_min = 0.4
-	burst.scale_amount_max = 0.9
-	var fade := Gradient.new()
-	fade.colors = PackedColorArray([Color(0.85,0.6,1.0,0.95), Color(0.45,0.2,0.9,0)])
-	burst.color_ramp = fade
-	var spark := QuadMesh.new()
-	spark.size = Vector2(0.15,0.15)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.vertex_color_use_as_albedo = true
-	var glow := Gradient.new()
-	glow.colors = PackedColorArray([Color.WHITE, Color(1,1,1,0)])
-	var texture := GradientTexture2D.new()
-	texture.gradient = glow
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5,0.5)
-	texture.fill_to = Vector2(1,0.5)
-	mat.albedo_texture = texture
-	spark.material = mat
-	burst.mesh = spark
-	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(burst)
-	burst.global_position = at
-	burst.finished.connect(burst.queue_free)
-	burst.restart()
+	Fx.burst(self, Elements.SHADOW, at, {
+		"count": 20, "life": 0.26, "size": 0.15, "shape": Fx.DOT,
+		"speed": 2.6, "radius": 0.22, "gravity": Vector3(0, -6, 0),
+	})
 
 func surface_contact(at: Vector3, strength: float):
 	# Asphalt dust stays low. Landing strength comes from actual downward speed.
