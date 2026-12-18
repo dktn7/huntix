@@ -1,9 +1,11 @@
 # What a zone is, and how its world gets built
 
-Status: zone 1 is a built place. Zones 2 to 4 are **numbers only** — rosters, curve,
-element and boss differ, the street does not. This file is the interface between
-the three layers that make a zone, so a new zone is built once rather than
-invented three times.
+Status: zones 1 and 2 are built places. Zones 3 and 4 are **numbers only** —
+rosters, curve, element and boss differ, the street does not. This file is the
+interface between the three layers that make a zone, so a new zone is built once
+rather than invented three times. The Ruin Den is `ruin_den.tscn`: its own
+scene, its own builders and its own chambers, documented in
+[ruin-den.md](ruin-den.md).
 
 Written after checking the code rather than the plans: everything named here is in
 the tree, with the file that owns it, and the zone designs were read out of the
@@ -90,7 +92,7 @@ follows is only what those files specify.
 | Zone | Legacy name | Boss | Tone and palette | Ground |
 | --- | --- | --- | --- | --- |
 | 1 | City Breach | VRAEL | broken street, charcoal and orange fire glow, cracked asphalt with gate fissures | fire pools from the boss |
-| 2 | Ruin Den | ZARTH, earth tank | collapsed utility tunnels, grey and brown with faint green gate glow, dust haze | rubble columns narrow the fighting floor at the edges; no elemental ground |
+| 2 | Ruin Den | ZARTH, earth tank | collapse site the city was built over: dark grey and deep brown, red-gold fissures as the primary light, one cold work light, dust haze (`ZONES.md` says a faint green gate glow; the zone sheet, which the build follows, says red-gold) | rubble columns narrow the fighting floor at the edges; no elemental ground |
 | 3 | Shadow Core | KIBAD, rogue angel | the void between worlds, black and deep purple with white cracks and silver light; floating debris that orients toward the boss, shadow tendrils that do not block movement, silver cracks that brighten with his bursts | shadow pools, visual only in the legacy MVP |
 | 4 | Thunder Spire | THYXIS, thunder beast | a storm ridge above the city, dark navy and electric blue with white lightning; paw prints pressed into fused stone, scorched resting circles, wind-blown debris | storm charge |
 

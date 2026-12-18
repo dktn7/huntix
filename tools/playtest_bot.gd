@@ -68,6 +68,12 @@ var max_attackers := 0
 var miss_dot_sum := 0.0
 var purchases: Array = []
 var buy_next_tick := 0
+## Scene to play. Zone 2 onwards has its own arena, so the run is not always
+## City Breach: `--scene=res://ruin_den.tscn`.
+var scene_path := "res://city_breach.tscn"
+## Capture aid, never used to judge difficulty: keeps the hunter's health full so
+## a run keeps walking the whole zone while it is being filmed.
+var ghost := false
 var cards_picked: Array = []
 var card_index := -1
 var next_step_tick := 0
@@ -77,10 +83,14 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--profile="):
 			profile = arg.trim_prefix("--profile=")
+		if arg.begins_with("--scene="):
+			scene_path = arg.trim_prefix("--scene=")
+		if arg == "--ghost":
+			ghost = true
 	if not PROFILES.has(profile):
 		profile = "aggressive"
 	rng.seed = hash(profile)
-	change_scene_to_file("res://city_breach.tscn")
+	change_scene_to_file(scene_path)
 
 
 func _physics_process(_delta):
@@ -108,6 +118,8 @@ func _physics_process(_delta):
 		return false
 	run_pause_test()
 	decide()
+	if ghost and actor != null and actor.health != null and not actor.health.is_dead:
+		actor.health.set_health(actor.health.max_health)
 	return false
 
 
@@ -599,7 +611,7 @@ func report() -> void:
 	var lines := PackedStringArray()
 	lines.append("# Bot playtest: %s" % profile)
 	lines.append("")
-	lines.append("Bot: `tools/playtest_bot.gd -- --profile=%s`, headless, 60 fps." % profile)
+	lines.append("Bot: `tools/playtest_bot.gd -- --profile=%s --scene=%s`, headless, 60 fps." % [profile, scene_path])
 	lines.append("Run on the real scene with keyboard input events, the same path a person uses.")
 	lines.append("")
 	lines.append("| Measure | Value |")

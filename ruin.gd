@@ -1,0 +1,277 @@
+extends "res://city.gd"
+
+## The Ruin Den: a collapse site the city was built over and never knew about.
+## It keeps City Breach's camera, arrival framing and hit feedback — the fight is
+## the same fight — and replaces its street with a tunnel of packed earth, red-gold
+## fissures and almost no light.
+##
+## The design comes from `huntix-legacy/docs/zones/RUIN-DEN.md`, kept as written:
+## dark grey and deep brown, red-gold fissures as the only real light, one cold
+## work light that flickers, dust that never settles, and the ordinary things
+## seven workers left behind — hard hats, a drill still in the wall, a work order
+## on a clipboard, a sealed thermos, boot prints that only go one way. None of
+## them are called out; they are there to be found.
+##
+## Chambers 1 to 3 and the boss chamber are `ruin_crossings.gd`, which also owns
+## the doors between them.
+
+## Palette, from the zone sheet in the legacy doc.
+const EARTH := "2a2420"
+const EARTH_DARK := "1c1815"
+const STONE := "3b352f"
+const FISSURE := "ff7a3c"
+const FISSURE_DEEP := "d94b1e"
+const SHUTTER := "26211d"
+const WORK_LIGHT := "dbe6f0"
+
+var dust: CPUParticles3D
+var work_light: OmniLight3D
+var _flicker := 0.0
+var _flicker_seed := 3.7
+
+
+func _ready() -> void:
+	# Same wiring as City Breach: the boss frames the camera, the hunter's boots
+	# and hits feed the world's own feedback.
+	$Stage.boss_started.connect(_frame_entrance)
+	hunter.ground_contact.connect(surface_contact)
+	hunter.get_node("Attack").hit_landed.connect(impact_fx)
+	rng.seed = 41
+	var env := Environment.new()
+	# "Almost no ambient light. Red-gold from fissures is the primary source."
+	# The little that is here is cold, so the tunnel reads blue-grey and the
+	# fissures are the only warm thing in frame.
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("0a0908")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("4d505c")
+	env.ambient_light_energy = 0.2
+	env.fog_enabled = true
+	env.fog_light_color = Color("241d1a")
+	env.fog_light_energy = 0.7
+	env.fog_density = 0.03
+	camera.environment = env
+	_build_tunnel()
+	add_child(preload("res://ruin_crossings.gd").new())
+	contact_shadow()
+	add_child(dust)
+
+func _build_tunnel() -> void:
+	# One continuous floor of packed earth, from the shaft mouth to the chamber
+	# where the far wall stops being a wall.
+	var floor_slab = block(Vector3(54, -0.18, 0), Vector3(146, 0.36, 24), EARTH)
+	floor_slab.set_meta("packed_earth", true)
+	block(Vector3(54, -0.02, 0), Vector3(146, 0.04, 22), EARTH_DARK)
+	# Cracked stone plates on top, so the floor is not one flat colour.
+	for i in 70:
+		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 9.4))
+		var plate = block(at, Vector3(rng.randf_range(1.2, 2.8), 0.012, rng.randf_range(0.9, 2.2)), "332d26")
+		plate.rotation.y = rng.randf_range(-0.4, 0.4)
+	# Red-gold fissures running like veins through the floor: the zone's only
+	# real light, and the thing the boss is made of.
+	for i in 14:
+		var x := rng.randf_range(-16.0, 124.0)
+		var z := rng.randf_range(-8.0, 8.0)
+		var run := rng.randf_range(3.0, 11.0)
+		for step in int(run / 0.9):
+			var wobble := rng.randf_range(-0.16, 0.16)
+			var strip = block(Vector3(x + step * 0.9, 0.035, z + wobble),
+				Vector3(1.02, 0.012, rng.randf_range(0.05, 0.11)),
+				FISSURE if step % 5 else FISSURE_DEEP, true)
+			strip.rotation.y = rng.randf_range(-0.12, 0.12)
+	# North wall of the tunnel and its ceiling: enclosed, low, and close.
+	block(Vector3(54, 4.2, -11.2), Vector3(146, 8.4, 0.6), SHUTTER)
+	block(Vector3(54, 0.4, -10.4), Vector3(146, 1.1, 1.2), EARTH_DARK)
+	# The roof stays out of frame: the camera looks into the tunnel from the
+	# south, so a ceiling slab would fill the top of the screen. What reads as a
+	# roof is the dark above the wall and the beams hanging off it.
+	for i in 40:
+		var beam_x := -16.0 + i * 3.6
+		block(Vector3(beam_x, 6.2, -8.6), Vector3(0.34, 1.2, 4.2), STONE)
+		block(Vector3(beam_x, 6.9, -9.6), Vector3(0.5, 1.4, 1.0), EARTH_DARK)
+	for i in 26:
+		block(Vector3(-16.0 + i * 5.6, 7.4, -10.6), Vector3(5.4, 0.4, 1.6), EARTH_DARK)
+	# Rusted conduit along the north wall, with the brackets that held it.
+	for i in 60:
+		var cx := -17.0 + i * 2.4
+		block(Vector3(cx, 3.1, -9.9), Vector3(2.4, 0.16, 0.16), "5d4a38")
+		if i % 4 == 0:
+			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), "3d3228")
+	# The shaft the hunters come down through, above the entrance.
+	block(Vector3(-14.0, 7.2, 1.0), Vector3(3.6, 1.4, 3.6), SHUTTER)
+	block(Vector3(-14.0, 8.1, 1.0), Vector3(2.6, 0.9, 2.6), "0d0b0a", true)
+	for i in 6:
+		block(Vector3(-15.4 + i * 0.55, 6.4, -0.5), Vector3(0.18, 2.4, 0.18), STONE)
+	# Far red glow: the depth the fight keeps pushing into.
+	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_build_landmarks()
+	_build_light()
+
+## The ordinary things seven workers left behind. Placed where a player walking
+## the zone passes them, never labelled.
+func _build_landmarks() -> void:
+	# The work order, on the right-hand wall at the entrance: readable if you stop.
+	var wall_x := -8.6
+	var clipboard = block(Vector3(wall_x, 1.62, -9.4), Vector3(0.34, 0.44, 0.04), "e5e3d2")
+	clipboard.name = "WorkOrder"
+	clipboard.rotation.z = 0.16
+	block(Vector3(wall_x, 1.86, -9.38), Vector3(0.16, 0.06, 0.06), "2b2823")
+	var words := Label3D.new()
+	words.text = "WORK ORDER 07:00\nCREW 07\nUTILITY RUN 14-B"
+	words.font_size = 24
+	words.pixel_size = 0.0022
+	words.position = Vector3(wall_x, 1.62, -9.33)
+	words.modulate = Color("2a2622")
+	words.outline_size = 0
+	add_child(words)
+	# Three hard hats, standard issue, one cracked across the crown.
+	for i in 3:
+		var at := Vector3(-11.6 + i * 9.4, 0.06, 4.2 - i * 1.5)
+		_hat(at, i == 1)
+	# The drill, bit still inside the wall.
+	var drill_x := 21.0
+	var body = block(Vector3(drill_x, 0.72, -8.9), Vector3(0.42, 0.36, 0.62), "6b5a46")
+	body.name = "Drill"
+	body.rotation.z = -0.12
+	block(Vector3(drill_x + 0.02, 1.02, -8.9), Vector3(0.3, 0.22, 0.3), "8a7355")
+	var bit = block(Vector3(drill_x, 0.7, -9.6), Vector3(0.1, 0.1, 0.9), "b8b2a4")
+	bit.rotation.x = 0.06
+	block(Vector3(drill_x + 0.4, 0.62, -8.62), Vector3(0.08, 0.5, 0.08), "4a4038")
+	# The spoil the bit threw back before the wall closed on it.
+	for i in 7:
+		var spoil := Vector3(drill_x + rng.randf_range(-1.6, 1.8), 0.09, rng.randf_range(-8.6, -6.4))
+		var chip = block(spoil, Vector3(rng.randf_range(0.2, 0.6), rng.randf_range(0.14, 0.3), rng.randf_range(0.2, 0.5)), STONE)
+		chip.rotation.y = rng.randf_range(0.0, TAU)
+	# The thermos on a shelf of stone that was not there before.
+	block(Vector3(45.0, 0.62, -7.4), Vector3(1.1, 0.2, 0.7), STONE)
+	block(Vector3(45.0, 0.86, -7.4), Vector3(0.16, 0.3, 0.16), "7d8b7a").name = "Thermos"
+	block(Vector3(45.0, 1.02, -7.4), Vector3(0.13, 0.05, 0.13), "c9cbb8")
+	# Boot prints going in. None coming back.
+	for i in 11:
+		var print_at := Vector3(-12.0 + i * 1.05, 0.025, 2.2 - i * 0.28)
+		var mark = block(print_at, Vector3(0.22, 0.012, 0.4), "141210")
+		mark.name = "BootPrint%d" % i
+		mark.rotation.y = 0.12 * (-1 if i % 2 else 1)
+
+## A hard hat: brim and crown. `cracked` splits the crown with a dark line.
+func _hat(at: Vector3, cracked: bool) -> void:
+	var brim := CylinderMesh.new()
+	brim.top_radius = 0.29
+	brim.bottom_radius = 0.32
+	brim.height = 0.04
+	var brim_node := MeshInstance3D.new()
+	brim_node.mesh = brim
+	brim_node.material_override = _paint("c8a63c")
+	add_child(brim_node)
+	brim_node.name = "HardHatBrim" if not cracked else "HardHatBrimCracked"
+	brim_node.position = at
+	brim_node.rotation.y = rng.randf_range(0.0, TAU)
+	var crown := SphereMesh.new()
+	crown.radius = 0.22
+	crown.height = 0.3
+	var crown_node := MeshInstance3D.new()
+	crown_node.mesh = crown
+	crown_node.material_override = _paint("d8b747")
+	add_child(crown_node)
+	crown_node.name = "HardHatCrown"
+	crown_node.position = at + Vector3.UP * 0.13
+	crown_node.scale = Vector3(1.0, 0.62, 1.0)
+	crown_node.rotation.y = brim_node.rotation.y
+	if cracked:
+		block(at + Vector3(0.0, 0.2, 0.0), Vector3(0.42, 0.016, 0.05), EARTH_DARK)
+
+## One cold work light on the ceiling, flickering: the only thing here that was
+## installed by people and still works.
+func _build_light() -> void:
+	block(Vector3(30.0, 7.4, 0.0), Vector3(0.5, 0.3, 0.5), "1a1714")
+	var housing = block(Vector3(30.0, 7.1, 0.0), Vector3(1.1, 0.18, 0.6), STONE)
+	housing.rotation.z = 0.04
+	block(Vector3(30.0, 7.0, 0.0), Vector3(0.9, 0.05, 0.44), WORK_LIGHT, true)
+	work_light = OmniLight3D.new()
+	work_light.position = Vector3(30.0, 6.6, 0.0)
+	work_light.light_color = Color("cfe0f2")
+	work_light.light_energy = 2.1
+	work_light.omni_range = 16.0
+	work_light.omni_attenuation = 1.4
+	add_child(work_light)
+	# One red-gold pool per chamber, from the fissures: with the ambient this low
+	# they are the difference between a tunnel and a black screen.
+	for i in 5:
+		var fill := OmniLight3D.new()
+		fill.position = Vector3(-8.0 + i * 30.0, 1.1, 1.2)
+		fill.light_color = Color("ff7d43")
+		fill.light_energy = 3.6
+		fill.omni_range = 11.5
+		fill.omni_attenuation = 1.7
+		add_child(fill)
+	dust = CPUParticles3D.new()
+	dust.name = "Dust"
+	dust.amount = 20
+	dust.lifetime = 9.0
+	dust.preprocess = 9.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(72.0, 3.2, 10.0)
+	dust.position = Vector3(54.0, 1.6, 0.0)
+	dust.direction = Vector3(0.4, 1.0, 0.0)
+	dust.spread = 180.0
+	dust.gravity = Vector3(-0.02, 0.03, 0.0)
+	dust.initial_velocity_min = 0.03
+	dust.initial_velocity_max = 0.16
+	dust.scale_amount_min = 0.4
+	dust.scale_amount_max = 1.4
+	dust.use_fixed_seed = true
+	dust.seed = 29
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.07, 0.07)
+	var haze := StandardMaterial3D.new()
+	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	haze.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	haze.albedo_color = Color(0.72, 0.62, 0.52, 0.24)
+	mote.material = haze
+	dust.mesh = mote
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _paint(colour: String, lit := false) -> StandardMaterial3D:
+	var key := colour if not lit else colour + "|lit"
+	if not surfaces.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(colour)
+		if lit:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		surfaces[key] = mat
+	return surfaces[key]
+
+
+## A box under `parent` rather than under the city, for the parts that move: the
+## doors between chambers and the rubble that closes the arena.
+func block_mesh(parent: Node3D, pos: Vector3, dims: Vector3, paint: String, lit := false) -> MeshInstance3D:
+	var obj := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = dims
+	box.material = _paint(paint, lit)
+	obj.mesh = box
+	obj.position = pos
+	parent.add_child(obj)
+	return obj
+
+func _process(dt):
+	follow_hunter(1 - exp(-6 * dt))
+	if work_light != null:
+		_flicker += dt
+		var flick := 0.72 + 0.28 * sin(_flicker * 11.0 + _flicker_seed)
+		flick *= 1.0 - 0.22 * maxf(0.0, sin(_flicker * 1.7 + 2.0))
+		work_light.light_energy = 2.1 * flick
+
+## The tunnel has no skyline to keep in frame.
+func _sync_skyline():
+	pass
+
+## No gate arrival shot: hunters come down a shaft into the dark.
+func arrival_view(t: float, shake: Vector3):
+	camera.position = Vector3(0, 13.92, 27.406) + shake
+	camera.size = lerpf(7.9, normal_lens, smoothstep(0.4, 2.0, t))
+
+func atmosphere():
+	pass

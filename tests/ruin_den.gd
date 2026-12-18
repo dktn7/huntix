@@ -1,0 +1,180 @@
+extends SceneTree
+
+# Checks the Ruin Den as a place: it loads as its own scene, runs zone 2's waves,
+# walks the hunter from chamber to chamber through doors that open behind a
+# cleared wave, seals the last chamber when the boss arrives, and carries the
+# landmarks the zone sheet asks for. Run headless:
+#   godot --headless --fixed-fps 60 --script tests/ruin_den.gd
+
+var tick := 0
+var missed := 0
+var stage: Stage
+var city
+var crossings
+var player
+var phase := 0
+var phase_tick := 0
+var advanced := []
+var walls_at := []
+
+
+func _initialize():
+	if not OS.is_debug_build():
+		quit(1)
+		return
+	change_scene_to_file("res://ruin_den.tscn")
+
+
+func verify(ok: bool, description: String):
+	print("PASS " if ok else "FAIL ", description)
+	if not ok:
+		missed += 1
+
+
+func named(prefix: String) -> int:
+	var count := 0
+	for child in city.get_children():
+		if str(child.name).begins_with(prefix):
+			count += 1
+	return count
+
+
+func check_place() -> void:
+	verify(stage.zone == 2, "the scene runs as zone 2")
+	verify(city.scene_file_path.ends_with("ruin_den.tscn"), "the scene is the Ruin Den's own, not City Breach")
+	verify(stage.walk_between_waves, "the zone walks between waves rather than fighting in one arena")
+	verify(stage.kill_total() == 17, "zone 2 asks for its own kills: 13 bodies, 3 husks and the boss")
+	verify(crossings != null, "the chambers are built")
+	verify(crossings.gates.size() == 3, "three doors stand between the four chambers")
+	verify(named("HardHatBrim") == 3, "three hard hats were left in the rubble")
+	verify(named("HardHatBrimCracked") == 1, "one of them is cracked through the crown")
+	verify(named("BootPrint") == 11, "boot prints go in")
+	verify(city.get_node_or_null("Drill") != null, "the drill is still in the wall")
+	verify(city.get_node_or_null("WorkOrder") != null, "the work order is on the wall at the entrance")
+	verify(city.get_node_or_null("Thermos") != null, "a sealed thermos sits on a shelf of new stone")
+	verify(city.get_node_or_null("Dust") != null and city.get_node("Dust") is CPUParticles3D, "dust hangs in the air and does not settle")
+	verify(city.get_node_or_null("Camera").size > 0.0, "the 2.5D camera still frames the fight")
+	verify(city.get_node_or_null("Sun") != null, "the scene keeps the light rig it was built with")
+
+
+func check_doors() -> void:
+	for i in crossings.gates.size():
+		verify(crossings.gates[i].visible, "door %d is shut while its chamber is uncleared" % (i + 1))
+	verify(not crossings.guide_lights[0].visible, "no guide lights are lit before the route opens")
+
+
+## Clears the live bodies without playing the fight out, then opens the route the
+## way a cleared wave does and puts the hunter at the door.
+## The hunter walks on the movement action, the same action the keys drive.
+func _walk(on: bool) -> void:
+	if on:
+		Input.action_press("right")
+	else:
+		Input.action_release("right")
+
+
+## A cleared chamber can hand the hunter a level, and the card screen pauses the
+## whole tree for it, hunter included. The walk shuts the offer first.
+func _close_cards() -> void:
+	var cards: Node = city.get_node_or_null("HUD/CardScreen")
+	if cards != null and cards.get("active"):
+		cards.set("active", false)
+		cards.set("visible", false)
+	paused = false
+
+
+func _clear_bodies() -> void:
+	for enemy in stage.enemies.duplicate():
+		if is_instance_valid(enemy) and enemy.health != null and not enemy.health.is_dead:
+			enemy.health.damage(9999.0, player)
+
+
+func clear_and_walk() -> void:
+	_close_cards()
+	_clear_bodies()
+	# A husk leaves its patch where it dies, and the hunter is standing in it. The
+	# walk is about the doors, not the hazard, so clear the ground and revive.
+	for child in city.get_children():
+		if child is ElementZone:
+			child.queue_free()
+	var health := player.get_node_or_null("Health") as Health
+	if health != null:
+		health.reset()
+	if player.has_method("reset_state"):
+		player.reset_state()
+	stage.route_open = true
+	# The stage opens the east limit for the hunter when a wave clears; killing
+	# the wave by hand has to do the same or the walk never starts.
+	player.set("exit_open", true)
+	player.global_position = Vector3(stage.block_x + 8.0, 0.3, 0.0)
+	player.velocity = Vector3.ZERO
+	_walk(true)
+
+
+func _physics_process(_delta):
+	if not current_scene:
+		return false
+	city = current_scene
+	stage = current_scene.get_node("Stage")
+	crossings = current_scene.get_node_or_null("RuinedCrossings")
+	player = current_scene.get_node("Dabik")
+	tick += 1
+	if tick == 1:
+		current_scene.get_node("HUD/Title").begin()
+		var enter := InputEventKey.new()
+		enter.keycode = KEY_ENTER
+		enter.physical_keycode = KEY_ENTER
+		enter.pressed = true
+		Input.parse_input_event(enter)
+		Input.flush_buffered_events()
+		return false
+	if tick == 3:
+		check_place()
+		check_doors()
+		# The walls are at their resting depth before anything is fought.
+		for wall in crossings.closing_walls:
+			walls_at.append(wall.position.y)
+		return false
+	# Three doors, one at a time, each opened the way a cleared wave opens it.
+	# A crossing is the stage's own: the route opens, the hunter walks east, and
+	# the stage hands the fight to the next chamber once he is at the door.
+	if phase < 3:
+		if phase_tick == 0:
+			clear_and_walk()
+		else:
+			# Headless runs do not keep an input held across frames, so the walk
+			# holds it again every frame, along with the route it is walking.
+			_close_cards()
+			_clear_bodies()
+			stage.route_open = true
+			player.set("exit_open", true)
+			_walk(true)
+		phase_tick += 1
+		var crossed := stage.block_x > Stage.BLOCK * phase
+		if crossed or phase_tick > 500:
+			_walk(false)
+			advanced.append(crossed)
+			phase += 1
+			phase_tick = 0
+		return false
+	if phase == 3:
+		for passed in advanced.size():
+			verify(advanced[passed], "the hunter walks into chamber %d once the wave behind it is cleared" % (passed + 1))
+		verify(advanced.size() == 3, "all three doors open in turn")
+		verify(stage.block_x >= Stage.BLOCK * 2, "the route carries the fight at least two chambers in")
+		verify(crossings.closing_walls.size() == 2, "the last chamber has walls that can take the room back")
+		crossings._seal_arena(null)
+		phase = 4
+		phase_tick = 0
+		return false
+	if phase == 4:
+		phase_tick += 1
+		if phase_tick >= 120:
+			var moved := false
+			for i in crossings.closing_walls.size():
+				if crossings.closing_walls[i].position.y > walls_at[i] + 0.2:
+					moved = true
+			verify(moved, "the walls rise when the boss arrives, narrowing the arena")
+			print("CHECKS ", missed, " failed")
+			preload("res://tests/finish_run.gd").finish(self, bool(missed))
+	return false
