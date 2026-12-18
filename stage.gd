@@ -5,7 +5,7 @@ extends Node
 ## a win or a loss. Each wave is a list of enemy kinds, spawned from the
 ## `Marker3D` children of this node and handled by one `EnemyDirector`, which
 ## caps how many enemies may attack at once and gives every enemy its own slot
-## around the player. The player wins by clearing the last wave and loses when
+## around the player. The player wins by defeating the boss and loses when
 ## the down count reaches `max_deaths`.
 ##
 ## The stage starts by itself when the scene loads. A suite that needs an empty
@@ -87,9 +87,16 @@ const HUSK_SCENE := preload("res://husk.tscn")
 @export var max_deaths := 3
 ## Seconds between two spawns in the same wave.
 @export var spawn_gap := 0.6
-## Seconds between clearing a wave and the next one.
+## City Breach connects arenas. Standalone combat scenes can use timed waves.
+@export var walk_between_waves := false
+const BLOCK := 36.0
+# Southern edge of each fighting floor. Transfer lanes stay on the road.
+const SOUTH := [18.1, 14.0, 11.5, 17.5]
+var block_x := 0.0
+var route_open := false
+## Delay between waves for single-arena stages.
 @export var wave_gap := 1.2
-## Seconds between clearing the last wave and the boss entering.
+## Delay before the entrance once the final approach is crossed.
 @export var boss_gap := 1.2
 ## Enemies allowed to attack at the same time.
 @export var attackers := 2
@@ -154,7 +161,11 @@ var _shown_second := -1
 var _last_heavy := false
 
 
+@onready var entrance = get_node_or_null("../HUD/BossEntrance")
+
 func _ready() -> void:
+	if entrance:
+		entrance.finished.connect(_spawn_boss)
 	player = get_node_or_null("../Dabik") as Node3D
 	stats = get_node_or_null("Stats") as RunStats
 	essence = get_node_or_null("Essence") as Essence
@@ -214,6 +225,8 @@ func start() -> void:
 	if state != IDLE:
 		return
 	state = RUNNING
+	if walk_between_waves:
+		_set_block(0)
 	wave = 0
 	kills = 0
 	deaths = 0
@@ -242,9 +255,17 @@ func start() -> void:
 
 ## Stops the stage and removes its enemies, with no result. For tests.
 func stop() -> void:
+	if entrance:
+		entrance.cancel()
+	for child in get_children():
+		if child is AnimatedSprite3D and child.animation == &"dead":
+			child.queue_free()
 	if state == WON or state == LOST:
 		return
 	state = IDLE
+	if walk_between_waves:
+		if block_x > 0: player.position = Vector3.ZERO
+		_set_block(0)
 	_waiting_for_wave = false
 	_waiting_for_boss = false
 	_queue.clear()
@@ -267,6 +288,18 @@ func stop() -> void:
 	changed.emit()
 
 
+func _set_block(index: int) -> void:
+	block_x = BLOCK * index
+	route_open = false
+	player.set("block_x",block_x)
+	player.set("south_limit",SOUTH[index])
+	player.set("exit_open",false)
+	director.bounds = slot_bounds if index == 0 else Rect2(block_x-15,-3.6,30,SOUTH[index]+3.3)
+	var spawn := player.get_node_or_null("Respawn") as Respawn
+	if spawn:
+		spawn.respawn_point = Vector3.ZERO if index == 0 else Vector3(block_x-8,0,0)
+
+
 func _physics_process(dt: float) -> void:
 	if state != RUNNING:
 		return
@@ -282,11 +315,26 @@ func _physics_process(dt: float) -> void:
 		# A live Shadow Clone pulls every enemy slot toward it while it lasts.
 		var taunt: Variant = magic.taunt_position() if magic else null
 		director.tick(taunt if taunt != null else player.global_position)
+	if route_open:
+		if player.position.x < block_x + BLOCK - 10 or not player.get("alive") or not (player as CharacterBody3D).is_on_floor():
+			return
+		_set_block(wave)
+		if wave < WAVES.size():
+			_next_wave()
+		else:
+			_waiting_for_boss = true
+			_boss_timer = boss_gap
+			changed.emit()
+		return
 	if _waiting_for_boss:
 		_boss_timer -= dt
 		if _boss_timer <= 0.0001:
 			_waiting_for_boss = false
-			_spawn_boss()
+			if entrance:
+				entrance.begin()
+			else:
+				_spawn_boss()
+			return
 	if _waiting_for_wave:
 		_gap_timer -= dt
 		if _gap_timer <= 0.0:
@@ -339,6 +387,8 @@ func _spawn(entry: Dictionary) -> void:
 		entry.get("breed", EnemyBreed.STANDARD), zone))
 	_scale_enemy(enemy)
 	enemy.global_position = entry.point
+	if block_x > 0:
+		enemy.notice_range = maxf(enemy.notice_range,director.bounds.size.length()+2)
 	enemy.target = player
 	if director:
 		director.register(enemy)
@@ -381,12 +431,16 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	if levels and xp > 0:
 		levels.add_xp(xp)
 	enemy_killed.emit(kills)
-	# The placeholder body has no death pose. Hide it and free it at once.
+	_show_defeat(enemy.body as AnimatedSprite3D)
 	enemy.activate(false)
 	enemy.queue_free()
 	changed.emit()
 	if enemies.is_empty() and _queue.is_empty() and state == RUNNING:
-		if wave >= WAVES.size():
+		if walk_between_waves:
+			route_open = true
+			player.set("exit_open",true)
+			changed.emit()
+		elif wave >= WAVES.size():
 			if boss == null and not _waiting_for_boss:
 				_waiting_for_boss = true
 				_boss_timer = boss_gap
@@ -436,6 +490,23 @@ func _finish(won: bool) -> void:
 	finished.emit(won)
 
 
+# Let the artwork finish without leaving a target, collision or attack token.
+func _show_defeat(source: AnimatedSprite3D) -> void:
+	if not source or not source.sprite_frames or not source.sprite_frames.has_animation("dead"):
+		return
+	var fall := AnimatedSprite3D.new()
+	fall.sprite_frames = source.sprite_frames
+	fall.pixel_size = source.pixel_size
+	fall.billboard = source.billboard
+	fall.alpha_cut = source.alpha_cut
+	fall.flip_h = source.flip_h
+	fall.offset = source.offset
+	add_child(fall)
+	fall.global_transform = source.global_transform
+	fall.animation_finished.connect(fall.queue_free, CONNECT_ONE_SHOT)
+	fall.play("dead")
+
+
 func _clear_enemies() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy):
@@ -462,6 +533,26 @@ func live_targets() -> Array:
 	return out
 
 
+# The shot freezes Dabik, so playback and skip resolve the same mark.
+func boss_entry_point() -> Vector3:
+	if player == null:
+		return BOSS_SPAWN
+	return Vector3.RIGHT * block_x + _local_entry(player.position - Vector3.RIGHT * block_x)
+
+
+func _local_entry(local: Vector3) -> Vector3:
+	var feet := Vector3(local.x,0,local.z)
+	if feet.distance_to(BOSS_SPAWN) >= 3.8:
+		return BOSS_SPAWN
+	# Step past a hunter camping the shutter, leaving a dodge window.
+	var alternate := Vector3(9.2,0,2.7)
+	if alternate.distance_to(feet) < 3.8:
+		alternate = Vector3(8.4,0,-2.65)
+	if alternate.distance_to(feet) < 3.8:
+		alternate = Vector3(13.9,0,2.8)
+	return alternate
+
+
 func _spawn_boss() -> void:
 	if boss != null or state != RUNNING:
 		return
@@ -471,8 +562,13 @@ func _spawn_boss() -> void:
 	get_parent().add_child(b)
 	_scale_boss(b)
 	_reset_boss_score()
-	b.global_position = BOSS_SPAWN
+	b.bounds.position.x += block_x
+	b.bounds.end = Vector2(b.bounds.end.x, director.bounds.end.y - 0.2)
+	b.global_position = boss_entry_point()
 	b.target = player
+	if player:
+		b.body.flip_h = true  # Match the landing when the hunter is directly above or below.
+		SpriteSheet.face(b.body, player.global_position.x - b.global_position.x)
 	b.stage = self
 	b.health.died.connect(_on_boss_died)
 	b.health.damaged.connect(_on_enemy_damaged)
@@ -485,6 +581,7 @@ func _on_boss_died(_source: Node) -> void:
 	if state != RUNNING or boss == null:
 		return
 	var b := boss
+	_show_defeat(b.body)
 	boss_grade = HuntGrade.grade(boss_fight_time, boss_moves.size(), boss_downs)
 	boss_bonus_essence = ZoneCurve.scale_essence(HuntGrade.essence_bonus(boss_grade), zone)
 	boss_bonus_xp = ZoneCurve.scale_xp(HuntGrade.xp_bonus(boss_grade), zone)
@@ -602,4 +699,12 @@ func _points() -> Array:
 	for child in get_children():
 		if child is Marker3D:
 			found.append((child as Marker3D).global_position)
+	if block_x > 0:
+		# Leave a safe landing strip on the west side of each new block.
+		return [Vector3(block_x+3,.2,-2.7), Vector3(block_x+10,.2,director.bounds.end.y-1.5),
+			Vector3(block_x+4,.2,director.bounds.end.y*.66), Vector3(block_x+13,.2,-2.3)]
+	# Reinforcements can enter from the south arcade after the opening wave.
+	if wave > 1 and slot_bounds.end.y > 16 and found.size() >= 4:
+		found[0].z = 16
+		found[3].z = 15
 	return found if not found.is_empty() else FALLBACK_POINTS

@@ -29,6 +29,7 @@ signal phase_changed(phase: int)
 signal telegraph_started(attack: StringName)
 ## An attack fired. `attack` is the attack key.
 signal attacked(attack: StringName)
+signal charge_ended(start: Vector3, end: Vector3)
 
 ## Behaviour state.
 enum State { IDLE, TELEGRAPH, CHARGE, RECOVER, DEAD }
@@ -38,7 +39,7 @@ const DISPLAY_TITLE := "FIRE BRUISER"
 ## HP fraction where phase 2 starts.
 const PHASE_TWO_AT := 0.6
 ## Playfield the boss stays inside, in x and z.
-const BOUNDS := Rect2(-14.2, -3.4, 28.4, 6.8)
+var bounds := Rect2(-14.2, -3.4, 28.4, 6.8)
 ## Swipe numbers (legacy `swipe`).
 const SWIPE_TELEGRAPH := 0.6
 const SWIPE_RECOVER := 0.38
@@ -72,6 +73,8 @@ const BREATH_DEPTH := 0.012
 ## Radians a charging body leans forward and a recovering one folds over.
 const CHARGE_LEAN := 0.11
 const RECOVER_LEAN := 0.06
+const PHASE_SPEED := 0.4
+var _prior_speed := -1.0
 
 ## Walking speed in units per second.
 @export var move_speed := 1.6
@@ -114,6 +117,7 @@ var stage: Stage
 var _idle_left := 0.9
 var _timer := 0.0
 var _attack_index := 0
+var _charge_start := Vector3.ZERO
 var _charge_dir := Vector3.LEFT
 var _charge_left := 0.0
 var _charge_hit := false
@@ -170,9 +174,11 @@ func _physics_process(delta: float) -> void:
 		_flash = maxf(0.0, _flash - delta)
 	if _freeze_left > 0.0:
 		# Phase change beat: stand still, aura white.
-		_freeze_left = maxf(0.0, _freeze_left - delta)
+		_freeze_left = maxf(0.0, _freeze_left - delta / PHASE_SPEED)
 		_apply_pop()
 		if _freeze_left == 0.0:
+			_restore_speed()
+			_play("idle")
 			_glow_off()
 		return
 	if phase == 1 and health.ratio() <= PHASE_TWO_AT:
@@ -191,6 +197,8 @@ func _physics_process(delta: float) -> void:
 			# stays on the body for the whole window.
 			_apply_pop()
 			_timer -= delta
+			SpriteSheet.cue(body, _motion_key(), true, state_time / maxf(state_time + _timer, 0.01))
+			_apply_pop()
 			if _timer <= 0.0:
 				_glow_off()
 				_set_state(State.IDLE)
@@ -201,6 +209,7 @@ func _physics_process(delta: float) -> void:
 
 ## Ends the boss: stops acting and hides the body.
 func dismiss() -> void:
+	_restore_speed()
 	alive = false
 	state = State.DEAD
 	_swing.stop()
@@ -339,6 +348,7 @@ func _tick_telegraph(delta: float) -> void:
 	var span := maxf(_telegraph_span(), 0.01)
 	var p := clampf(1.0 - _timer / span, 0.0, 1.0)
 	if body:
+		SpriteSheet.cue(body, _motion_key(), false, p)
 		# The wind-up brightens the body itself: the sheet has no emission, so the
 		# sprite's modulate carries the glow from deep ember to white-hot.
 		body.modulate = _glow_tint(p)
@@ -365,6 +375,8 @@ func _telegraph_span() -> float:
 
 
 func _fire_attack() -> void:
+	if _motion_key() != &"charge":
+		SpriteSheet.cue(body, _motion_key(), true, 0.0)
 	attacked.emit(attack_name)
 	match attack_name:
 		&"swipe":
@@ -393,6 +405,7 @@ func _fire_attack() -> void:
 
 
 func _start_charge(speed: float, time: float, damage: float, push: float, recover: float) -> void:
+	_charge_start = global_position
 	_charge_dir = direction
 	_charge_left = time
 	_charge_damage = damage
@@ -421,6 +434,7 @@ func _tick_charge(delta: float) -> void:
 		_charge_hit = _hit_player(_charge_damage, _charge_dir * _charge_push) or _charge_hit
 	_apply_pop()
 	if stopped:
+		charge_ended.emit(_charge_start,global_position)
 		_glow_off()
 		_hide_lane()
 		_set_state(State.RECOVER)
@@ -440,9 +454,9 @@ func _drop_pools() -> void:
 		pool.damage_mult = damage_mult
 		holder.add_child(pool)
 		pool.global_position = Vector3(
-			clampf(center.x + offset, BOUNDS.position.x, BOUNDS.end.x),
+			clampf(center.x + offset, bounds.position.x, bounds.end.x),
 			0.05,
-			clampf(center.z, BOUNDS.position.y, BOUNDS.end.y))
+			clampf(center.z, bounds.position.y, bounds.end.y))
 
 
 func _enter_phase_two() -> void:
@@ -453,11 +467,30 @@ func _enter_phase_two() -> void:
 	_hide_lane()
 	_freeze_left = PHASE_FREEZE
 	_flash = PHASE_FREEZE
-	_pop = 0.22
-	_glow(Color(1.0, 0.95, 0.85), 2.2)
+	_pop = 0.0
+	_prior_speed = Engine.time_scale
+	Engine.time_scale = _prior_speed * PHASE_SPEED
 	_set_state(State.IDLE)
 	_idle_left = idle_phase_two
+	if body:
+		SpriteSheet.pose(body,"pool_spawn",2)
+		body.modulate = Color(1.6,1.35,1.15)
 	phase_changed.emit(2)
+
+
+func transition_progress() -> float:
+	return 1.0 - _freeze_left / PHASE_FREEZE
+
+
+func _restore_speed() -> void:
+	if _prior_speed >= 0.0:
+		Engine.time_scale = _prior_speed
+		_prior_speed = -1.0
+	_freeze_left = 0.0
+
+
+func _exit_tree():
+	_restore_speed()
 
 
 func _hit_player(damage: float, push: Vector3) -> bool:
@@ -483,13 +516,14 @@ func _face_target() -> void:
 	to.y = 0.0
 	if to.length() > 0.01:
 		direction = to.normalized()
+		SpriteSheet.face(body, to.x)
 
 
 func _move_flat(point: Vector3) -> void:
 	global_position = Vector3(
-		clampf(point.x, BOUNDS.position.x, BOUNDS.end.x),
+		clampf(point.x, bounds.position.x, bounds.end.x),
 		0.0,
-		clampf(point.z, BOUNDS.position.y, BOUNDS.end.y))
+		clampf(point.z, bounds.position.y, bounds.end.y))
 
 
 func _flat_gap(point: Vector3) -> float:
@@ -502,25 +536,20 @@ func _set_state(next: State) -> void:
 	_play_for_state()
 
 
-## Shows the row that belongs to the current beat of the fight.
+func _motion_key() -> StringName:
+	return &"charge" if attack_name in [&"flame-charge", &"flame-charge-plus"] else attack_name
+
+
 func _play_for_state() -> void:
-	var anim := "idle"
 	match state:
-		State.TELEGRAPH:
-			match attack_name:
-				&"swipe":
-					anim = "telegraph"
-				&"fire-pools":
-					anim = "pool_spawn"
-				_:
-					anim = "charge_windup"
+		State.TELEGRAPH, State.RECOVER:
+			SpriteSheet.cue(body, _motion_key(), state == State.RECOVER, 0.0)
 		State.CHARGE:
-			anim = "charge_active"
-		State.RECOVER:
-			anim = "recover"
+			_play("charge_active")
 		State.DEAD:
-			anim = "dead"
-	_play(anim)
+			_play("dead")
+		_:
+			_play("idle")
 
 
 ## Plays a row, restarting it only when the row changes: a wind-up that replayed
@@ -602,6 +631,7 @@ func _on_damaged(_amount: float, _source: Node, _knockback: Vector3) -> void:
 
 
 func _on_died(_source: Node) -> void:
+	_restore_speed()
 	alive = false
 	state = State.DEAD
 	_swing.stop()

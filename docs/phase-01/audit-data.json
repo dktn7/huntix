@@ -1,0 +1,928 @@
+{
+  "atlas": {
+    "cell": [
+      320,
+      384
+    ],
+    "frames": [
+      {
+        "box": [
+          39,
+          34,
+          241,
+          340
+        ],
+        "foot_line": 373,
+        "height": 340,
+        "index": 0,
+        "pixels": 27663,
+        "width": 241
+      },
+      {
+        "box": [
+          48,
+          43,
+          223,
+          331
+        ],
+        "foot_line": 373,
+        "height": 331,
+        "index": 1,
+        "pixels": 27695,
+        "width": 223
+      },
+      {
+        "box": [
+          56,
+          34,
+          207,
+          340
+        ],
+        "foot_line": 373,
+        "height": 340,
+        "index": 2,
+        "pixels": 26265,
+        "width": 207
+      },
+      {
+        "box": [
+          68,
+          30,
+          183,
+          343
+        ],
+        "foot_line": 372,
+        "height": 343,
+        "index": 3,
+        "pixels": 24714,
+        "width": 183
+      },
+      {
+        "box": [
+          60,
+          31,
+          200,
+          342
+        ],
+        "foot_line": 372,
+        "height": 342,
+        "index": 4,
+        "pixels": 26509,
+        "width": 200
+      },
+      {
+        "box": [
+          43,
+          35,
+          234,
+          339
+        ],
+        "foot_line": 373,
+        "height": 339,
+        "index": 5,
+        "pixels": 27633,
+        "width": 234
+      },
+      {
+        "box": [
+          44,
+          32,
+          231,
+          342
+        ],
+        "foot_line": 373,
+        "height": 342,
+        "index": 6,
+        "pixels": 29026,
+        "width": 231
+      },
+      {
+        "box": [
+          66,
+          27,
+          188,
+          347
+        ],
+        "foot_line": 373,
+        "height": 347,
+        "index": 7,
+        "pixels": 27584,
+        "width": 188
+      },
+      {
+        "box": [
+          47,
+          31,
+          226,
+          343
+        ],
+        "foot_line": 373,
+        "height": 343,
+        "index": 8,
+        "pixels": 27432,
+        "width": 226
+      },
+      {
+        "box": [
+          46,
+          31,
+          228,
+          343
+        ],
+        "foot_line": 373,
+        "height": 343,
+        "index": 9,
+        "pixels": 29158,
+        "width": 228
+      },
+      {
+        "box": [
+          56,
+          30,
+          208,
+          344
+        ],
+        "foot_line": 373,
+        "height": 344,
+        "index": 10,
+        "pixels": 27048,
+        "width": 208
+      },
+      {
+        "box": [
+          41,
+          34,
+          237,
+          340
+        ],
+        "foot_line": 373,
+        "height": 340,
+        "index": 11,
+        "pixels": 28144,
+        "width": 237
+      },
+      {
+        "box": [
+          68,
+          100,
+          184,
+          274
+        ],
+        "foot_line": 373,
+        "height": 274,
+        "index": 12,
+        "pixels": 24141,
+        "width": 184
+      },
+      {
+        "box": [
+          67,
+          100,
+          185,
+          274
+        ],
+        "foot_line": 373,
+        "height": 274,
+        "index": 13,
+        "pixels": 24161,
+        "width": 185
+      },
+      {
+        "box": [
+          90,
+          21,
+          139,
+          353
+        ],
+        "foot_line": 373,
+        "height": 353,
+        "index": 14,
+        "pixels": 23454,
+        "width": 139
+      },
+      {
+        "box": [
+          84,
+          18,
+          151,
+          356
+        ],
+        "foot_line": 373,
+        "height": 356,
+        "index": 15,
+        "pixels": 23586,
+        "width": 151
+      },
+      {
+        "box": [
+          81,
+          16,
+          157,
+          358
+        ],
+        "foot_line": 373,
+        "height": 358,
+        "index": 16,
+        "pixels": 23576,
+        "width": 157
+      },
+      {
+        "box": [
+          95,
+          16,
+          129,
+          358
+        ],
+        "foot_line": 373,
+        "height": 358,
+        "index": 17,
+        "pixels": 23961,
+        "width": 129
+      },
+      {
+        "box": [
+          84,
+          26,
+          151,
+          348
+        ],
+        "foot_line": 373,
+        "height": 348,
+        "index": 18,
+        "pixels": 25029,
+        "width": 151
+      },
+      {
+        "box": [
+          84,
+          26,
+          152,
+          348
+        ],
+        "foot_line": 373,
+        "height": 348,
+        "index": 19,
+        "pixels": 25124,
+        "width": 152
+      },
+      {
+        "box": [
+          80,
+          41,
+          160,
+          333
+        ],
+        "foot_line": 373,
+        "height": 333,
+        "index": 20,
+        "pixels": 24267,
+        "width": 160
+      },
+      {
+        "box": [
+          77,
+          48,
+          166,
+          326
+        ],
+        "foot_line": 373,
+        "height": 326,
+        "index": 21,
+        "pixels": 24268,
+        "width": 166
+      },
+      {
+        "box": [
+          69,
+          86,
+          181,
+          287
+        ],
+        "foot_line": 372,
+        "height": 287,
+        "index": 22,
+        "pixels": 23554,
+        "width": 181
+      },
+      {
+        "box": [
+          69,
+          94,
+          181,
+          280
+        ],
+        "foot_line": 373,
+        "height": 280,
+        "index": 23,
+        "pixels": 23103,
+        "width": 181
+      },
+      {
+        "box": [
+          81,
+          14,
+          158,
+          360
+        ],
+        "foot_line": 373,
+        "height": 360,
+        "index": 24,
+        "pixels": 24192,
+        "width": 158
+      },
+      {
+        "box": [
+          81,
+          14,
+          157,
+          360
+        ],
+        "foot_line": 373,
+        "height": 360,
+        "index": 25,
+        "pixels": 23902,
+        "width": 157
+      },
+      {
+        "box": [
+          79,
+          15,
+          161,
+          359
+        ],
+        "foot_line": 373,
+        "height": 359,
+        "index": 26,
+        "pixels": 27069,
+        "width": 161
+      },
+      {
+        "empty": true,
+        "index": 27
+      },
+      {
+        "empty": true,
+        "index": 28
+      },
+      {
+        "empty": true,
+        "index": 29
+      }
+    ],
+    "palette": [
+      {
+        "hex": "000000",
+        "pixels": 18391
+      },
+      {
+        "hex": "181818",
+        "pixels": 16798
+      },
+      {
+        "hex": "242424",
+        "pixels": 14280
+      },
+      {
+        "hex": "303030",
+        "pixels": 13600
+      },
+      {
+        "hex": "0c0c0c",
+        "pixels": 10518
+      },
+      {
+        "hex": "181824",
+        "pixels": 10305
+      },
+      {
+        "hex": "243030",
+        "pixels": 9400
+      },
+      {
+        "hex": "3c3c3c",
+        "pixels": 7724
+      },
+      {
+        "hex": "241824",
+        "pixels": 5341
+      },
+      {
+        "hex": "242430",
+        "pixels": 5193
+      },
+      {
+        "hex": "30303c",
+        "pixels": 4878
+      },
+      {
+        "hex": "0c0c18",
+        "pixels": 3687
+      }
+    ],
+    "size": [
+      1920,
+      1920
+    ]
+  },
+  "legacy": {
+    "directional": {
+      "file": "dabik-directional_202604250050.jpeg",
+      "palette": [
+        {
+          "hex": "181818",
+          "pixels": 11148
+        },
+        {
+          "hex": "242424",
+          "pixels": 8705
+        },
+        {
+          "hex": "303030",
+          "pixels": 7602
+        },
+        {
+          "hex": "3c3c3c",
+          "pixels": 7482
+        },
+        {
+          "hex": "243030",
+          "pixels": 6614
+        },
+        {
+          "hex": "000000",
+          "pixels": 4528
+        },
+        {
+          "hex": "0c0c0c",
+          "pixels": 3634
+        },
+        {
+          "hex": "242430",
+          "pixels": 2712
+        },
+        {
+          "hex": "484848",
+          "pixels": 2489
+        },
+        {
+          "hex": "d8d8d8",
+          "pixels": 2250
+        },
+        {
+          "hex": "180c18",
+          "pixels": 2060
+        },
+        {
+          "hex": "243024",
+          "pixels": 1869
+        }
+      ],
+      "poses": [
+        {
+          "box": [
+            0,
+            34,
+            294,
+            731
+          ],
+          "foot_line": 764,
+          "height": 731,
+          "pixels": 90729,
+          "width": 294
+        },
+        {
+          "box": [
+            0,
+            33,
+            255,
+            732
+          ],
+          "foot_line": 764,
+          "height": 732,
+          "pixels": 88149,
+          "width": 255
+        },
+        {
+          "box": [
+            0,
+            34,
+            318,
+            731
+          ],
+          "foot_line": 764,
+          "height": 731,
+          "pixels": 99596,
+          "width": 318
+        },
+        {
+          "box": [
+            0,
+            33,
+            323,
+            724
+          ],
+          "foot_line": 756,
+          "height": 724,
+          "pixels": 111094,
+          "width": 323
+        }
+      ],
+      "size": [
+        1376,
+        768
+      ]
+    },
+    "idle": {
+      "file": "dabik-idle_202604250050.jpeg",
+      "palette": [
+        {
+          "hex": "3c3c3c",
+          "pixels": 11844
+        },
+        {
+          "hex": "243030",
+          "pixels": 10597
+        },
+        {
+          "hex": "000000",
+          "pixels": 7939
+        },
+        {
+          "hex": "181818",
+          "pixels": 5543
+        },
+        {
+          "hex": "303030",
+          "pixels": 3428
+        },
+        {
+          "hex": "242424",
+          "pixels": 2819
+        },
+        {
+          "hex": "181824",
+          "pixels": 2589
+        },
+        {
+          "hex": "30243c",
+          "pixels": 2140
+        },
+        {
+          "hex": "0c0c0c",
+          "pixels": 2026
+        },
+        {
+          "hex": "483c30",
+          "pixels": 1740
+        },
+        {
+          "hex": "303024",
+          "pixels": 1588
+        },
+        {
+          "hex": "30303c",
+          "pixels": 1459
+        }
+      ],
+      "poses": [
+        {
+          "box": [
+            0,
+            44,
+            578,
+            1314
+          ],
+          "foot_line": 1357,
+          "height": 1314,
+          "pixels": 325237,
+          "width": 578
+        }
+      ],
+      "size": [
+        768,
+        1376
+      ]
+    },
+    "jump": {
+      "file": "dabik-jump_202604250050.jpeg",
+      "palette": [
+        {
+          "hex": "242424",
+          "pixels": 6164
+        },
+        {
+          "hex": "303030",
+          "pixels": 5734
+        },
+        {
+          "hex": "181818",
+          "pixels": 5484
+        },
+        {
+          "hex": "243030",
+          "pixels": 4781
+        },
+        {
+          "hex": "3c3c3c",
+          "pixels": 4002
+        },
+        {
+          "hex": "0c0c0c",
+          "pixels": 3537
+        },
+        {
+          "hex": "181824",
+          "pixels": 2971
+        },
+        {
+          "hex": "30303c",
+          "pixels": 2491
+        },
+        {
+          "hex": "242430",
+          "pixels": 2351
+        },
+        {
+          "hex": "001800",
+          "pixels": 1930
+        },
+        {
+          "hex": "000000",
+          "pixels": 1851
+        },
+        {
+          "hex": "0c0c18",
+          "pixels": 1648
+        }
+      ],
+      "poses": [
+        {
+          "box": [
+            0,
+            54,
+            186,
+            698
+          ],
+          "foot_line": 751,
+          "height": 698,
+          "pixels": 50281,
+          "width": 186
+        },
+        {
+          "box": [
+            0,
+            54,
+            186,
+            703
+          ],
+          "foot_line": 756,
+          "height": 703,
+          "pixels": 50386,
+          "width": 186
+        },
+        {
+          "box": [
+            0,
+            24,
+            170,
+            730
+          ],
+          "foot_line": 753,
+          "height": 730,
+          "pixels": 48665,
+          "width": 170
+        },
+        {
+          "box": [
+            0,
+            7,
+            180,
+            750
+          ],
+          "foot_line": 756,
+          "height": 750,
+          "pixels": 48894,
+          "width": 180
+        },
+        {
+          "box": [
+            0,
+            11,
+            182,
+            755
+          ],
+          "foot_line": 765,
+          "height": 755,
+          "pixels": 48085,
+          "width": 182
+        },
+        {
+          "box": [
+            0,
+            6,
+            182,
+            760
+          ],
+          "foot_line": 765,
+          "height": 760,
+          "pixels": 48080,
+          "width": 182
+        }
+      ],
+      "size": [
+        1376,
+        768
+      ]
+    },
+    "run": {
+      "file": "dabik-run_202604250050.jpeg",
+      "palette": [
+        {
+          "hex": "181818",
+          "pixels": 7971
+        },
+        {
+          "hex": "181824",
+          "pixels": 6925
+        },
+        {
+          "hex": "303030",
+          "pixels": 6267
+        },
+        {
+          "hex": "242424",
+          "pixels": 5663
+        },
+        {
+          "hex": "241824",
+          "pixels": 3958
+        },
+        {
+          "hex": "0c0c0c",
+          "pixels": 3934
+        },
+        {
+          "hex": "243030",
+          "pixels": 2913
+        },
+        {
+          "hex": "001800",
+          "pixels": 2438
+        },
+        {
+          "hex": "242430",
+          "pixels": 2281
+        },
+        {
+          "hex": "000000",
+          "pixels": 2195
+        },
+        {
+          "hex": "30303c",
+          "pixels": 2022
+        },
+        {
+          "hex": "0c0c18",
+          "pixels": 1785
+        }
+      ],
+      "poses": [
+        {
+          "box": [
+            0,
+            30,
+            242,
+            712
+          ],
+          "foot_line": 741,
+          "height": 712,
+          "pixels": 57947,
+          "width": 242
+        },
+        {
+          "box": [
+            0,
+            27,
+            1090,
+            720
+          ],
+          "foot_line": 746,
+          "height": 720,
+          "pixels": 278283,
+          "width": 1090
+        }
+      ],
+      "size": [
+        1376,
+        768
+      ]
+    },
+    "weapon-swap": {
+      "file": "dabik-weapon-swap_202604250050.jpeg",
+      "palette": [
+        {
+          "hex": "242424",
+          "pixels": 11561
+        },
+        {
+          "hex": "303030",
+          "pixels": 10480
+        },
+        {
+          "hex": "181818",
+          "pixels": 6135
+        },
+        {
+          "hex": "0c0c0c",
+          "pixels": 5609
+        },
+        {
+          "hex": "000000",
+          "pixels": 5290
+        },
+        {
+          "hex": "242430",
+          "pixels": 3934
+        },
+        {
+          "hex": "180c18",
+          "pixels": 3328
+        },
+        {
+          "hex": "181824",
+          "pixels": 2657
+        },
+        {
+          "hex": "0c0c18",
+          "pixels": 2540
+        },
+        {
+          "hex": "000c00",
+          "pixels": 1982
+        },
+        {
+          "hex": "241824",
+          "pixels": 1841
+        },
+        {
+          "hex": "243030",
+          "pixels": 1695
+        }
+      ],
+      "poses": [
+        {
+          "box": [
+            0,
+            26,
+            311,
+            721
+          ],
+          "foot_line": 746,
+          "height": 721,
+          "pixels": 100756,
+          "width": 311
+        },
+        {
+          "box": [
+            0,
+            26,
+            325,
+            721
+          ],
+          "foot_line": 746,
+          "height": 721,
+          "pixels": 103107,
+          "width": 325
+        },
+        {
+          "box": [
+            0,
+            26,
+            316,
+            721
+          ],
+          "foot_line": 746,
+          "height": 721,
+          "pixels": 101808,
+          "width": 316
+        },
+        {
+          "box": [
+            0,
+            26,
+            315,
+            722
+          ],
+          "foot_line": 747,
+          "height": 722,
+          "pixels": 98670,
+          "width": 315
+        }
+      ],
+      "size": [
+        1376,
+        768
+      ]
+    }
+  }
+}

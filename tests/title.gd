@@ -159,5 +159,5 @@ func _physics_process(_delta):
 			elif t == 4:
 				verify(title is TitleScreen and not title.active, "pad Start hides the title screen")
 				verify(not game.at_title and not paused and stage.state == Stage.RUNNING, "pad Start begins the stage")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

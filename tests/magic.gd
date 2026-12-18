@@ -132,6 +132,7 @@ func _physics_process(_delta):
 				current_scene.get_node("HUD/Title").begin()
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
+				stage.walk_between_waves = false  # Isolate the timed arena fixture.
 				stage.wave_gap = 0.1
 			elif tick == 4:
 				verify(magic is Magic and levels is Levels, "the scene has the Magic and Levels nodes")
@@ -395,7 +396,7 @@ func _physics_process(_delta):
 				verify(magic.decoy == null and casts.is_empty(), "a loaded scene starts with no clone and no casts")
 				verify(hud.level_text == "LEVEL 1   XP 0 / 60" and hud.mana_text == "MANA 120 / 120", "the hud starts fresh")
 				verify(hud.spell_lines.size() == 2 and hud.spell_lines[1] == "HOLD E  SHADOW CLONE  LV 3", "the hud relocks Shadow Clone")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self,missed > 0)
 	return false
 
 

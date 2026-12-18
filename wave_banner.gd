@@ -94,20 +94,14 @@ func _draw() -> void:
 		alpha = clampf(1.0 - (time - HOLD_UNTIL) / FADE_TIME, 0.0, 1.0)
 	if alpha <= 0.0:
 		return
-	var w := minf(440.0, size.x - 80.0)
-	var h := 128.0
-	var rect := Rect2((size.x - w) * 0.5, size.y * 0.29 - h * 0.5 + rise, w, h)
-	draw_rect(rect, _fade(INK, alpha))
-	draw_rect(rect, Color(1, 1, 1, 0.16 * alpha), false, 1.0)
-	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), _fade(VIOLET, alpha))
+	# The boss already has an entrance and health bar.
 	if boss_mode:
-		_centered("BOSS  /  CITY BREACH", rect.position.x, rect.position.y + 30, w, 11, _fade(VIOLET, alpha))
-		_centered(boss_name, rect.position.x, rect.position.y + 82, w, 46, _fade(GOLD, alpha))
-		_centered(boss_title, rect.position.x, rect.end.y - 14, w, 11, _fade(MUTED, alpha))
-	else:
-		_centered("STAGE 01  /  CITY BREACH", rect.position.x, rect.position.y + 30, w, 11, _fade(VIOLET, alpha))
-		_centered("WAVE %d" % wave, rect.position.x, rect.position.y + 82, w, 46, _fade(GOLD, alpha))
-		_centered("OF %d WAVES" % total, rect.position.x, rect.end.y - 14, w, 11, _fade(MUTED, alpha))
+		return
+	var w := minf(154.0, size.x - 80.0)
+	var rect := Rect2((size.x-w)*.5,28+rise,w,38)
+	draw_rect(rect,_fade(INK,alpha))
+	draw_rect(Rect2(rect.position,Vector2(3,38)),_fade(VIOLET,alpha))
+	_centered("WAVE  %d  /  %d" % [wave,total],rect.position.x,rect.position.y+25,w,16,_fade(GOLD,alpha))
 
 
 func _centered(text: String, x: float, y: float, width: float, height: int, tint: Color) -> void:

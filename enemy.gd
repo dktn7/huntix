@@ -15,7 +15,7 @@ extends CharacterBody3D
 ## game stays in the existing components: `Health` holds the numbers, `Attack`
 ## lands the swing, `Respawn` returns the body, and the stage counts the kill.
 ##
-## The body is a plain capsule until enemy art exists. Without a director the
+## The billboard tracks the target independently of collision. Without a director the
 ## enemy still fights: it chases the player directly and has no token limit.
 
 ## The enemy changed state. `previous` is the state it left.
@@ -281,8 +281,6 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 		health.damaged.connect(_on_damaged)
 	_sprite = body as AnimatedSprite3D
-	if _sprite:
-		_base_height = _sprite.position.y
 	_build_preview()
 	_build_frames()
 	_capture_material()
@@ -299,6 +297,8 @@ func _physics_process(dt: float) -> void:
 	if not alive:
 		velocity = Vector3.ZERO
 		return
+	if is_instance_valid(target) and state not in [State.RECOVER, State.HURT]:
+		SpriteSheet.face(_sprite, target.global_position.x - global_position.x)
 	velocity.y -= GRAVITY * dt
 	_tick_timers(dt)
 	match state:
@@ -349,6 +349,7 @@ func reset_state() -> void:
 	alive = true
 	state = State.IDLE
 	state_time = 0.0
+	_play_for_state()
 	_hurt_hits = 0
 	_hurt_window = 0.0
 	_fire_left = 0.0
@@ -570,6 +571,8 @@ func _tick_telegraph(dt: float) -> void:
 	# to be turned with it or it shows a swing that opens somewhere else.
 	_face_target()
 	_aim_preview()
+	if _timed_swing():
+		SpriteSheet.cue(_sprite, kind, false, state_time / span)
 	_pulse(clampf(state_time / span, 0.0, 1.0), dt)
 	if state_time >= _telegraph_span:
 		_fire()
@@ -580,6 +583,8 @@ func _tick_telegraph(dt: float) -> void:
 func _fire() -> void:
 	_glow_off()
 	_face_target()
+	if _timed_swing():
+		SpriteSheet.cue(_sprite, kind, true, 0.0)
 	attacked.emit(global_position)
 	if role == Role.RANGED:
 		_shoot()
@@ -622,6 +627,8 @@ func _tick_attack(dt: float) -> void:
 
 
 func _tick_recover(dt: float) -> void:
+	if _timed_swing():
+		SpriteSheet.cue(_sprite, kind, true, state_time / maxf(recover_time, 0.01))
 	var away := -direction
 	velocity.x = away.x * backoff_speed
 	velocity.z = away.z * backoff_speed
@@ -632,6 +639,8 @@ func _tick_recover(dt: float) -> void:
 
 
 func _tick_hurt(dt: float) -> void:
+	if _timed_swing():
+		SpriteSheet.pose(_sprite, "hurt", int(4 * state_time / maxf(hurt_time, 0.01)))
 	velocity.x = move_toward(velocity.x, 0.0, 20.0 * dt)
 	velocity.z = move_toward(velocity.z, 0.0, 20.0 * dt)
 	if state_time >= hurt_time:
@@ -955,13 +964,27 @@ func _build_frames() -> void:
 	_sprite.play("idle")
 
 
-## Shows the animation that belongs to the current state. A row that plays once
-## is not interrupted: the attack that fires on the first tick of ATTACK hands
-## over to RECOVER straight away, and swapping the row there would cut the swing
-## off after one frame. The row asked for in the meantime plays when it finishes.
+## Time the standard attacks to their contact windows. Keep the move-specific
+## rows for shoves and hazards, and the default player for new enemy types.
+func _timed_swing() -> bool:
+	return SpriteSheet.WINDUP.has(kind) and _move_data.get("anim", "attack") == "attack"
+
+
 func _play_for_state() -> void:
-	if _sprite == null or _sprite.sprite_frames == null:
+	if not _sprite or not _sprite.sprite_frames:
 		return
+	if _timed_swing():
+		_pending_anim = ""
+		match state:
+			State.TELEGRAPH, State.ATTACK:
+				SpriteSheet.cue(_sprite, kind, state == State.ATTACK, 0.0)
+				return
+			State.RECOVER:
+				SpriteSheet.cue(_sprite, kind, true, 0.0)
+				return
+			State.HURT:
+				SpriteSheet.pose(_sprite, "hurt", 0)
+				return
 	# A move can carry its own row: the bruiser's shove is a thrust, not the
 	# overhead slam its attack row draws.
 	var row := str(STATE_ANIM.get(state, "idle"))
@@ -1011,6 +1034,10 @@ func _flush_pending() -> void:
 
 
 func _capture_material() -> void:
+	if _sprite:
+		_base_scale = _sprite.scale
+		_base_height = _sprite.position.y
+		return
 	var mesh := body as MeshInstance3D
 	if mesh == null or mesh.mesh == null:
 		return
@@ -1164,6 +1191,8 @@ func _apply_body(dt: float) -> void:
 	if state == State.TELEGRAPH:
 		grow += 0.06 * clampf(state_time / maxf(_telegraph_span, 0.01), 0.0, 1.0)
 	body.scale = _base_scale * grow
+	if _sprite:
+		_sprite.position.y = _base_height * grow
 	_match_sway(dt)
 
 
@@ -1215,7 +1244,10 @@ func _pulse(progress: float, dt: float) -> void:
 		_preview_material.albedo_color = Color(_telegraph_colour(), 0.28 + 0.32 * progress)
 	_pop = maxf(0.0, _pop - dt * 1.2)
 	if body:
-		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop + _breath())
+		var grow := 1.0 + 0.06 * progress + _pop + _breath()
+		body.scale = _base_scale * grow
+		if _sprite:
+			_sprite.position.y = _base_height * grow
 
 
 func _glow_off() -> void:
@@ -1229,6 +1261,8 @@ func _glow_off() -> void:
 	_pop = 0.0
 	if body:
 		body.scale = _base_scale
+		if _sprite:
+			_sprite.position.y = _base_height
 
 
 func _on_damaged(_amount: float, source: Node, knockback: Vector3) -> void:

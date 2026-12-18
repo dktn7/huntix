@@ -92,6 +92,7 @@ func _physics_process(_delta):
 				verify(audio.count_of(&"menu_confirm") == 1, "confirming Enter the Hunt plays the confirm sound")
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
+				stage.walk_between_waves = false  # Isolate the timed arena fixture.
 				stage.wave_gap = 0.1
 			elif tick == 2:
 				verify(audio is GameAudio, "the scene has the Audio node")
@@ -266,5 +267,5 @@ func _physics_process(_delta):
 				verify(audio.count_of(&"loss") == 1, "a lost stage plays the loss sound")
 				verify(audio.count_of(&"win") == 0, "a lost stage plays no win sound")
 				verify(audio.music_target == &"", "the run music fades out at the loss")
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

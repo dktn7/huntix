@@ -93,7 +93,7 @@ func _physics_process(_delta):
 				# Keep the idle test player alive while the run is played out.
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
-				stage.boss_gap = 0.05
+				stage.boss_gap = 0.02
 			elif tick == 60:
 				verify(stage.enemies.size() == 4, "wave 1 spawns four enemies")
 				verify(stage.kills == 0, "no kills yet")
@@ -115,11 +115,13 @@ func _physics_process(_delta):
 			elif tick == 62:
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
+				verify(stage.route_open,"clear opens the road")
 			elif tick == 64:
 				verify(stage.kills == 4, "four kills counted")
 				verify(stage.enemies.is_empty(), "killed enemies leave the list")
 				verify(hud.stage_kills == "KILLS 4 / 12", "hud follows the kills")
 				verify(stage.wave == 1 and stage.state == Stage.RUNNING, "wave 1 ends before wave 2")
+				actor.position = Vector3(stage.block_x+26.5,0,0)
 			elif tick == 240:
 				verify(wave_signals == 1, "wave 2 is announced")
 				verify(stage.wave == 2, "wave 2 is running")
@@ -128,8 +130,10 @@ func _physics_process(_delta):
 			elif tick == 242:
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
+				verify(stage.route_open,"clear opens the road")
 			elif tick == 244:
 				verify(stage.kills == 8 and stage.enemies.is_empty(), "wave 2 cleared")
+				actor.position = Vector3(stage.block_x+26.5,0,0)
 			elif tick == 460:
 				verify(wave_signals == 2, "wave 3 is announced")
 				verify(stage.wave == 3, "wave 3 is running")
@@ -137,9 +141,12 @@ func _physics_process(_delta):
 			elif tick == 462:
 				for enemy in stage.enemies.duplicate():
 					enemy.health.kill()
+				verify(stage.route_open,"clear opens the road")
+				actor.position = Vector3(stage.block_x+26.5,0,0)
 			elif tick == 466:
 				verify(stage.state == Stage.RUNNING, "clearing the last wave starts the boss wait")
 				verify(stage.kills == 11 and stage.enemies.is_empty(), "all eleven wave enemies counted")
+				stage.entrance.complete()
 				verify(stage.boss != null and is_instance_valid(stage.boss), "the boss enters after the last wave")
 				verify(boss_signals == 1, "the boss entrance is announced")
 				verify(stage.boss.health.max_health == 600.0, "the boss has its full health")
@@ -197,5 +204,5 @@ func _physics_process(_delta):
 				verify(stage.state == Stage.RUNNING and stage.kills == 0, "restart after a result starts a new run")
 				verify(not hud.result_visible, "restart clears the result panel")
 			elif t == 4:
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

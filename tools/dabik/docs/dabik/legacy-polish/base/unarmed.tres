@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://base/rear.png" id="rear"]
 [ext_resource type="Texture2D" path="res://base/city.png" id="city"]
 [ext_resource type="Texture2D" path="res://base/guard.png" id="guard"]
+[ext_resource type="Texture2D" path="res://base/combat.png" id="combat"]
 
 [sub_resource type="AtlasTexture" id="idle0"]
 atlas = ExtResource("idle")
@@ -537,6 +538,126 @@ atlas = ExtResource("guard")
 region = Rect2(512, 896, 512, 448)
 filter_clip = true
 
+[sub_resource type="AtlasTexture" id="combat0"]
+atlas = ExtResource("combat")
+region = Rect2(0, 0, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat1"]
+atlas = ExtResource("combat")
+region = Rect2(512, 0, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat2"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 0, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat3"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 0, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat4"]
+atlas = ExtResource("combat")
+region = Rect2(0, 448, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat5"]
+atlas = ExtResource("combat")
+region = Rect2(512, 448, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat6"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 448, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat7"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 448, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat8"]
+atlas = ExtResource("combat")
+region = Rect2(0, 896, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat9"]
+atlas = ExtResource("combat")
+region = Rect2(512, 896, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat10"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 896, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat11"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 896, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat12"]
+atlas = ExtResource("combat")
+region = Rect2(0, 1344, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat13"]
+atlas = ExtResource("combat")
+region = Rect2(512, 1344, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat14"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 1344, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat15"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 1344, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat16"]
+atlas = ExtResource("combat")
+region = Rect2(0, 1792, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat17"]
+atlas = ExtResource("combat")
+region = Rect2(512, 1792, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat18"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 1792, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat19"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 1792, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat20"]
+atlas = ExtResource("combat")
+region = Rect2(0, 2240, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat21"]
+atlas = ExtResource("combat")
+region = Rect2(512, 2240, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat22"]
+atlas = ExtResource("combat")
+region = Rect2(1024, 2240, 512, 448)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="combat23"]
+atlas = ExtResource("combat")
+region = Rect2(1536, 2240, 512, 448)
+filter_clip = true
+
 [resource]
 animations = [{"frames": [{"duration": 1, "texture": SubResource("idle0")},{"duration": 1, "texture": SubResource("idle1")},{"duration": 1, "texture": SubResource("idle2")},{"duration": 1, "texture": SubResource("idle3")},{"duration": 1, "texture": SubResource("idle4")},{"duration": 1, "texture": SubResource("idle5")},{"duration": 1, "texture": SubResource("idle6")},{"duration": 1, "texture": SubResource("idle7")}], "loop": true, "name": &"idle_front", "speed": 2.5},
 {"frames": [{"duration": 1, "texture": SubResource("idle8")},{"duration": 1, "texture": SubResource("idle9")},{"duration": 1, "texture": SubResource("idle10")},{"duration": 1, "texture": SubResource("idle11")},{"duration": 1, "texture": SubResource("idle12")},{"duration": 1, "texture": SubResource("idle13")},{"duration": 1, "texture": SubResource("idle14")},{"duration": 1, "texture": SubResource("idle15")}], "loop": true, "name": &"idle_quarter", "speed": 2.5},
@@ -554,4 +675,9 @@ animations = [{"frames": [{"duration": 1, "texture": SubResource("idle0")},{"dur
 {"frames": [{"duration": 1, "texture": SubResource("city7")}], "loop": false, "name": &"land_back", "speed": 8},
 {"frames": [{"duration": 1, "texture": SubResource("city12")},{"duration": 1, "texture": SubResource("city13")},{"duration": 1, "texture": SubResource("city14")},{"duration": 1, "texture": SubResource("city15")}], "loop": false, "name": &"blink_back", "speed": 28},
 {"frames": [{"duration": 1, "texture": SubResource("guard9")}], "loop": false, "name": &"guard_enter", "speed": 10},
-{"frames": [{"duration": 2, "texture": SubResource("guard0")},{"duration": 2, "texture": SubResource("guard1")},{"duration": 2, "texture": SubResource("guard2")},{"duration": 2, "texture": SubResource("guard3")},{"duration": 2, "texture": SubResource("guard4")},{"duration": 2, "texture": SubResource("guard5")},{"duration": 2, "texture": SubResource("guard6")},{"duration": 2, "texture": SubResource("guard7")},{"duration": 1, "texture": SubResource("guard8")},{"duration": 1, "texture": SubResource("guard0")},{"duration": 2, "texture": SubResource("guard1")},{"duration": 2, "texture": SubResource("guard2")},{"duration": 2, "texture": SubResource("guard3")},{"duration": 2, "texture": SubResource("guard4")},{"duration": 2, "texture": SubResource("guard5")},{"duration": 2, "texture": SubResource("guard6")},{"duration": 2, "texture": SubResource("guard7")}], "loop": true, "name": &"guard", "speed": 10}]
+{"frames": [{"duration": 2, "texture": SubResource("guard0")},{"duration": 2, "texture": SubResource("guard1")},{"duration": 2, "texture": SubResource("guard2")},{"duration": 2, "texture": SubResource("guard3")},{"duration": 2, "texture": SubResource("guard4")},{"duration": 2, "texture": SubResource("guard5")},{"duration": 2, "texture": SubResource("guard6")},{"duration": 2, "texture": SubResource("guard7")},{"duration": 1, "texture": SubResource("guard8")},{"duration": 1, "texture": SubResource("guard0")},{"duration": 2, "texture": SubResource("guard1")},{"duration": 2, "texture": SubResource("guard2")},{"duration": 2, "texture": SubResource("guard3")},{"duration": 2, "texture": SubResource("guard4")},{"duration": 2, "texture": SubResource("guard5")},{"duration": 2, "texture": SubResource("guard6")},{"duration": 2, "texture": SubResource("guard7")}], "loop": true, "name": &"guard", "speed": 10},
+{"frames": [{"duration": 2, "texture": SubResource("combat0")},{"duration": 3, "texture": SubResource("combat1")},{"duration": 2, "texture": SubResource("combat2")},{"duration": 4, "texture": SubResource("combat3")},{"duration": 3, "texture": SubResource("combat4")},{"duration": 3, "texture": SubResource("combat0")}], "loop": false, "name": &"jab", "speed": 60},
+{"frames": [{"duration": 3, "texture": SubResource("combat5")},{"duration": 2, "texture": SubResource("combat6")},{"duration": 2, "texture": SubResource("combat7")},{"duration": 4, "texture": SubResource("combat8")},{"duration": 2, "texture": SubResource("combat9")},{"duration": 3, "texture": SubResource("combat10")},{"duration": 3, "texture": SubResource("combat0")}], "loop": false, "name": &"cross", "speed": 60},
+{"frames": [{"duration": 5, "texture": SubResource("combat11")},{"duration": 6, "texture": SubResource("combat12")},{"duration": 3, "texture": SubResource("combat13")},{"duration": 2, "texture": SubResource("combat14")},{"duration": 4, "texture": SubResource("combat15")},{"duration": 5, "texture": SubResource("combat16")},{"duration": 4, "texture": SubResource("combat17")},{"duration": 4, "texture": SubResource("combat0")}], "loop": false, "name": &"heavy", "speed": 60},
+{"frames": [{"duration": 4, "texture": SubResource("combat18")},{"duration": 4, "texture": SubResource("combat19")},{"duration": 3, "texture": SubResource("combat20")},{"duration": 5, "texture": SubResource("combat21")}], "loop": false, "name": &"air_strike", "speed": 60},
+{"frames": [{"duration": 5, "texture": SubResource("combat22")},{"duration": 4, "texture": SubResource("combat17")},{"duration": 3, "texture": SubResource("combat23")},{"duration": 3, "texture": SubResource("combat0")}], "loop": false, "name": &"strike_land", "speed": 60}]

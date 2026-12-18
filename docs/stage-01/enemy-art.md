@@ -107,6 +107,30 @@ walk stomps, its wind-up raises both fists, its punch drives an arm forward; the
 grunt steps, raises a glowing fist and punches; the archer walks, draws and
 looses.
 
+## Combat timing
+
+[Watch the City Breach review](enemy-timing.mp4) · [Compare the poses](enemy-timing.jpg)
+
+This pass builds on feat/enemy-art at 9413b7f. Review it against that branch. The recording stages one fight at a time, increases Dabik’s health and suppresses XP so the card screen stays closed. The normal damage and bolt calls still run.
+
+| Move | Wind-up | Contact pose, zero-based | Recovery |
+|---|---:|---|---:|
+| Grunt punch | 0.40 s | attack 2 | 0.30 s |
+| Archer release | 0.70 s | attack 0 | 0.40 s |
+| Bruiser slam | 0.80 s | attack 4 | 0.60 s |
+| VRAEL swipe | 0.60 s | attack 3 | 0.38 s |
+| Fire pools | 0.85 s | pool_spawn 3 | 0.55 s |
+
+The regular enemies hold the loaded pose through the one decision tick between wind-up and firing. VRAEL plays charge_active during travel between dash wind-up and recovery. The death drawing plays on a separate billboard with no collision. Kill credit and target removal happen immediately.
+
+Open the four `art/enemies/*-clips.tres` resources in Godot for 48 clips including the source rows. For the timed pair, play the move’s `_windup` followed by `_release`. The latter starts on contact. The live game reads the same cue tables in `sprite_sheet.gd` using its own physics timers. To adapt another enemy, select the existing sheet cells for each beat and add the same key to both tables and the preview exporter. Regenerate after changing sheets or durations.
+
+```sh
+godot --headless --import
+godot --headless --script tools/enemy_clips.gd
+godot --headless --fixed-fps 60 --script tests/enemy_motion.gd
+```
+
 ## In game
 
 Each enemy scene has an `AnimatedSprite3D` named `Body` with `billboard`,
@@ -159,7 +183,7 @@ telegraph and dead rows.
 - **The remaining legacy rows** carry the old generator's style, which sits a
   little softer and darker than the redrawn strips. They read fine; they are next
   if the set should be uniform.
-- **No directional variants.** Every enemy faces the camera. The legacy atlases
+- **No dedicated depth views.** Enemy sprites mirror toward their target horizontally. The legacy atlases
   have no back or side views, so the enemies cannot turn the way Dabik does.
 - **Zone variants exist but are not wired.** `grunt-zone-variant`,
   `ranged-zone-variant` and `bruiser-zone-variant` are in the legacy repo and
@@ -218,5 +242,5 @@ shows the bruiser's red glow.
 
 - Rendered on a laptop GPU, not the AYN Thor.
 - No physical gamepad.
-- Animation timing is the legacy fps, not retimed against the new state lengths.
+- Grounded attacks use the timing pass above. Walk and idle still use sheet playback rates.
 - The art has not been through a human art pass.

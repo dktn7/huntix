@@ -79,6 +79,7 @@ func _physics_process(_delta):
 				verify(stats.kills == 0 and stats.downs == 0, "run record starts at zero")
 				verify(stats.damage_dealt == 0.0 and stats.damage_taken == 0.0, "damage starts at zero")
 				stage.spawn_gap = 0.05
+				stage.walk_between_waves = false  # Isolate the timed arena fixture.
 				stage.wave_gap = 0.1
 				stage.boss_gap = 0.05
 			elif tick >= 2:
@@ -134,6 +135,7 @@ func _physics_process(_delta):
 					117:
 						verify(stage.state == Stage.RUNNING and stage.kills == 11, "wave 3 clears before the boss")
 					120:
+						stage.entrance.complete()
 						verify(stage.boss != null and is_instance_valid(stage.boss), "the boss spawns after wave 3")
 						if stage.boss != null:
 							var boss: Boss = stage.boss
@@ -196,5 +198,5 @@ func _physics_process(_delta):
 				verify(stage.state == Stage.RUNNING and stats.kills == 0, "restart starts a fresh record")
 				verify(stats.downs == 0 and not hud.result_visible, "restart clears the record and the panel")
 			elif t == 4:
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

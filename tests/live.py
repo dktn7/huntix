@@ -30,6 +30,7 @@ async def check():
         await call("start")
         try:
             assert "Dabik" in json.dumps(await call("tree"))
+            await call("key", "Z")  # Leave the paused title before testing gameplay pause.
             await call("pause")
             stepped = await call("step", "3")
             assert stepped["frames"] == 3 and stepped["paused"]
