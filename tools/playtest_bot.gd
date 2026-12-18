@@ -36,6 +36,11 @@ var hits_on_player := 0
 ## move. A hit that lands on a standing body is the profile's mistake; one that
 ## lands on a moving body is the fight's, and the split is what tells the two
 ## apart instead of guessing which number to soften.
+## Whether the player was walking on its own input before this frame's damage.
+## Sampling velocity inside the damage handler measures the knockback of the hit
+## being recorded, not what the player was doing, so the input state is read at
+## the top of the frame instead.
+var was_moving := false
 var damage_still := 0.0
 var damage_moving := 0.0
 var hits_still := 0
@@ -106,6 +111,8 @@ func _physics_process(_delta):
 	if not started:
 		return false
 	release_taps()
+	was_moving = bool(held.get(KEY_A, false) or held.get(KEY_D, false)
+		or held.get(KEY_W, false) or held.get(KEY_S, false))
 	if finished:
 		if tick - exit_tick >= 20:
 			report()
@@ -169,7 +176,7 @@ func _on_hit(_target: Node, _damage: float, _at: Vector3) -> void:
 func _on_damaged(amount: float, _source: Node, _knockback: Vector3) -> void:
 	damage_taken += amount
 	hits_on_player += 1
-	if actor != null and (actor as CharacterBody3D).velocity.length() > 1.2:
+	if was_moving:
 		damage_moving += amount
 		hits_moving += 1
 	else:

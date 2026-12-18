@@ -58,6 +58,12 @@ func _physics_process(_delta):
 		verify(narrow < 0.55 and narrow > 0.45, "the fill shrinks to half the bar")
 		grunt.health.damage(grunt.health.current_health * 0.6, grunt)
 		verify(grunt.pip_fill_share() < narrow, "more damage makes a shorter bar")
+		# A billboard throws the node's scale away unless it is told to keep it,
+		# so the bar would read full width while the numbers said half.
+		var fill := grunt.get_node_or_null("HealthPip/Fill") as MeshInstance3D
+		var material := fill.material_override as StandardMaterial3D if fill != null else null
+		verify(material != null and material.billboard_keep_scale,
+			"the billboard keeps the fill's width")
 		return false
 	if tick == 6:
 		grunt.health.kill()

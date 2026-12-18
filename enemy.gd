@@ -1147,7 +1147,10 @@ func _pip_quad(parent: Node3D, node_name: String, colour: Color) -> MeshInstance
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# A billboard drops the node's scale unless it is told to keep it, and the bar's
+	# whole read is the fill's width.
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.billboard_keep_scale = true
 	material.albedo_color = colour
 	quad.material_override = material
 	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
