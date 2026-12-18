@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Checks the boss rank rules, the zone difficulty and reward curve, and that a
-# zone 2 stage scales a spawned grunt (100 HP, 1.15 attack damage, 12 essence,
-# 20 XP) while zone 1 stays the baseline.
+# zone 2 stage spawns the zone variant of a grunt and scales it once (115 HP,
+# 1.265 attack damage, 12 essence, 20 XP) while zone 1 stays the baseline.
 
 var tick := 0
 var stage: Stage
@@ -84,9 +84,13 @@ func _physics_process(_delta):
 	if not killed and not stage.enemies.is_empty():
 		var enemy: Enemy = stage.enemies[0]
 		verify(enemy.kind == &"grunt", "zone 2 wave 1 opens with a grunt")
-		verify(enemy.health.max_health == 100.0 and enemy.health.current_health == 100.0, "zone 2 grunt has 100 HP (80 x 1.25)")
-		verify(absf(enemy.health.max_health - 100.0) < 0.001, "zone 2 health scaling is applied once")
-		verify(enemy.attack != null and absf(enemy.attack.damage_mult - 1.15) < 0.001, "zone 2 grunt attack damage is 1.15x")
+		verify(enemy.breed == EnemyBreed.ZONE, "zone 2 spawns the zone variant of a body")
+		verify(enemy.breed_tint == EnemyBreed.tint(EnemyBreed.ZONE, 2), "the zone variant wears its zone's wash")
+		verify(absf(enemy.health.max_health - 115.0) < 0.001,
+			"zone 2 grunt has 115 HP (80 x 1.25 curve x 1.15 breed)")
+		verify(absf(enemy.health.max_health - 115.0) < 0.001, "zone 2 health scaling is applied once")
+		verify(enemy.attack != null and absf(enemy.attack.damage_mult - 1.265) < 0.001,
+			"zone 2 grunt attack damage is 1.265x (1.15 curve x 1.1 breed)")
 		enemy.health.kill()
 		killed = true
 		return false

@@ -88,14 +88,32 @@ var _hit: Array = []
 
 
 ## The move a kind swings with, by name. Without a name it is the kind's first
-## move, which is what a body with a single attack always uses.
-static func move_for(kind: StringName, move := &"") -> Dictionary:
+## move, which is what a body with a single attack always uses. `breed` merges
+## the fields the breed rewrites on top, so a zone-variant grunt swings the wider
+## arc the breed table names while the shape stays this table's.
+static func move_for(kind: StringName, move := &"", breed := &"standard") -> Dictionary:
 	var moves: Dictionary = MOVES.get(kind, {})
+	var name := move
 	if moves.is_empty():
-		return DEFAULT_MOVE
-	if move == &"" or not moves.has(move):
-		return moves[moves.keys()[0]]
-	return moves[move]
+		return _with_breed(DEFAULT_MOVE, breed, kind, name)
+	if name == &"" or not moves.has(name):
+		name = moves.keys()[0]
+	return _with_breed(moves[name], breed, kind, name)
+
+
+## One move with a breed's rewrites laid over it. The breed only names fields
+## this table already carries, so a missing or partial override cannot invent a
+## shape the swing does not understand.
+static func _with_breed(base: Dictionary, breed: StringName, kind: StringName,
+		move: StringName) -> Dictionary:
+	var override := EnemyBreed.move_override(breed, kind, move)
+	if override.is_empty():
+		return base
+	var merged := base.duplicate()
+	for key in override.keys():
+		if base.has(key):
+			merged[key] = override[key]
+	return merged
 
 
 ## The move a body picks right now. `camping` is how long the player has stood

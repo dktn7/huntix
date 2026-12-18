@@ -126,6 +126,11 @@ var _anim := ""
 ## The swipe's hit box. His other two attacks are a dash and a pool drop, which
 ## have their own shapes, so only the swipe needs one.
 var _swing := EnemyAttack.new()
+## Ember lane drawn on the road. The charge is his signature, and a dash the
+## player only learns about from the body leaning back is a dash they cannot
+## dodge on purpose; the lane shows the ground he is about to take.
+var _lane: MeshInstance3D
+var _lane_material: StandardMaterial3D
 
 @onready var health: Health = $Health
 @onready var body: AnimatedSprite3D = $Body
@@ -133,6 +138,7 @@ var _swing := EnemyAttack.new()
 
 
 func _ready() -> void:
+	_build_lane()
 	_build_frames()
 	_idle_left = idle_phase_one
 	if body:
@@ -186,10 +192,84 @@ func dismiss() -> void:
 	state = State.DEAD
 	_swing.stop()
 	_glow_off()
+	_hide_lane()
 	if body:
 		body.visible = false
 	if shape:
 		shape.set_deferred("disabled", true)
+
+
+## Builds the flat ember lane the charge is drawn with. It starts hidden: every
+## state that is not a charge puts it away again.
+func _build_lane() -> void:
+	_lane = MeshInstance3D.new()
+	_lane.name = "ChargeLane"
+	_lane_material = StandardMaterial3D.new()
+	_lane_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_lane_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_lane_material.no_depth_test = true
+	_lane_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_lane_material.emission_enabled = true
+	_lane_material.emission = Color(1.0, 0.45, 0.12)
+	_lane_material.emission_energy_multiplier = 1.4
+	_lane_material.albedo_color = Color(1.0, 0.42, 0.1, 0.34)
+	_lane.material_override = _lane_material
+	_lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lane.visible = false
+	add_child(_lane)
+	# The lane is placed in world space: the body it is drawn for never turns its
+	# node, only its sprite, so a local rotation would read as a twist.
+	_lane.top_level = true
+
+
+## Lays the lane along `direction` for `length` metres and fades it in with
+## `fill`, so the road fills as the wind-up completes.
+func _draw_lane(length: float, fill: float) -> void:
+	if _lane == null:
+		return
+	var wide := 1.0
+	var points := PackedVector3Array()
+	var indices := PackedInt32Array()
+	points.append(Vector3(-wide * 0.5, 0.0, 0.0))
+	points.append(Vector3(wide * 0.5, 0.0, 0.0))
+	points.append(Vector3(wide * 0.5, 0.0, length))
+	points.append(Vector3(-wide * 0.5, 0.0, length))
+	for index in [0, 1, 2, 0, 2, 3]:
+		indices.append(index)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_lane.mesh = mesh
+	_lane.global_rotation = Vector3(0.0, atan2(direction.x, direction.z), 0.0)
+	_lane.global_position = Vector3(global_position.x, 0.06, global_position.z)
+	var heat := clampf(fill, 0.0, 1.0)
+	_lane_material.albedo_color = Color(1.0, 0.35, 0.06, 0.28 + 0.5 * heat)
+	_lane_material.emission_energy_multiplier = 0.6 + 1.6 * heat
+	_lane.visible = true
+
+
+## Puts the lane away, which every attack other than a charge does.
+func _hide_lane() -> void:
+	if _lane:
+		_lane.visible = false
+
+
+## Seconds the charge this body is winding up will last, and how far it covers.
+func charge_lane_length() -> float:
+	return CHARGE_SPEED * CHARGE_TIME if attack_name != &"flame-charge-plus" else CHARGE_PLUS_SPEED * CHARGE_PLUS_TIME
+
+
+## True while the lane is drawn, which is what the boss test reads.
+func lane_visible() -> bool:
+	return _lane != null and _lane.visible
+
+
+## Facing the drawn lane points along, in radians.
+func lane_facing() -> float:
+	return _lane.global_rotation.y if _lane else 0.0
 
 
 func _tick_idle(delta: float) -> void:
@@ -232,6 +312,10 @@ func _begin_attack() -> void:
 			_timer = CHARGE_PLUS_TELEGRAPH
 	_glow(Color(1.0, 0.5, 0.12), 0.8)
 	_pop = 0.12
+	if attack_name == &"flame-charge" or attack_name == &"flame-charge-plus":
+		_draw_lane(charge_lane_length(), 0.0)
+	else:
+		_hide_lane()
 	telegraph_started.emit(attack_name)
 
 
@@ -245,6 +329,10 @@ func _tick_telegraph(delta: float) -> void:
 		# The wind-up brightens the body itself: the sheet has no emission, so the
 		# sprite's modulate carries the glow from deep ember to white-hot.
 		body.modulate = _glow_tint(p)
+	# The lane fills in over the wind-up, so its brightness is the clock the
+	# player reads for how long is left.
+	if lane_visible():
+		_draw_lane(charge_lane_length(), p)
 	_apply_pop()
 	if _timer <= 0.0:
 		_fire_attack()
@@ -309,6 +397,9 @@ var _charge_speed := CHARGE_SPEED
 
 func _tick_charge(delta: float) -> void:
 	_charge_left -= delta
+	# The lane stays on the road through the dash, then goes with the glow.
+	if lane_visible():
+		_draw_lane(charge_lane_length(), 1.0)
 	var before := global_position
 	_move_flat(global_position + _charge_dir * _charge_speed * delta)
 	# End the dash at the arena edge or when its time runs out.
@@ -318,6 +409,7 @@ func _tick_charge(delta: float) -> void:
 	_apply_pop()
 	if stopped:
 		_glow_off()
+		_hide_lane()
 		_set_state(State.RECOVER)
 		_timer = _charge_recover
 

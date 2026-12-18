@@ -96,6 +96,10 @@ const HEAVY_PUSH := 6.0
 
 ## Archetype name. Picks the slot ring in the director.
 @export var kind: StringName = &"grunt"
+## Which family of this body it is: the authored one, its zone variant or its
+## corruption. The stage sets it as a wave spawns; a scene left alone fights as
+## the authored body. See `EnemyBreed` for what a family changes.
+@export var breed: StringName = &"standard"
 ## Melee or ranged behaviour.
 @export var role: Role = Role.MELEE
 ## Speed in units per second while walking to a slot.
@@ -501,7 +505,29 @@ func _begin_telegraph() -> void:
 ## do; the scene's numbers stay the raw damage and reach it scales.
 func _pick_move(gap: float) -> void:
 	_move = EnemyAttack.choose(kind, gap, _camping)
-	_move_data = EnemyAttack.move_for(kind, _move)
+	_move_data = EnemyAttack.move_for(kind, _move, breed)
+
+
+## Wash this breed lays over the sprite. The stage sets it with the rest of the
+## breed numbers; a scene without a stage keeps white.
+var breed_tint := Color.WHITE
+
+
+## Puts a family on this body: the breed the rest of its numbers are read
+## through, and the wash it wears so the families read apart in a crowd. Called
+## by the stage as a wave spawns, before it applies the numbers.
+func set_breed(breed_name: StringName, wash := Color.WHITE) -> void:
+	breed = breed_name
+	breed_tint = wash
+	_refresh_tint()
+
+
+## Lays the current wash on the sprite, keeping the wait dim under it.
+func _refresh_tint() -> void:
+	if _sprite == null:
+		return
+	var dim := Color(0.72, 0.72, 0.8) if state == State.WAIT else Color.WHITE
+	_sprite.modulate = breed_tint * dim
 
 
 ## True when this kind has a shove in its move table.
@@ -746,8 +772,9 @@ func _enter_state(next: State, _previous: State) -> void:
 	_show_preview(next == State.TELEGRAPH)
 	# A waiting body is dimmed, as the notes ask: it has no token, so it is not
 	# the one about to hit you.
-	if _sprite:
-		_sprite.modulate = Color(0.72, 0.72, 0.8) if next == State.WAIT else Color.WHITE
+	# The breed's wash stays under the wait dim, so a waiting zone-variant is
+	# still recognisably a zone-variant.
+	_refresh_tint()
 
 
 ## Turns the grid sheet and its manifest into the animations of the sprite. The

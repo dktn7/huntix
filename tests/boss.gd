@@ -147,6 +147,12 @@ func _physics_process(_delta):
 			if boss.state == Boss.State.TELEGRAPH:
 				verify(boss.attack_name == &"flame-charge", "phase 1 opens with Flame Charge")
 				verify(telegraphs == [&"flame-charge"], "Flame Charge telegraph is announced")
+				verify(boss.lane_visible(), "the charge telegraph marks the lane he will take")
+				verify(absf(angle_difference(boss.lane_facing(),
+					atan2(boss.direction.x, boss.direction.z))) < 0.05,
+					"the lane points where the dash will go")
+				verify(is_equal_approx(boss.charge_lane_length(),
+					Boss.CHARGE_SPEED * Boss.CHARGE_TIME), "the lane is as long as the dash")
 				mark_tick = tick
 				sub = "charge_telegraph"
 		elif sub == "charge_telegraph":
@@ -158,6 +164,7 @@ func _physics_process(_delta):
 		elif sub == "charging":
 			if boss.state == Boss.State.RECOVER:
 				verify(in_tol(tick - mark_tick, Boss.CHARGE_TIME, 2), "Flame Charge dash lasts its time")
+				verify(not boss.lane_visible(), "the lane clears once the dash is spent")
 				verify(attacks == [&"flame-charge"], "Flame Charge fires its attack event")
 				verify(actor.health.current_health == mark_hp - Boss.CHARGE_DAMAGE, "Flame Charge hits once for 44")
 				mark_tick = tick
