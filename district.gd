@@ -1,11 +1,11 @@
 extends Node3D
 
 # Open-front emergency bays flank the pedestrian concourse.
+const Contact = preload("res://street_contact.gd")
 const MINT := "68ffdb"
 const GOLD := "ffb445"
 const BAY_Z := 12.0
 const REACH := 2.4
-const PULSE := 7.0
 @onready var city = get_parent()
 @onready var stage: Stage = city.get_node("Stage")
 @onready var actor = city.get_node("Dabik")
@@ -84,9 +84,13 @@ func bay(side: int):
 	# The eastern wall projects across the road when the camera scrolls.
 	# Let it cut away with the matching shop front.
 	var wall: Node3D = arcades.fronts[side]
-	arcades.trim(wall,Vector3(side*18,4,12),Vector3(3.2,8,14),"303047")
+	arcades.trim(wall,Vector3(side*17.17,1.98,12),Vector3(1.55,3.96,14),"303047")
+	# Roof service run follows the outer wall, visible from above.
+	for track in [-1,1]:
+		arcades.trim(wall,Vector3(side*17.17+track*.32,4.04,12),Vector3(.18,.16,13.87),"615965")
 	for i in 7:
-		arcades.trim(wall,Vector3(side*16.35,2.6,6+i*2),Vector3(.2,5.2,.23),"535066")
+		arcades.trim(wall,Vector3(side*17.17,4.14,6+i*2),Vector3(1.46,.09,.14),"262635")
+		arcades.trim(wall,Vector3(side*16.35,2,6+i*2),Vector3(.2,4,.23),"535066")
 		arcades.trim(wall,Vector3(side*16.34,2.1,7+i*2),Vector3(.15,3.6,1.64),"192339")
 		arcades.trim(wall,Vector3(side*16.2,3.85,7+i*2),Vector3(.15,.11,1.9),paint,true)
 	slab(side*13,.009,12,8,.012,9,"303246")
@@ -94,13 +98,22 @@ func bay(side: int):
 		slab(side*13,.018,12+edge*4.5,8,.012,.09,paint,true)
 		for i in 8:
 			slab(side*9.3,.019,12+edge*(.55+i*.49),.42,.012,.19,paint).rotation.y = side*.5
+	if side > 0: return
+	Contact.solid(self,Vector3(x,.97,BAY_Z),Vector3(1.28,1.94,.68))
 	slab(x,.62,BAY_Z,1.28,1.24,.68,"18192a")
 	slab(x,.67,BAY_Z+.35,1,.82,.03,"393855")
-	slab(x,1.27,BAY_Z,1.36,.1,.78,paint,true)
+	# Clinic drawers sit on a protected plinth.
+	slab(x,.09,BAY_Z,1.34,.18,.73,"303044")
+	slab(x,1.27,BAY_Z,1.34,.1,.73,"6c6870")
+	slab(x,1.22,BAY_Z+.37,.97,.046,.02,paint,true)
+
+	for row in 2:
+		slab(x,.47+row*.4,BAY_Z+.38,.94,.35,.04,"81818b")
+		slab(x,.54+row*.4,BAY_Z+.41,.46,.078,.04,"242531")
 	slab(x,1.63,BAY_Z,1.12,.64,.22,"121624")
-	sign_at(Vector3(x,1.65,BAY_Z+.14),"✚" if side < 0 else "⚡",paint,.56)
+	sign_at(Vector3(x,1.65,BAY_Z+.14),"✚",paint,.56)
 	lamps[side] = light(Vector3(x,2.3,BAY_Z),paint,3.8)
-	var display := sign_at(Vector3(x,2.82,BAY_Z),"",paint,.38)
+	var display := sign_at(Vector3(side*11.75,.19,BAY_Z+3.18),"",paint,.38)
 	display.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	displays[side] = display
 
@@ -117,16 +130,16 @@ func _physics_process(dt: float):
 	var fighters := stage.live_targets()
 	fighters.append(actor)
 	arcades.update_cutaways(fighters)
-	for side in [-1,1]:
+	for side in displays:
 		var display: Label3D = displays[side]
 		display.visible = stage.state == Stage.RUNNING and actor.alive and not stage.entrance.active
 		if not display.visible: continue
 		var near: bool = actor.is_on_floor() and actor.position.distance_to(Vector3(side*14,0,BAY_Z)) <= REACH
 		display.visible = near
 		if not near: continue
-		var title := "FIRST AID" if side < 0 else "GRID PULSE"
+		var title := "FIRST AID"
 		if not used.has(side) and Input.is_action_just_pressed("interact"):
-			activate(side)
+			use_clinic()
 		if report_time > 0:
 			display.text = report
 		elif used.has(side):
@@ -134,27 +147,15 @@ func _physics_process(dt: float):
 		else:
 			display.text = ("[LB]  " if actor.using_pad else "[F]  ") + title
 
-func activate(side: int):
+func use_clinic():
+	const side := -1
 	report_time = 1.2
-	if side < 0:
-		var restored: float = actor.health.heal(actor.health.max_health*.35)
-		if restored <= 0:
-			report = "FULL HEALTH"
-			return
-		report = "+%d HP" % roundi(restored)
-		cue.stream = preload("res://audio/sfx/respawn.wav")
-	else:
-		var hits := 0
-		var origin := Vector3(14,0,BAY_Z)
-		for target in stage.live_targets():
-			if target.position.distance_to(origin) <= PULSE and target.health.damage(35,actor):
-				city.impact_fx(target,35,target.position+Vector3.UP)
-				hits += 1
-		if hits == 0:
-			report = "NO TARGETS"
-			return
-		report = "%d HIT" % hits
-		cue.stream = preload("res://audio/sfx/hit.wav")
+	var restored: float = actor.health.heal(actor.health.max_health*.35)
+	if restored <= 0:
+		report = "FULL HEALTH"
+		return
+	report = "+%d HP" % roundi(restored)
+	cue.stream = preload("res://audio/sfx/respawn.wav")
 	used[side] = true
 	cue.play()
 	var flash: OmniLight3D = lamps[side]
@@ -177,6 +178,7 @@ func metro():
 				slab(x,.017,16.35+j*.34,3.3,.018,.27,"1b1e34")
 				slab(x,.032,16.35+j*.34,3.3,.012,.03,blue,true)
 			for side in [-1,1]:
+				Contact.solid(self,Vector3(x+side*1.9,.63,17.49),Vector3(.36,1.26,2.9))
 				slab(x+side*1.83,.35,17.55,.22,.7,2.78,"232437")
 				slab(x+side*1.83,.74,17.55,.22,.07,2.78,blue,true)
 			light(Vector3(x,1.5,17),blue,2.8)

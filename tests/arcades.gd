@@ -3,6 +3,7 @@ extends SceneTree
 # Continuous traversal with spawns held for an unobstructed art review.
 var tick := 0
 var failures := 0
+var pursuer: Enemy
 
 func verify(ok: bool, what: String):
 	print("PASS " if ok else "FAIL ",what)
@@ -25,6 +26,16 @@ func _physics_process(_dt):
 			actor.position = Vector3(-12.4,0,12.5)
 			actor.health.set_health(60)
 			current_scene.follow_hunter(1.0)
+		10:
+			for side in [-1,1]:
+				var start: Transform3D = actor.global_transform
+				start.origin = Vector3(side*12.65,.05,9.3)
+				verify(not actor.test_move(start,Vector3.FORWARD*6),"clear through passage %d" % side)
+				start.origin.z = 3.3
+				verify(not actor.test_move(start,Vector3.BACK*6),"return through passage %d" % side)
+				for edge in [-1,1]:
+					start.origin.x = side*12.65+edge*3.08
+					verify(actor.test_move(start,Vector3.BACK*6),"solid pier %d/%d" % [side,edge])
 		20:
 			verify(district.arcades.fronts[-1].visible,"west clinic visible")
 			Input.action_press("interact")
@@ -55,5 +66,13 @@ func _physics_process(_dt):
 			arcades.update_cutaways([actor,other])
 			verify(arcades.fronts[-1].visible,"restore when fighter clears doorway")
 			other.free()
+			actor.position = Vector3(-9.57,0,12)
+			stage._queue.clear()
+			stage.set_physics_process(true)
+			stage._spawn({"kind":&"grunt","point":Vector3(-9.57,0,1)})
+			pursuer = stage.enemies.back()
+			pursuer.notice_range = 30
+		555:
+			verify(pursuer.position.z > 9.0,"grunt rounds clinic pier to pursue hunter")
 			preload("res://tests/finish_run.gd").finish(self,failures>0)
 	return false

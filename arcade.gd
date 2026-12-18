@@ -7,8 +7,7 @@ const MEDICAL = preload("res://art/breach/BuildingBlock_18.res")
 const SHUTTERS = preload("res://art/breach/BuildingBlock_19.res")
 const GARAGE = preload("res://art/breach/BuildingBlock_24.res")
 const DISH = preload("res://art/breach/SateliteDish.res")
-const VERTICAL = preload("res://art/breach/Advertising_5.res")
-const PANEL = preload("res://art/breach/Advertising_7.res")
+const Contact = preload("res://street_contact.gd")
 const PILLAR = preload("res://art/breach/bridge-pillar.res")
 const LAMP = preload("res://art/breach/light-curved.res")
 const CONE = preload("res://art/breach/construction-cone.res")
@@ -75,57 +74,48 @@ func build(side: int):
 	fronts[side] = block
 	var x := side*12.65
 	var tint: String = district.MINT if west else district.GOLD
-	# Lower units: two clinic bays or an armoured maintenance entrance.
+	# A 4.5-wide through passage. Keep the pier bases when the roof cuts away.
 	for i in [-1,1]:
-		var bx: float = x+i*1.94
-		place(block,MEDICAL if west else SHUTTERS,Vector3(bx,0,6.15),Vector3(.0097,.012,.011),"Buildings_001")
-		trim(block,Vector3(bx,2.83,7.42),Vector3(3.33,.05,.12),tint,true)
-		trim(block,Vector3(bx,.13,7.38),Vector3(3.74,.24,.23),"353344")
-	for edge in [-1,1]:
-		place(block,PILLAR,Vector3(x+edge*3.87,0,7.2),Vector3(4,7.5,4),"615f70")
-	trim(block,Vector3(x,3.08,6.28),Vector3(8.3,.2,3.25),"282530")
-	trim(block,Vector3(x,3.48,7.67),Vector3(8.14,.78,.52),"181725")
-	trim(block,Vector3(x,3.08,7.97),Vector3(8.12,.075,.085),tint,true)
-	var text: Label3D = district.sign_at(Vector3(x+1.63 if west else x-.55,3.52,7.97),"EMERGENCY" if west else "ϟ    GRID   /   09",tint,.46)
-	text.reparent(block)
-	headers[side] = text
+		var bx: float = x+i*3.08
+		place(block,MEDICAL if west else SHUTTERS,Vector3(bx,0,6.15),Vector3(.0041,.015,.011),"Buildings_001")
+		Contact.solid(self,Vector3(bx,1.81,6.15),Vector3(1.66,3.62,2.6))
+		trim(self,Vector3(bx,.16,6.15),Vector3(1.66,.32,2.6),"353344")
+		trim(self,Vector3(bx,.33,6.15),Vector3(1.66,.035,2.6),"76717a")
+		trim(block,Vector3(x+i*2.36,1.87,7.42),Vector3(.22,3.48,.24),"262632")
+		trim(block,Vector3(x+i*2.36,2.98,7.55),Vector3(.06,.78,.04),tint,true)
+		trim(self,Vector3(x+i*2.08,.024,6.15),Vector3(.055,.014,3.4),"99886f")
+	trim(block,Vector3(x,3.75,6.28),Vector3(8.3,.26,3.25),"282530")
+	trim(block,Vector3(x,4.12,7.67),Vector3(8.14,.71,.52),"181725")
+	trim(block,Vector3(x,3.77,7.97),Vector3(4.5,.045,.085),tint,true)
 	supply[side] = []
-	for i in 3:
-		var bar := trim(block,Vector3(x+(3.61-i*.26)*side,3.47,7.98),Vector3(.12,.39,.04),tint,true)
-		bar.material_override = bar.mesh.material.duplicate()
-		supply[side].append(bar)
 	if west:
-		place(block,WINDOWS,Vector3(x-.35,3.61,6),Vector3(.012,.009,.012),"Buildings_002",.02,-.065)
-		place(block,VERTICAL,Vector3(-8.73,3.35,7.7),Vector3.ONE*.016,"Props",.13,-.18)
-		for dims in [Vector3(1.15,.26,.11),Vector3(.26,1.15,.11)]:
-			trim(block,Vector3(-10.65,1.64,7.49),dims,tint,true)
-	else:
-		place(block,GARAGE,Vector3(x+.8,3.35,6),Vector3(.015,.011,.013),"Buildings_001",-.08,.035)
-		place(block,DISH,Vector3(10.4,4.62,6.25),Vector3.ONE*.024,"Props",-.6,-.25)
-		place(block,PANEL,Vector3(9.93,1.12,7.5),Vector3.ONE*.011,"Props")
+		var text: Label3D = district.sign_at(Vector3(x,4.12,7.97),"CLINIC",tint,.39)
+		text.reparent(block)
+		headers[side] = text
 		for i in 3:
-			trim(block,Vector3(14.5+i*.34,4.65,6.88),Vector3(.22,2.85-i*.34,.19),"44404b").rotation.z = -.18
+			var bar := trim(block,Vector3(x+(3.44-i*.22)*side,4.12,7.98),Vector3(.1,.25,.04),tint,true)
+			bar.material_override = bar.mesh.material.duplicate()
+			supply[side].append(bar)
+		place(block,WINDOWS,Vector3(x-.35,4.28,6),Vector3(.012,.009,.012),"Buildings_002",.02,-.065)
+	else:
+		place(block,GARAGE,Vector3(x+.8,4.02,6),Vector3(.015,.011,.013),"Buildings_001",-.08,.035)
+		place(block,DISH,Vector3(10.4,5.29,6.25),Vector3.ONE*.024,"Props",-.6,-.25)
+		for i in 3:
+			trim(block,Vector3(14.5+i*.34,5.32,6.88),Vector3(.22,2.85-i*.34,.19),"44404b").rotation.z = -.18
 	# Crumbling upper ledge. Keep soot and steel on the same cutaway.
 	var wreck := Sprite3D.new()
 	wreck.texture = preload("res://art/breach-rubble.png")
 	wreck.pixel_size = .0037
 	wreck.flip_h = west
-	wreck.position = Vector3(x,4.87,7.56)
+	wreck.position = Vector3(x,5.54,7.56)
 	wreck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	block.add_child(wreck)
-	# Broken drops from the service duct, with unequal sag and snapped ends.
+	# Torn conduit stays on the outer pier, clear of the opening.
 	for wire in 2:
-		var prev := Vector3(x-3.85,3,7.64+wire*.08)
-		for j in range(1,13):
-			var t := j/12.0
-			var at := Vector3(prev.x+(.39 if wire==0 else .61),3-(.76+.34*wire)*4*t*(1-t)-(.92 if wire==0 else .08)*t,prev.z)
-			var cable := trim(block,(prev+at)*.5,Vector3(prev.distance_to(at)+.01,.034,.032),"171321")
-			cable.rotation.z = atan2(at.y-prev.y,at.x-prev.x)
-			prev = at
-	if not west:
-		for i in 4:
-			trim(block,Vector3(12.76+i*.47,.88,7.61),Vector3(.23,1.8,.14),"312833").rotation.z = .43
-		trim(block,Vector3(13.45,.82,7.73),Vector3(3.5,.12,.08),"866250").rotation.z = -.38
+		var origin := Vector3(x+side*(3.55-.27*wire),3.75,7.68)
+		var end := origin+Vector3(-side*.48,-1.15-.52*wire,.07)
+		var cable := trim(block,(origin+end)*.5,Vector3(.045,origin.distance_to(end),.045),"171321")
+		cable.rotation.z = atan2(origin.x-end.x,end.y-origin.y)
 	var lamp: OmniLight3D = district.light(Vector3(x,2.9,8.6),tint,2.7)
 	lamp.reparent(block)
 	indicators[side] = lamp
@@ -180,6 +170,7 @@ func _process(dt):
 		var dip := .28 if fmod(clock+side+2,5.7)<.12 else 1.0
 		indicators[side].light_energy = (.35 if spent else 2.7)*dip
 		var tint := Color(district.MINT if side < 0 else district.GOLD)
+		if not headers.has(side): continue
 		headers[side].modulate = Color("9a9298") if spent else tint
 		for bar in supply[side]:
 			bar.material_override.albedo_color = Color("3a3540") if spent else tint

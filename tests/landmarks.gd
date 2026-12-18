@@ -31,7 +31,7 @@ func _physics_process(_dt):
 		20:
 			check(not c.guide_lights[1].visible and c.gates[1].visible,"closed lane has no green lights")
 			check(not d.stops[0].visible and not d.stops[1].visible,"no distant train prompts")
-			check(not d.displays[-1].visible and not d.displays[1].visible,"no distant station prompts")
+			check(not d.displays[-1].visible and not d.displays.has(1),"no distant station prompts")
 		35:
 			for enemy in s.enemies.duplicate():
 				enemy.health.kill()

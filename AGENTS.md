@@ -22,6 +22,8 @@ Read [Huntix game technology](.agents/skills/huntix-game-tech/SKILL.md) before c
 
 ## Preserve the game
 
+For every zone build follow the [world checklist](docs/world-building.md). Collision and contact feedback, hunter-scale entrances and a rendered walkthrough are mandatory. Update the remaining work and evidence before handoff.
+
 Keep Huntix's characters, proportions, artwork, branding and lore intact. Identify temporary art and missing poses honestly. Never substitute new character designs. Seek owner approval for major creative changes and milestones. Handle routine playtesting autonomously.
 
 For City Breach, inspect Dabik's existing facing logic and art before changing them. Check movement toward and away from the camera, lateral movement, diagonal transitions, idle facing and stick drift. Watch foot contact, scale, lighting, shadows and camera tracking during movement and jumps.

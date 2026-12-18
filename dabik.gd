@@ -54,10 +54,12 @@ var strike_row := 0
 @onready var attack: Attack = $Attack
 # Gameplay input stops while this is false. Death and respawn drive it.
 var alive := true
+var contact := preload("res://street_contact.gd").new()
 # Team name. `Attack` skips bodies that share the owner's team.
 var team := "player"
 
 func _ready():
+	add_child(contact)
 	sprite.material_override = sprite.material_override.duplicate()
 	var bindings := {
 		"left": [KEY_A, KEY_LEFT, JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1],
@@ -156,8 +158,11 @@ func _physics_process(dt: float):
 		attack.heavy()
 	var impact_speed := maxf(0, -velocity.y)
 	var before_position := position
+	var incoming := velocity
 	move_and_slide()
+	var moved := position
 	position = clamp_to_arena(position,before_position.x)
+	contact.check_motion(dt, incoming, position - moved)
 	var travel := position - before_position
 	if is_zero_approx(travel.x):
 		velocity.x = 0
@@ -378,6 +383,7 @@ func clamp_to_arena(point: Vector3, from_x := position.x) -> Vector3:
 
 
 func reset_state():
+	contact.clear()
 	# Clears combat and movement state after a respawn. Lost poses are cleared
 	# here and a revive clip plays when Dabik was down.
 	var was_down := not alive or action_clip == &"collapse" or action_clip == &"downed"
@@ -403,6 +409,7 @@ func reset_state():
 	_draw_pose(0.0)
 
 func _on_health_died(_source: Node):
+	contact.clear()
 	alive = false
 	velocity = Vector3.ZERO
 	_play_action(&"collapse", -1)

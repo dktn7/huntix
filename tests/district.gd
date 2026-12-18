@@ -45,7 +45,7 @@ func _physics_process(_delta):
 		181,191,201: use_station(false,false)
 		185:
 			verify(district.used.is_empty(),"full HP preserves charge")
-			verify(district.displays[-1].visible and not district.displays[1].visible,"only nearby first aid prompt")
+			verify(district.displays[-1].visible and not district.displays.has(1),"only nearby first aid prompt")
 			actor.health.set_health(40)
 		195:
 			verify(is_equal_approx(actor.health.current_health,75),"keyboard first aid")
@@ -55,12 +55,12 @@ func _physics_process(_delta):
 		210,220: use_station(true,true)
 		211,221: use_station(true,false)
 		215:
-			verify(not district.used.has(1),"empty pulse preserves charge")
+			verify(not district.used.has(1),"east passage has no interaction")
 			victim = stage.enemies[0]
 			victim.position = Vector3(10,0,12)
 			before = victim.health.current_health
 		225:
-			verify(district.used.has(1) and victim.health.current_health < before,"controller pulse")
+			verify(not district.used.has(1) and victim.health.current_health == before,"east input cannot damage enemies")
 			stage.stop()
 			stage.start()
 			verify(district.used.is_empty(),"restart recharges stations")

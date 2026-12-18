@@ -6,17 +6,21 @@ All entries below cover the months since containment failed, through Dabik’s f
 
 The [zone brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) and [game premise](../../README.md) establish an industrial containment failure, Gate energy moving through pipes and vents, a sealed district and persistent fire. The evacuation below is a proposed local interpretation. The city’s wider history, calendar and faction allegiances remain open.
 
-## Timeline and local geography
+## Prototype additions | First hunt · 2026-12-18
+
+The clinic, Metro travel and shuttle story are local prototype additions. The original brief specifies unmarked research buildings and silent environmental clues. It does not request healing equipment or a combat switch. Do not infer canon from an existing script or screenshot. See the [source hierarchy and outstanding work](../world-building.md). The burned letter fragment was in the brief. After the visual review the mounting rail survives without text.
+
+## Proposed timeline and local geography
 
 | When | What changed | What survives |
 | --- | --- | --- |
 | Before the failure | A surface shuttle fed the Metro at shift change. Workers crossed the plaza to the northern lab. | The shuttle destination matches the blue 04 markers. The crossing still lines up with the station. |
 | During the closure | Crews tried to keep a route open past the clinic. The deck failed above a utility run and the last shuttle stopped short. | The shuttle faces the gap. Barricades on the far side warn traffic approaching from the east. |
-| Months later | Heat still escapes along the broken pipes. The local electrical supply has one usable discharge. | A successful [Grid 09 pulse](../../district.gd) takes the amber warning lights out. Flames persist. |
+| Months later | Heat still escapes along the broken pipes. | The amber warning lights stay on beside the damaged road. |
 
 ## Culture, technology and names
 
-A worker could find the transfer by number in the noise of the shift change. Repeat 04 on transit surfaces, use a cross for care and a bolt for power. Grid 09 identifies electrical equipment. It is not a second Metro line. The blue entrances remain usable in both directions after a discharge.
+A worker could find the transfer by number in the noise of the shift change. Repeat 04 on transit surfaces and keep the cross on the clinic dispenser. The east passage has no usable equipment.
 
 ## Boundaries
 
