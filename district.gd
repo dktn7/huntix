@@ -18,8 +18,19 @@ var arcades := preload("res://arcade.gd").new()
 var stops: Array[Label3D] = []
 var cue := AudioStreamPlayer.new()
 
+var masonry := {}
+const STONE := ["554e4f","363441","574d4c","514950","74645a","303047","535066","49434a","353344"]
+
 func slab(x, y, z, w, h, d, paint, lit := false) -> MeshInstance3D:
-	return city.block(Vector3(x,y,z),Vector3(w,h,d),paint,lit)
+	var piece: MeshInstance3D = city.block(Vector3(x,y,z),Vector3(w,h,d),paint,lit)
+	if not lit and paint in STONE:
+		if not masonry.has(paint):
+			var surface := ShaderMaterial.new()
+			surface.shader = preload("res://cast_concrete.gdshader")
+			surface.set_shader_parameter("stone",Color(paint))
+			masonry[paint] = surface
+		piece.material_override = masonry[paint]
+	return piece
 
 func sign_at(at: Vector3, words: String, paint: String, size: float) -> Label3D:
 	var label := Label3D.new()
@@ -51,24 +62,23 @@ func _ready():
 	arcades.add_child(preload("res://evacuation.gd").new())
 	# Crossing, storm drains and a tiled plaza with a central evacuation stripe.
 	for i in 10:
-		slab(0,.006,-3.9+i*.93,3.6,.009,.39,"a4a0a4")
+		slab(NORTH.x,.006,-3.9+i*.93,3.6,.009,.39,"948f89")
 	var tiles := slab(0,-.16,12.35,36,.32,13.7,"49495b")
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://concrete.gdshader")
 	tiles.material_override = mat
-	for i in range(-8,9):
-		slab(i*2,.003,12, .025,.006,13,"252839")
-	for i in 7:
-		slab(0,.003,5.55+i*2,36,.006,.035,"232533")
+	# Two dropped kerbs and a continuous transverse pedestrian concourse.
 	for side in [-1,1]:
-		slab(side*1.9,.008,12,.09,.012,13,"cc9558")
-		slab(side*6,.008,5.8,7,.012,.27,"202030")
-		for i in 24:
-			slab(side*(2.6+i*.29),.018,5.8,.05,.012,.25,"57596d")
+		var span: float = 16.0 + side*5
+		var centre: float = NORTH.x+side*(2+span*.5)
+		slab(centre,.023,5.68,span,.045,.3,"736e6c")
+		slab(centre,.008,5.44,span,.014,.17,"211f29")
 		bay(side)
-	for z in [6.6,8.1,9.6]:
-		for side in [-1,1]:
-			slab(side*.49,.014,z,1.2,.009,.16,"f0ab67").rotation.y = side*.53
+	for z in [5.97,15.32]:
+		var at := NORTH.x if z < 10 else SOUTH.x
+		slab(at,.024,z,3.68,.04,.42,"ad8152")
+		for i in 16:
+			slab(at-1.68+i*.224,.047,z,.065,.025,.33,"d3ab71")
 	slab(0,.24,19,36,.48,.42,"333244")
 	for i in range(-17,18,2):
 		slab(i,.5,19,1.4,.04,.22,"f99847",true)
@@ -93,11 +103,14 @@ func bay(side: int):
 		arcades.trim(wall,Vector3(side*16.35,2,6+i*2),Vector3(.2,4,.23),"535066")
 		arcades.trim(wall,Vector3(side*16.34,2.1,7+i*2),Vector3(.15,3.6,1.64),"192339")
 		arcades.trim(wall,Vector3(side*16.2,3.85,7+i*2),Vector3(.15,.11,1.9),paint,true)
-	slab(side*13,.009,12,8,.012,9,"303246")
-	for edge in [-1,1]:
-		slab(side*13,.018,12+edge*4.5,8,.012,.09,paint,true)
-		for i in 8:
-			slab(side*9.3,.019,12+edge*(.55+i*.49),.42,.012,.19,paint).rotation.y = side*.5
+	# Recessed side gallery. Roof and its brackets clear with the same wall.
+	for i in 3:
+		var z := 8.3+i*3.52
+		var depth := 3.48 if side < 0 or i != 1 else 1.42
+		for rib in [-1,1]:
+			arcades.trim(wall,Vector3(side*15.39,3.72,z+rib*depth*.46),Vector3(1.82,.16,.12),"49434a")
+		arcades.trim(wall,Vector3(side*14.48,3.64,z),Vector3(.1,.28,depth),"27252c")
+		arcades.trim(wall,Vector3(side*15.56,3.09,z-depth*.46),Vector3(.17,1.76,.2),"675952").rotation.z = side*.87
 	if side > 0: return
 	Contact.solid(self,Vector3(x,.97,BAY_Z),Vector3(1.28,1.94,.68))
 	slab(x,.62,BAY_Z,1.28,1.24,.68,"18192a")
@@ -172,6 +185,24 @@ func metro():
 		var x: float = spot.x
 		var blue := "87cbff"
 		if north:
+			# Reinforced portal set against the shell, outside the north movement limit.
+			for side in [-1,1]:
+				var column: float = x+side*2.34
+				slab(column+side*.89,1.62,-5.44,1.13,3.24,.68,"554e4f")
+				slab(column+side*.89,3.25,-5.44,1.33,.17,.81,"363441")
+				slab(column,1.99,-5.31,.83,3.98,1.18,"554e4f")
+				slab(column,.38,-5.24,1.03,.76,1.25,"363441")
+				slab(column,2.18,-4.69,.47,2.77,.12,"272630")
+				slab(column,2.74,-4.61,.26,.82,.04,blue,true)
+				slab(column-side*.28,3.48,-4.77,.26,1.45,.56,"373440").rotation.z = side*.79
+			slab(x,4.04,-5.72,6.14,.54,2.66,"574d4c")
+			for rib in [-2,-1,0,1,2]:
+				slab(x+rib*1.33,4.34,-5.72,.074,.065,2.66,"38323b")
+			slab(x,4.29,-4.38,6.17,.13,.15,"332e34")
+			slab(x,3.76,-4.48,5.76,.19,.44,"24222c")
+			slab(x,3.64,-4.48,3.52,.055,.15,blue,true)
+			slab(x,4.12,-4.36,2.15,.64,.12,"172437")
+			sign_at(Vector3(x,4.12,-4.25),"M  04",blue,.41)
 			light(Vector3(x,1.7,-3.8),blue,2.1)
 		else:
 			for j in 7:
