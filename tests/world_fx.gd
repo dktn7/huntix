@@ -47,13 +47,23 @@ func check_bolt() -> void:
 	current_scene.add_child(bolt)
 	bolt.global_position = actor.global_position + Vector3(0.0, 1.0, 1.5)
 	bolt.radius = 0.3
-	var head := bolt.get_node_or_null("Head") as MeshInstance3D
-	verify(head != null and head.mesh is QuadMesh, "a bolt carries a glowing head")
-	verify(head != null and (head.mesh as QuadMesh).material == Fx.glow_material(Elements.VOID, Fx.SHARD), "the head is drawn in the bolt's element")
+	var head := bolt.get_node_or_null("Head") as Node3D
+	verify(head != null, "a bolt is aimed by the head it carries")
+	var tip: MeshInstance3D = null
+	var shaft: MeshInstance3D = null
+	if head != null:
+		tip = head.get_node_or_null("Tip") as MeshInstance3D
+		shaft = head.get_node_or_null("Shaft") as MeshInstance3D
+	verify(tip != null and tip.mesh is CylinderMesh and (tip.mesh as CylinderMesh).top_radius == 0.0, "the head ends in a point, like a quarrel")
+	verify(shaft != null and shaft.mesh is BoxMesh, "the head carries a shaft behind the point")
+	verify(tip != null and tip.material_override is StandardMaterial3D and (tip.material_override as StandardMaterial3D).billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED, "the bolt holds its direction instead of facing the camera")
+	verify(head != null and head.basis.z.is_equal_approx(Vector3.RIGHT), "the point is turned down the line the bolt travels")
 	var trail := bolt.get_node_or_null("Trail") as CPUParticles3D
-	verify(trail != null and trail.emitting and not trail.one_shot, "a bolt drags a trail of motes")
-	verify(trail != null and trail.color_ramp == Fx.ramp(Elements.VOID, 0.8), "the trail is in the bolt's element too")
-	verify(head != null and head.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "a bolt casts no shadow")
+	verify(trail != null and trail.emitting and not trail.one_shot, "a bolt drags a streak of motes")
+	verify(trail != null and trail.spread <= 5.0, "the streak is tight, so the shot reads as aimed")
+	verify(trail != null and trail.direction.is_equal_approx(Vector3.LEFT), "the streak is left behind the shot")
+	verify(trail != null and trail.color_ramp == Fx.ramp(Elements.VOID, 0.75), "the streak is in the bolt's element too")
+	verify(head != null and head.get_children().all(func(child): return child.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF), "a bolt casts no shadow")
 	verify(bolt.damage > 0.0 and bolt.speed > 0.0, "the bolt still hits for damage")
 	bolt.queue_free()
 

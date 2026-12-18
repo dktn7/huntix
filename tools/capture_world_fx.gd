@@ -44,17 +44,28 @@ func _physics_process(_delta):
 			stage.open_zone(entry[0], Vector3(here.x + entry[1], 0.0, here.z + 2.6), actor)
 		# A bolt crossing the road in the element of the zone it was thrown in.
 		stage.zone = 4
+		# A shot in the near lane, where the camera reads it largest.
 		bolt = (load("res://bolt.tscn") as PackedScene).instantiate() as Bolt
 		bolt.element = stage.zone_element()
 		current_scene.add_child(bolt)
-		bolt.global_position = Vector3(here.x - 6.5, 1.25, here.z + 0.6)
-		bolt.speed = 5.5
+		bolt.global_position = Vector3(here.x - 2.4, 1.15, here.z + 0.5)
+		bolt.speed = 2.4
 		bolt.direction = Vector3.RIGHT
+		# A second shot further up the street, to show it in the fight.
+		var far := (load("res://bolt.tscn") as PackedScene).instantiate() as Bolt
+		far.element = stage.zone_element()
+		current_scene.add_child(far)
+		far.global_position = Vector3(here.x + 1.4, 1.35, here.z + 3.4)
+		far.speed = 3.6
+		far.direction = Vector3.LEFT
 		var magic = actor.get_node_or_null("Magic")
 		if magic != null:
 			var landing: Vector3 = here + Vector3(2.6, 0.0, -1.2)
 			magic._cast_flash(landing, landing + Vector3(1.4, 0.0, 0.0))
 	elif tick == 20:
+		var camera := current_scene.get_viewport().get_camera_3d()
+		if camera != null and bolt != null:
+			print("bolt on screen at ", camera.unproject_position(bolt.global_position), " of ", current_scene.get_viewport().get_visible_rect().size)
 		var image := current_scene.get_viewport().get_texture().get_image()
 		image.save_png("res://docs/stage-01/world-effects.png")
 		print("SAVED world-effects")
