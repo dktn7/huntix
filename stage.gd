@@ -5,7 +5,7 @@ extends Node
 ## a win or a loss. Each wave is a list of enemy kinds, spawned from the
 ## `Marker3D` children of this node and handled by one `EnemyDirector`, which
 ## caps how many enemies may attack at once and gives every enemy its own slot
-## around the player. The player wins by clearing the last wave and loses when
+## around the player. The player wins by defeating the boss and loses when
 ## the down count reaches `max_deaths`.
 ##
 ## The stage starts by itself when the scene loads. A suite that needs an empty
@@ -68,9 +68,15 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 @export var max_deaths := 3
 ## Seconds between two spawns in the same wave.
 @export var spawn_gap := 0.6
-## Seconds between clearing a wave and the next one.
+## City Breach connects arenas. Standalone combat scenes can use timed waves.
+@export var walk_between_waves := false
+const BLOCK := 36.0
+const DISTRICTS := ["METRO 04", "FREIGHT YARD", "COOLING WORKS", "CONTAINMENT"]
+var block_x := 0.0
+var route_open := false
+## Delay between waves for single-arena stages.
 @export var wave_gap := 1.2
-## Seconds between clearing the last wave and the boss entering.
+## Delay before the entrance once the final approach is crossed.
 @export var boss_gap := 1.2
 ## Enemies allowed to attack at the same time.
 @export var attackers := 2
@@ -168,6 +174,8 @@ func start() -> void:
 	if state != IDLE:
 		return
 	state = RUNNING
+	if walk_between_waves:
+		_set_block(0)
 	wave = 0
 	kills = 0
 	deaths = 0
@@ -204,6 +212,9 @@ func stop() -> void:
 	if state == WON or state == LOST:
 		return
 	state = IDLE
+	if walk_between_waves:
+		if block_x > 0: player.position = Vector3.ZERO
+		_set_block(0)
 	_waiting_for_wave = false
 	_waiting_for_boss = false
 	_queue.clear()
@@ -226,6 +237,17 @@ func stop() -> void:
 	changed.emit()
 
 
+func _set_block(index: int) -> void:
+	block_x = BLOCK * index
+	route_open = false
+	player.set("block_x",block_x)
+	player.set("exit_open",false)
+	director.bounds = slot_bounds if index == 0 else Rect2(block_x-15,-3.6,30,7.2)
+	var spawn := player.get_node_or_null("Respawn") as Respawn
+	if spawn:
+		spawn.respawn_point = Vector3.ZERO if index == 0 else Vector3(block_x-8,0,0)
+
+
 func _physics_process(dt: float) -> void:
 	if state != RUNNING:
 		return
@@ -241,6 +263,17 @@ func _physics_process(dt: float) -> void:
 		# A live Shadow Clone pulls every enemy slot toward it while it lasts.
 		var taunt: Variant = magic.taunt_position() if magic else null
 		director.tick(taunt if taunt != null else player.global_position)
+	if route_open:
+		if player.position.x < block_x + BLOCK - 10 or not player.get("alive") or not (player as CharacterBody3D).is_on_floor():
+			return
+		_set_block(wave)
+		if wave < WAVES.size():
+			_next_wave()
+		else:
+			_waiting_for_boss = true
+			_boss_timer = boss_gap
+			changed.emit()
+		return
 	if _waiting_for_boss:
 		_boss_timer -= dt
 		if _boss_timer <= 0.0001:
@@ -334,7 +367,11 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 	enemy.queue_free()
 	changed.emit()
 	if enemies.is_empty() and _queue.is_empty() and state == RUNNING:
-		if wave >= WAVES.size():
+		if walk_between_waves:
+			route_open = true
+			player.set("exit_open",true)
+			changed.emit()
+		elif wave >= WAVES.size():
 			if boss == null and not _waiting_for_boss:
 				_waiting_for_boss = true
 				_boss_timer = boss_gap
@@ -431,7 +468,11 @@ func live_targets() -> Array:
 func boss_entry_point() -> Vector3:
 	if player == null:
 		return BOSS_SPAWN
-	var feet := Vector3(player.position.x,0,player.position.z)
+	return Vector3.RIGHT * block_x + _local_entry(player.position - Vector3.RIGHT * block_x)
+
+
+func _local_entry(local: Vector3) -> Vector3:
+	var feet := Vector3(local.x,0,local.z)
 	if feet.distance_to(BOSS_SPAWN) >= 3.8:
 		return BOSS_SPAWN
 	# Step past a hunter camping the shutter, leaving a dodge window.
@@ -452,7 +493,8 @@ func _spawn_boss() -> void:
 	get_parent().add_child(b)
 	_scale_boss(b)
 	_reset_boss_score()
-	b.bounds.end = Vector2(b.bounds.end.x, slot_bounds.end.y - 0.2)
+	b.bounds.position.x += block_x
+	b.bounds.end = Vector2(b.bounds.end.x, director.bounds.end.y - 0.2)
 	b.global_position = boss_entry_point()
 	b.target = player
 	if player:
@@ -552,6 +594,10 @@ func _points() -> Array:
 	for child in get_children():
 		if child is Marker3D:
 			found.append((child as Marker3D).global_position)
+	if block_x > 0:
+		# Leave a safe landing strip on the west side of each new block.
+		return [Vector3(block_x+3,.2,-2.7), Vector3(block_x+10,.2,2.5),
+			Vector3(block_x+6,.2,1.8), Vector3(block_x+13,.2,-2.3)]
 	# Reinforcements can enter from the south arcade after the opening wave.
 	if wave > 1 and slot_bounds.end.y > 16 and found.size() >= 4:
 		found[0].z = 16

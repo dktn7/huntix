@@ -21,3 +21,7 @@ A worker could find the transfer by number in the noise of the shift change. Rep
 ## Boundaries
 
 The [south deck](../../evacuation.gd) is beyond the parapet. Fire there is scenery. Keep damage cues confined to active combat hazards. No new magic, factions, wildlife or survivor outcomes are established by the wreck. There is no evidence here of who escaped.
+
+## Eastbound approach | First hunt · 2026-12-18
+
+[Playable route](crossings.md). The proposed freight shutters face the same road as the Metro because deliveries and shift workers shared the industrial approach. Crates stop at the loading bays. Exposed supply lines take their place farther east. Steam gives way to furnace light as Dabik approaches containment. The road carries the player back toward the source of the failure. The shutter at the far end is where VRAEL enters. This is one hunt with three waves and a separate boss fight. Entering a new block commits the hunter to it.

@@ -148,7 +148,7 @@ func sample(t: float):
 			SpriteSheet.pose(figure,"run",mini(3,int((first+second)*2)))
 	else:
 		foot = mark
-		SpriteSheet.face(figure,get_parent().hunter.position.x-mark.x)
+		SpriteSheet.face(figure,get_parent().hunter.position.x-position.x-mark.x)
 		SpriteSheet.pose(figure,"idle",0)
 	figure.modulate = Color(1,.76,.62) if t<LAND else Color.WHITE
 	figure.position = foot + Vector3.UP*2.56

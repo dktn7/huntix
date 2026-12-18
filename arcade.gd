@@ -134,7 +134,7 @@ func perimeter(side: int):
 	# Ground detail always stays in place when upper geometry cuts away.
 	for i in 2:
 		place(self,TILE,Vector3(side*(10.98+i*3.95),-.177,9.31),Vector3(.00985,.0098,.009),"Roads")
-	place(self,LAMP,Vector3(side*16.94,0,1.4),Vector3.ONE*7,"615f70",side*PI*.5,side*.11)
+	place(self,LAMP,Vector3(side*16.94,0,-4.85),Vector3.ONE*7,"615f70",side*PI*.5,side*.11)
 	place(self,BARRIER,Vector3(side*5,.09,19.16),Vector3.ONE*7,"90899a",PI*.5,side*.09)
 	place(self,MARKER,Vector3(side*3.35,.1,19.12),Vector3.ONE*5.6,"bf7550",PI*.5)
 	place(self,CONE,Vector3(side*7,.04,18.94),Vector3.ONE*7,"bf7550")
@@ -183,3 +183,16 @@ func _process(dt):
 		headers[side].modulate = Color("9a9298") if spent else tint
 		for bar in supply[side]:
 			bar.material_override.albedo_color = Color("3a3540") if spent else tint
+
+func tube(parent: Node3D, at: Vector3, radius: float, length: float, paint: String, axis: Vector3, lit := false):
+	var part: MeshInstance3D = trim(self,at,Vector3.ONE,paint,lit)
+	var cylinder := CylinderMesh.new()
+	cylinder.radial_segments = 16
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = length
+	cylinder.material = part.mesh.material
+	part.mesh = cylinder
+	part.rotate(axis,PI/2)
+	if parent != self: part.reparent(parent)
+	part.position = at

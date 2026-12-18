@@ -35,6 +35,7 @@ func _physics_process(_delta):
 			stage.player.position.z = 18.0
 		stage.boss_started.connect(func(_b): entries += 1)
 		stage.spawn_gap = .02
+		stage.walk_between_waves = false  # Isolate the timed arena fixture.
 		stage.wave_gap = .05
 		stage.boss_gap = 1.2
 	if stage.cards.is_open(): stage.cards.pick(0)

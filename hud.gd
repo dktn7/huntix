@@ -119,6 +119,8 @@ func _refresh_stage():
 	var total: int = Stage.WAVES.size()
 	if stage.state == Stage.IDLE:
 		stage_wave = ""
+	elif stage.route_open:
+		stage_wave = "CLEAR"
 	elif stage.boss_alive():
 		stage_wave = "BOSS FIGHT"
 	else:
@@ -308,6 +310,10 @@ func _draw():
 	elif paused:
 		# The PauseMenu node draws the legacy pause screen over the HUD.
 		pass
+	if stage and stage.route_open and stage.state == Stage.RUNNING and not paused and not downed:
+		draw_rect(Rect2(size.x*.5-165,28,330,42),INK)
+		var direction := "NORTH TO ROAD" if actor.position.z > 4.1 else "EAST  >>"
+		centered(Stage.DISTRICTS[stage.wave]+"   /   "+direction,55,15,GOLD)
 	draw_rect(Rect2(30,28,245,74),INK)
 	draw_rect(Rect2(30,28,4,74),VIOLET)
 	draw_texture_rect(preload("res://art/huntix-logo.png"),Rect2(36,31,68,68),false)

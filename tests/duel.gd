@@ -24,6 +24,7 @@ func _physics_process(_dt):
 	if ticks == 1:
 		current_scene.get_node("HUD/Title").begin()
 		stage.spawn_gap = .02
+		stage.walk_between_waves = false  # Isolate the timed arena fixture.
 		stage.wave_gap = .05
 		stage.player.position = Vector3(-7,0,7)
 	if stage.cards.is_open(): stage.cards.pick(0)

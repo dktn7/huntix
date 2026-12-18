@@ -79,6 +79,7 @@ func _physics_process(_delta):
 				verify(stats.kills == 0 and stats.downs == 0, "run record starts at zero")
 				verify(stats.damage_dealt == 0.0 and stats.damage_taken == 0.0, "damage starts at zero")
 				stage.spawn_gap = 0.05
+				stage.walk_between_waves = false  # Isolate the timed arena fixture.
 				stage.wave_gap = 0.1
 				stage.boss_gap = 0.05
 			elif tick >= 2:

@@ -104,7 +104,7 @@ func _draw() -> void:
 	draw_rect(rect, _fade(INK, alpha))
 	draw_rect(rect, Color(1, 1, 1, 0.16 * alpha), false, 1.0)
 	draw_rect(Rect2(rect.position, Vector2(4, rect.size.y)), _fade(VIOLET, alpha))
-	_centered("STAGE 01  /  CITY BREACH", rect.position.x, rect.position.y + 30, w, 11, _fade(VIOLET, alpha))
+	_centered("STAGE 01  /  "+Stage.DISTRICTS[wave-1], rect.position.x, rect.position.y + 30, w, 11, _fade(VIOLET, alpha))
 	_centered("WAVE %d" % wave, rect.position.x, rect.position.y + 82, w, 46, _fade(GOLD, alpha))
 	_centered("OF %d WAVES" % total, rect.position.x, rect.end.y - 14, w, 11, _fade(MUTED, alpha))
 

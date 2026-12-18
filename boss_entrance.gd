@@ -51,7 +51,8 @@ func begin():
 	$"../Overlay".hide()
 	$"../WaveBanner".hide()
 	arrival = ARRIVAL.new()
-	arrival.mark = world.get_node("Stage").boss_entry_point()
+	arrival.position.x = world.get_node("Stage").block_x
+	arrival.mark = world.get_node("Stage").boss_entry_point() - arrival.position
 	world.add_child(arrival)
 	previous_mode = world.process_mode
 	world.process_mode = Node.PROCESS_MODE_DISABLED

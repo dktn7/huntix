@@ -105,6 +105,7 @@ func _physics_process(_delta):
 			current_scene.get_node("HUD/Title").begin()
 			stage.max_deaths = 999
 			stage.spawn_gap = 0.02
+			stage.walk_between_waves = false  # Isolate the timed arena fixture.
 			stage.wave_gap = 0.05
 			stage.boss_gap = 0.05
 			return false

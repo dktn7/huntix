@@ -23,9 +23,9 @@ func _ready():
 		var z := 21.4+i*.86
 		for side in [-1,1]:
 			var x: float = 1.2+side*4.1+i*.47
-			tube(self,Vector3(x,-.74,z),.32,7.45,"815343",Vector3.FORWARD)
-			tube(self,Vector3(x-side*3.47,-.74,z),.39,.24,"312936",Vector3.FORWARD)
-			tube(self,Vector3(x-side*3.64,-.74,z),.34,.09,"ff7829",Vector3.FORWARD,true)
+			street.tube(self,Vector3(x,-.74,z),.32,7.45,"815343",Vector3.FORWARD)
+			street.tube(self,Vector3(x-side*3.47,-.74,z),.39,.24,"312936",Vector3.FORWARD)
+			street.tube(self,Vector3(x-side*3.64,-.74,z),.34,.09,"ff7829",Vector3.FORWARD,true)
 	var fire = district.get_node("Ruins/Firefront")
 	fire.burn(Vector3(1.5,-.62,22.4),3.4,3.3)
 	district.light(Vector3(1.7,.13,22.5),"ff5521",4.5)
@@ -34,19 +34,6 @@ func _ready():
 		street.place(self,street.BARRIER,Vector3(x,-1.31+i*.14,22+i*.32),Vector3.ONE*6,"615f70",PI/2+.28,.14)
 		street.trim(signals,Vector3(x,-.46+i*.14,22+i*.32),Vector3(.28,.12,.16),"ffad30",true)
 	build_shuttle()
-
-func tube(parent: Node3D, at: Vector3, radius: float, length: float, paint: String, axis: Vector3, lit := false):
-	var part: MeshInstance3D = street.trim(self,at,Vector3.ONE,paint,lit)
-	var cylinder := CylinderMesh.new()
-	cylinder.radial_segments = 16
-	cylinder.top_radius = radius
-	cylinder.bottom_radius = radius
-	cylinder.height = length
-	cylinder.material = part.mesh.material
-	part.mesh = cylinder
-	part.rotate(axis,PI/2)
-	if parent != self: part.reparent(parent)
-	part.position = at
 
 func build_shuttle():
 	var bus := Node3D.new()
@@ -59,8 +46,8 @@ func build_shuttle():
 	for i in 10:
 		street.trim(bus,Vector3(-2.05+i*.3,2.48,0),Vector3(.15,.035,1.1),"1f1b29")
 	for x in [-3,2.9]:
-		tube(bus,Vector3(x,.38,1.16),.48,.29,"12111a",Vector3.RIGHT)
-		tube(bus,Vector3(x,.38,1.32),.25,.07,"68606a",Vector3.RIGHT)
+		street.tube(bus,Vector3(x,.38,1.16),.48,.29,"12111a",Vector3.RIGHT)
+		street.tube(bus,Vector3(x,.38,1.32),.25,.07,"68606a",Vector3.RIGHT)
 	for i in 8:
 		var x := -4.31+i*1.22
 		street.trim(bus,Vector3(x,1.57,1.18),Vector3(.11,1.24,.1),"766467")

@@ -81,11 +81,14 @@ func bay(side: int):
 	var x := side*14.0
 	# Recessed ground floors stay open to both streets, with the upper
 	# storeys outside the fighting area so there is no blind spot.
-	slab(side*18,4,12,3.2,8,14,"303047")
+	# The eastern wall projects across the road when the camera scrolls.
+	# Let it cut away with the matching shop front.
+	var wall: Node3D = arcades.fronts[side]
+	arcades.trim(wall,Vector3(side*18,4,12),Vector3(3.2,8,14),"303047")
 	for i in 7:
-		slab(side*16.35,2.6,6+i*2,.2,5.2,.23,"535066")
-		slab(side*16.34,2.1,7+i*2,.15,3.6,1.64,"192339")
-		slab(side*16.2,3.85,7+i*2,.15,.11,1.9,paint,true)
+		arcades.trim(wall,Vector3(side*16.35,2.6,6+i*2),Vector3(.2,5.2,.23),"535066")
+		arcades.trim(wall,Vector3(side*16.34,2.1,7+i*2),Vector3(.15,3.6,1.64),"192339")
+		arcades.trim(wall,Vector3(side*16.2,3.85,7+i*2),Vector3(.15,.11,1.9),paint,true)
 	slab(side*13,.009,12,8,.012,9,"303246")
 	for edge in [-1,1]:
 		slab(side*13,.018,12+edge*4.5,8,.012,.09,paint,true)

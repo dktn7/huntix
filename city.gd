@@ -78,6 +78,7 @@ func _ready():
 			block(Vector3(x+j*0.52,0.44,19.3),Vector3(0.48,0.54,0.48),"292936")
 			block(Vector3(x+j*0.52,0.6,19.05),Vector3(0.4,0.09,0.04),"ff7744",true)
 	add_child(preload("res://district.gd").new())
+	add_child(preload("res://crossings.gd").new())
 	contact_shadow()
 	atmosphere()
 
@@ -127,7 +128,7 @@ func _duel_frame(boss_at: Vector3, weight: float):
 	camera.size = maxf(lens,lerpf(camera.size,lens,weight*.65 if weight < 1 else 1.0))
 	var half := camera.size*aspect*.5
 	var edge := maxf(0,18.0-half)
-	var mid := clampf((p.x+boss_at.x)*.5,-edge,edge)
+	var mid := clampf((p.x+boss_at.x)*.5,$Stage.block_x-edge,$Stage.block_x+edge)
 	var x := lerpf(camera.position.x,mid,weight)
 	x = clampf(x,maxf(p.x,boss_at.x)+2.2-half,minf(p.x,boss_at.x)-2.2+half)
 	var center := (high+low)*.5+.035*camera.size
@@ -144,7 +145,7 @@ func arrival_view(t: float, shake: Vector3):
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var framing := smoothstep(.92,2.35,t)
 	_duel_frame($Stage.boss_entry_point(),1.0)
-	var start := Vector3(minf(12.95,17.8-7.9*aspect*.5),14.72,24.5)
+	var start := Vector3($Stage.block_x+minf(12.95,17.8-7.9*aspect*.5),14.72,24.5)
 	camera.position = start.lerp(camera.position,framing) + shake
 	camera.size = lerpf(7.9,camera.size,framing)
 	_sync_skyline()
@@ -163,14 +164,14 @@ func follow_hunter(weight: float):
 	camera.size = lerpf(camera.size,normal_lens,weight)
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	var bound := maxf(0,17.8-half_width)
-	var target := Vector3(clampf(p.x,-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
+	var target := Vector3(clampf(p.x,-bound,3*Stage.BLOCK+bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
 	camera.position = camera.position.lerp(target,weight)
 	_sync_skyline()
 
 func _sync_skyline():
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
-	skyline.position.x = camera.position.x*0.78
+	skyline.position.x = camera.position.x - fmod(maxf(camera.position.x,0),36.0)*.05
 	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
 
 func atmosphere():
