@@ -232,6 +232,28 @@ left floating in the air.
 `tools/capture_husk.gd` shoots the roster beside a grunt, the wind-up, the burst
 and the patch it leaves, into `docs/stage-01/husk-*.png`.
 
+## A body per zone
+
+Past zone 1 every body wears its zone's own sheet rather than a wash laid over the
+sheet it was drawn with. `tools/zone_sheets.gd` derives them from the approved
+art: the silhouettes, ink lines and cells are untouched, the plate takes the zone's
+neutrals, and the ember cracks — the one colour every body carries — burn that
+zone's gate energy instead.
+
+- Ruin Den: the faint green seeping through its cracks, grey-green plate.
+- Shadow Core: violet void with white-hot cores, plate pulled toward the dark.
+- Thunder Spire: electric blue storm, plate pulled toward slate.
+
+That is the palette of the zone notes, and it keeps the art cost flat: one sheet
+per body and three recolours, not a second drawing of nine enemies. `Enemy` only
+changes what it draws — `set_zone_look()` swaps the texture and rebuilds the same
+manifest, so a body mid-row keeps its frame. `Stage` hands the look out where it
+already hands out the numbers, and zone 1 is left alone because its waves are the
+ones the design notes authored.
+
+`tools/capture_zones.gd` photographs the four bodies in all four looks
+(`docs/stage-01/zone-<n>-roster.png`) and `tests/zone_look.gd` holds it down.
+
 ## Looking alive
 
 A body that notices the player and swings on the same frame reads as a machine.

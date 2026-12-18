@@ -952,6 +952,28 @@ func _enter_state(next: State, _previous: State) -> void:
 	_refresh_tint()
 
 
+## Wears the sheet of the zone this body walked into. `tools/zone_sheets.gd`
+## writes them from the base sheet, so the layout in the manifest is the same one:
+## only the palette changes — the plate takes the zone's neutrals and the ember
+## cracks burn that zone's gate energy. Zone 1 keeps the sheet it was drawn with.
+func set_zone_look(zone: int) -> void:
+	if _sprite == null or zone <= 1:
+		return
+	var path := "res://art/enemies/%s-sheet-%d.png" % [kind, zone]
+	if not ResourceLoader.exists(path):
+		return
+	var sheet := load(path) as Texture2D
+	if sheet == null or sheet == sheet_texture:
+		return
+	sheet_texture = sheet
+	var playing := _sprite.animation
+	var frame := _sprite.frame
+	_build_frames()
+	if not playing.is_empty() and _sprite.sprite_frames.has_animation(playing):
+		_sprite.play(playing)
+		_sprite.frame = mini(frame, int(_sprite.sprite_frames.get_frame_count(playing)) - 1)
+
+
 ## Turns the grid sheet and its manifest into the animations of the sprite. The
 ## boss reads the same manifest through the same class.
 func _build_frames() -> void:

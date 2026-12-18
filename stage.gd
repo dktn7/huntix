@@ -601,6 +601,9 @@ func _reset_boss_score() -> void:
 ## 1.0, so the first zone fights exactly as the scenes are authored.
 func _scale_enemy(enemy: Enemy) -> void:
 	_apply_breed(enemy)
+	# Past zone 1 the body wears its zone's own sheet, so the colour of the gate
+	# energy is the zone's rather than a wash laid over another zone's art.
+	enemy.set_zone_look(zone)
 	var hp := ZoneCurve.health_mult(zone)
 	if not is_equal_approx(hp, 1.0) and enemy.health:
 		enemy.health.set_max_health(enemy.health.max_health * hp, false)
