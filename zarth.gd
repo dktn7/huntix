@@ -188,7 +188,7 @@ func _build_body() -> void:
 	# mouth anywhere on him.
 	_mass(Vector3(0.0, 2.72, 0.72), Vector3(1.42, 1.9, 0.42), PLATE)
 	for i in 3:
-		_mass(Vector3(-0.34 + i * 0.34, 2.9 - i * 0.16, 0.95), Vector3(0.1, 1.3 - i * 0.18, 0.12), "241e1a")
+		_mass(Vector3(-0.34 + i * 0.34, 2.9 - i * 0.16, 0.95), Vector3(0.1, 1.3 - i * 0.18, 0.12), STONE_DARK)
 	_mass(Vector3(0.0, 4.14, 0.06), Vector3(0.96, 0.86, 0.9), PLATE)
 	_mass(Vector3(0.0, 4.32, 0.5), Vector3(0.88, 0.26, 0.18), STONE_DARK)
 	_mass(Vector3(0.0, 3.96, 0.5), Vector3(0.74, 0.14, 0.16), STONE_DARK)
