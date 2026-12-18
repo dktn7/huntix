@@ -35,7 +35,7 @@ func verify(ok: bool, description: String):
 func live_pools() -> Array:
 	var found := []
 	for child in current_scene.get_children():
-		if child is FirePool:
+		if child is FirePool and not child.is_queued_for_deletion():
 			found.append(child)
 	return found
 
@@ -87,12 +87,30 @@ func _physics_process(_delta):
 			verify(actor.health.current_health < health_before,
 				"a player standing in it is burned")
 			patch.queue_free()
-		# Killing it is the other half: the ground remembers where it fell.
+		# Killing it is the other half: the ground remembers where it fell, and
+		# the patch keeps the curve the body was fighting under.
+		husk.attack.damage_mult = 2.0
 		husk.health.kill()
-		verify(live_pools().size() >= 1, "killing a husk leaves a patch where it fell")
+		var death := live_pools()
+		verify(death.size() >= 1, "killing a husk leaves a patch where it fell")
 		verify(not husk.alive, "the husk is dead")
 		verify(husk.role == Enemy.Role.MELEE, "a husk fights in reach, not at range")
 		verify(husk.hazard_scene != null, "the scene carries the hazard it leaves")
+		if not death.is_empty():
+			var last: FirePool = death[0]
+			verify(is_equal_approx(last.damage_mult, 2.0),
+				"the patch carries the multiplier the body was under")
+			# The stage frees a body on the frame it dies, so a death patch is
+			# older than its source by the time it first ticks.
+			var corpse: Node = husk
+			corpse.free()
+			verify(not is_instance_valid(last.source), "the patch outlives the body that left it")
+			last.global_position = actor.global_position
+			actor.health.invulnerability_left = 0.0
+			health_before = actor.health.current_health
+			last._tick()
+			verify(actor.health.current_health < health_before,
+				"a patch with a freed source still burns")
 		print("CHECKS ", missed, " failed")
 		quit(0 if missed == 0 else 1)
 	return false

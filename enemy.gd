@@ -1185,6 +1185,10 @@ func _leave_hazard() -> void:
 		stage = holder.get_parent().get_node_or_null("Stage") as Stage
 	if stage != null and pool.has_method("setup"):
 		pool.setup(self, stage)
+	# The zone and breed curve lands on the attack; a hazard is this body's only
+	# damage, so it carries the same multiplier out onto the road.
+	if attack != null:
+		pool.set("damage_mult", attack.damage_mult)
 	holder.add_child(pool)
 	pool.global_position = Vector3(global_position.x, 0.05, global_position.z)
 

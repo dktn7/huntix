@@ -81,4 +81,8 @@ func _tick() -> void:
 		return
 	var gap := Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length()
 	if gap <= RADIUS:
-		health.damage(TICK_DAMAGE * damage_mult, source)
+		# A husk's patch outlives the husk: the stage frees the body the frame it
+		# dies, so by the first tick its source can already be gone. There is
+		# nobody left to credit the hit to, and the burn still has to land.
+		var credit: Node = source if is_instance_valid(source) else null
+		health.damage(TICK_DAMAGE * damage_mult, credit)
