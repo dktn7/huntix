@@ -55,6 +55,32 @@ func check_pointers() -> void:
 	verify(ZoneContent.kill_total(2, 1) == 13 + 3 + 1, "a zone's total counts its waves, its husks and its boss")
 
 
+func check_formation() -> void:
+	# The Spire's last wave brings three casters. A ring with two slots left the
+	# third with no slot, and an unrung caster closes to melee instead of holding
+	# its distance.
+	var director := EnemyDirector.new()
+	var casters := []
+	for i in 3:
+		var caster := (load("res://ranged.tscn") as PackedScene).instantiate() as Enemy
+		caster.kind = &"ranged"
+		caster.preferred_distance = 4.0
+		current_scene.add_child(caster)
+		caster.global_position = Vector3(-6.0 + 1.2 * float(i), 0.0, 2.0)
+		director.register(caster)
+		casters.append(caster)
+	var player_at := Vector3.ZERO
+	director.tick(player_at)
+	var slots := []
+	for caster in casters:
+		var at: Vector3 = director.slot_position(caster)
+		slots.append(at)
+		verify(at.distance_to(player_at) > 0.5, "a third caster still gets a place to stand instead of the player's feet")
+	verify(slots[0].distance_to(slots[1]) > 0.5 and slots[1].distance_to(slots[2]) > 0.5 and slots[0].distance_to(slots[2]) > 0.5, "three casters hold three different slots")
+	for caster in casters:
+		caster.queue_free()
+
+
 func check_stage() -> void:
 	var kept := stage.zone
 	stage.zone = 1
@@ -85,6 +111,7 @@ func _physics_process(_delta):
 	if tick == 3:
 		check_rows()
 		check_pointers()
+		check_formation()
 		check_stage()
 		print("CHECKS ", missed, " failed")
 		preload("res://tests/finish_run.gd").finish(self, bool(missed))
