@@ -16,6 +16,10 @@ These instructions apply to everyone working in `dktn7/huntix`, including Codex 
 - Cut `release/<version>` from dev when a milestone enters testing. Limit changes to fixes, optimisation and release preparation. Propose the tested release for main and carry fixes back to dev. Tag the approved main commit as `v<version>` with owner authorisation.
 - For urgent production fixes, branch `hotfix/<topic>` from main and propose the fix for main and dev.
 
+## Shared development skill
+
+Read [Huntix game technology](.agents/skills/huntix-game-tech/SKILL.md) before choosing or evaluating gameplay technology, animation, VFX, environment tools or dependencies. It is a reference, not permission to install anything. Keep following the branch and verification rules above.
+
 ## Preserve the game
 
 Keep Huntix's characters, proportions, artwork, branding and lore intact. Identify temporary art and missing poses honestly. Never substitute new character designs. Seek owner approval for major creative changes and milestones. Handle routine playtesting autonomously.
