@@ -277,5 +277,5 @@ func _physics_process(_delta):
 				t = 0
 		9:
 			if t == 10:
-				quit(1 if missed else 0)
+				preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

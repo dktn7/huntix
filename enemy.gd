@@ -240,7 +240,6 @@ var _preview_material: StandardMaterial3D
 var _preview_radius := 0.0
 ## Row asked for while a one-shot row was still playing.
 var _pending_anim := ""
-var _base_height := 0.0
 var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
 ## Seconds this body has been walking, which drives its breathing.
@@ -282,8 +281,6 @@ func _ready() -> void:
 		health.died.connect(_on_died)
 		health.damaged.connect(_on_damaged)
 	_sprite = body as AnimatedSprite3D
-	if _sprite:
-		_base_height = _sprite.position.y
 	_build_preview()
 	_build_frames()
 	_capture_material()
@@ -1194,6 +1191,8 @@ func _apply_body(dt: float) -> void:
 	if state == State.TELEGRAPH:
 		grow += 0.06 * clampf(state_time / maxf(_telegraph_span, 0.01), 0.0, 1.0)
 	body.scale = _base_scale * grow
+	if _sprite:
+		_sprite.position.y = _base_height * grow
 	_match_sway(dt)
 
 

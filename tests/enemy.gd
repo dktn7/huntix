@@ -114,5 +114,5 @@ func _physics_process(_delta):
 			var back := enemy.global_position
 			verify(absf(back.x - 6.0) < 0.3 and absf(back.z - 0.5) < 0.3, "enemy returns to its spawn point")
 		130:
-			quit(1 if missed else 0)
+			preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false
