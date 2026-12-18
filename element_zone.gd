@@ -14,11 +14,13 @@ extends Node3D
 ##
 ## A zone frees itself as soon as its stage is no longer running, and when its
 ## `duration` runs out. Its footprint is drawn by `hazard.gdshader`: an inked,
-## irregular patch of the element's tone, charred in the body and hot on the lip,
-## so a zone reads as ground that is on fire, torn or electrified rather than as
-## a shape pasted on the road. `attach` connects the zone to the body its damage
-## is credited to and to the stage; a scene-added zone that was never attached
-## still runs for its own `duration`.
+## irregular patch of the element's material, charred, smoky, torn or charged in
+## the body and hot on the lip, so a zone reads as ground that is on fire, torn
+## or electrified rather than as a shape pasted on the road. Its volume and
+## motion come from `Fx.zone`, which adds the element's own particle dressing
+## (flames, smoke and embers; wisps; arcs) as children of `FxZone`. `attach`
+## connects the zone to the body its damage is credited to and to the stage; a
+## scene-added zone that was never attached still runs for its own `duration`.
 
 ## The footprint on screen is drawn this much wider than `radius` (as a multiple
 ## of it), so the circle that hurts sits inside the quad with room for the spill:
@@ -183,16 +185,21 @@ func _ensure_disc() -> void:
 	material.set_shader_parameter("fade", COVER_FADE)
 	material.set_shader_parameter("seed", float(SHAPES.get(element, 0.0)) * 41.0 + radius)
 	material.set_shader_parameter("seconds", 0.0)
+	material.set_shader_parameter("strength", 0.9)
 	disc.mesh = footprint
 	disc.material_override = material
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The road top sits at y = 0; lift the footprint a hair so it never z-fights.
+	disc.position = Vector3(0.0, 0.03, 0.0)
 	add_child(disc)
 	_footprint = material
 
 
-## Drifts the embers of the footprint. The shader's only clock.
+## Drifts the embers of the footprint and fades it out over its last half
+## second, so a zone about to end stops looking dangerous.
 func _animate_footprint(delta: float) -> void:
 	if _footprint == null:
 		return
 	_footprint_time += delta
 	_footprint.set_shader_parameter("seconds", _footprint_time)
+	_footprint.set_shader_parameter("strength", 0.9 * clampf(time_left / 0.45, 0.2, 1.0))

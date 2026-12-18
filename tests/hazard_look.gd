@@ -65,6 +65,7 @@ func check_footprint() -> void:
 		verify(material.get_shader_parameter("ink") == ElementZone.INK, "the %s footprint is inked with the shared outline" % zone.element)
 		verify(disc.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the %s footprint casts no shadow" % zone.element)
 		verify(disc.get_parent() == zone, "the %s footprint belongs to its zone" % zone.element)
+		verify(disc.position.y > 0.01, "the %s footprint sits above the road so it never z-fights" % zone.element)
 	verify(drawn.size() == 4, "the four elements are drawn as four different silhouettes")
 	verify(ElementZone.SHAPES[Elements.FLAME] == 0.0 and ElementZone.SHAPES[Elements.SHADOW] == 1.0, "fire chars a round patch and shadow smears wide")
 	verify(ElementZone.SHAPES[Elements.VOID] == 2.0 and ElementZone.SHAPES[Elements.LIGHTNING] == 3.0, "void tears a rift and lightning draws a ring")
@@ -116,6 +117,13 @@ func check_embers() -> void:
 		return
 	var now := float(flame.get_shader_parameter("seconds"))
 	verify(now > ember_start and now > 0.1, "the embers drift while the zone is on the deck")
+	verify(float(flame.get_shader_parameter("strength")) > 0.5, "the embers stay bright while the zone is fresh")
+	var fading := zones[3] as ElementZone
+	if fading != null:
+		fading.time_left = 0.05
+		fading._animate_footprint(0.016)
+		var fading_material := material_of(fading)
+		verify(fading_material != null and float(fading_material.get_shader_parameter("strength")) < 0.6, "a zone about to end fades its footprint out")
 
 
 func _physics_process(_delta):

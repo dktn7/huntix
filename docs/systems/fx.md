@@ -4,17 +4,25 @@ The shared particle system for the Huntix world. Any agent can build a particle
 effect with one `Fx` call. No scene file, no new dependency and no edit to
 gameplay are needed.
 
+![Zones and forms on the overpass](../stage-01/fx-zones.png)
+
 ## Files
 
 | File | Role |
 |---|---|
 | `elements.gd` | Element table: name, colour, hot tone, soft tone, status. |
-| `fx.gd` | `Fx`: the five forms, the three shapes, cached materials and defaults. |
+| `fx.gd` | `Fx`: the six forms, the six shapes, cached materials and defaults. |
 | `fx_projectile.gd` | `FxProjectile`: the node `Fx.projectile` builds. |
-| `element_zone.gd` | Ground zones call `Fx.zone` so every zone carries its element motes. |
+| `fx_arcs.gd` | `FxArcs`: looping storm bolts under a lightning ground zone. |
+| `fx_flames.gd` | `FlameField`: animated flame sheets under a flame ground zone. |
+| `fx_flame.gdshader` | Procedural camera-facing flame shader used by `FlameField`. |
+| `hazard.gdshader` | Inked ground footprint: one material per element. |
+| `element_zone.gd` | Ground zones call `Fx.zone` so every zone carries its element look. |
+| `tools/capture_fx.gd` | Real-window capture of the zones and every form. |
 | `city.gd` | `impact_fx` is the worked example: a shadow burst on every landed hit. |
 | `tests/fx.gd` | Headless checks for the whole system. |
 | `tests/elements.gd` | Headless checks for the element table and the zones. |
+| `tests/hazard_look.gd` | Headless checks for the footprint axes, lift and fade. |
 
 ## Quick start
 
@@ -24,6 +32,7 @@ Fx.ring(stage.get_parent(), Elements.SHADOW, landing, {"radius": 0.4, "grow": 1.
 Fx.aura(actor, Elements.VOID)
 Fx.projectile(stage.get_parent(), Elements.FLAME, muzzle, {"direction": aim, "range": 12.0})
 Fx.zone(zone_node, Elements.LIGHTNING, {"radius": 2.0})
+Fx.bolt(stage.get_parent(), Elements.LIGHTNING, from, to, {"width": 0.14, "branches": 1})
 ```
 
 Each call returns the node it made, or `null` when the parent is missing, is
@@ -58,74 +67,92 @@ To add an element, add one row to `TABLE` in `elements.gd` (`hot` brighter than
 | `Fx.DOT` | soft round glow | embers, motes, ground zones, auras |
 | `Fx.STAR` | four-point spark | impacts, lightning, thunder bursts |
 | `Fx.SHARD` | hard crystal | shards, projectiles, hard hits |
+| `Fx.FLAME` | licking flame tongue | fire bursts, flame zone sprites |
+| `Fx.WISP` | soft curling smoke puff | shadow and void smoke, auras, trail smoke |
+| `Fx.STREAK` | slim bright streak | fast sparks, rain and speed lines |
 
-Each shape is a 32 x 32 white texture drawn in code by `Fx.shape_texture(shape)`
-and shared through a cache. An unknown shape reads as `Fx.DOT`.
+Each shape is a 64 x 64 white texture drawn in code by `Fx.shape_texture(shape)`
+and shared through a cache. An unknown shape reads as `Fx.DOT`. Every shape
+has an alpha material and an additive material that glows as light
+(`Fx.particle_material(shape, true)`).
 
 ## Forms
 
 `Fx.defaults(form)` returns a fresh copy of a form's options; every option is
-optional at the call site. Pass only what you change.
+optional at the call site. Pass only what you change. `BURST`, `AURA` and `ZONE`
+also take `"additive": true` and a custom `"ramp": Gradient`.
 
 ### `Fx.burst(parent, element, at, opts)` — one-shot spray
 
 Adds a `CPUParticles3D` under `parent` at world point `at`, fires once and
 frees itself. Use it for landed hits, cast flashes, deaths and small pop
-effects.
+effects. By default it adds a short `FxFlash` glow at `at` as a sibling; set
+`"flash": false` to leave it out.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `count` | 18 | Sparks in the burst. |
-| `life` | 0.32 s | Seconds the burst plays. |
-| `size` | 0.16 m | Size of one spark. |
+| `count` | 24 | Sparks in the burst. |
+| `life` | 0.42 s | Seconds the burst plays. |
+| `size` | 0.22 m | Size of one spark. |
 | `shape` | `STAR` | Particle shape. |
-| `speed` | 2.4 m/s | Top launch speed; the slowest spark gets 35 %. |
+| `speed` | 3.4 m/s | Top launch speed; the slowest spark gets 35 %. |
 | `spread` | 180° | Cone of the spray around `direction`. |
 | `direction` | up | Middle direction of the spray. |
-| `gravity` | (0, -6, 0) | Pull on the sparks; negative y falls. |
+| `gravity` | (0, -7, 0) | Pull on the sparks; negative y falls. |
 | `radius` | 0.2 m | Radius of the emission sphere. |
 | `alpha` | 1.0 | Peak opacity. |
+| `flash` | true | Add the short glow flash at the point. |
+| `additive` | false | Blend the sparks as light. |
+| `ramp` | element ramp | Custom `Gradient` for the sparks. |
 
 ### `Fx.ring(parent, element, at, opts)` — one-shot ground ring
 
 Adds a flat ribbon ring under `parent` at world point `at`. It starts at
-`radius`, grows to `radius + grow` and fades, then frees itself. Use it for
-shockwaves, arrivals and zone pulses.
+`radius`, grows to `radius + grow` and fades, then frees itself. It is built
+from three additive strips: a soft inner shoulder, a white-hot thin crest and a
+soft outer shoulder, so it reads as a shockwave of light with a hole in the
+middle. Use it for shockwaves, arrivals and zone pulses.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `radius` | 0.4 m | Outer radius when the ring opens. |
 | `grow` | 1.6 m | Extra radius the ring reaches. |
-| `life` | 0.4 s | Seconds the ring expands and fades. |
-| `alpha` | 0.9 | Peak opacity of the bright outer rim. |
-| `band` | 0.3 | Share of the outer radius the ring is thick. |
+| `life` | 0.42 s | Seconds the ring expands and fades. |
+| `alpha` | 1.0 | Peak opacity of the bright crest. |
+| `band` | 0.2 | Share of the outer radius the ring is thick. |
 
 ### `Fx.aura(body, element, opts)` — looping motes around a body
 
 Adds a `CPUParticles3D` child to `body`, so the aura follows it. The ring sits
 at `height` above the body origin and loops until the owner is freed, or until
-`duration` when it is above zero. Use it for a hunter's personal aura or an
+`duration` when it is above zero. Flame, shadow and void auras also get a low
+child haze (`FxAuraHaze`) of large wisps around the body, so the aura clings as
+smoke instead of only sparkling. Use it for a hunter's personal aura or an
 elite glow.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `radius` | 0.65 m | Radius of the ring around the body. |
-| `count` | 10 | Motes out at once. |
-| `life` | 0.9 s | Life of one mote. |
-| `size` | 0.11 m | Size of one mote. |
+| `count` | 18 | Motes out at once. |
+| `life` | 1.15 s | Life of one mote. |
+| `size` | 0.18 m | Size of one mote. |
 | `shape` | `DOT` | Particle shape. |
-| `height` | 0.95 m | Lift of the ring above the body origin. |
-| `rise` | 0.25 m/s | Upward speed of the motes. |
-| `spin` | 1.2 | Orbit speed of the motes. |
+| `height` | 0.9 m | Lift of the ring above the body origin. |
+| `rise` | 0.55 m/s | Upward speed of the motes. |
+| `spin` | 1.8 | Orbit speed of the motes. |
 | `duration` | 0.0 s | Auto-free after this many seconds; 0 lasts until freed. |
-| `alpha` | 0.85 | Peak opacity. |
+| `alpha` | 1.0 | Peak opacity. |
+| `additive` | false | Blend the motes as light. |
+| `ramp` | element ramp | Custom `Gradient` for the motes. |
 
 ### `Fx.projectile(parent, element, from, opts)` — flying spell visual
 
 Adds an `FxProjectile` under `parent` at world point `from`. It is a glowing
-head (shape `SHARD` by default, material `Fx.glow_material`) with a dot trail
-that flies a straight flat line of `range` metres, then plays an element burst,
-emits `arrived(at)`, calls `on_arrive(at)` when set and frees itself.
+head (shape `SHARD` by default, additive halo, material `Fx.glow_material`)
+with an additive dot trail and a few spark particles. It flies a straight flat
+line of `range` metres, then plays an additive element burst with a flash and
+an impact ring, emits `arrived(at)`, calls `on_arrive(at)` when set and frees
+itself.
 
 It is **presentation only**: it never damages or pushes a body. Connect
 `arrived` or pass `on_arrive` to let gameplay act where it lands.
@@ -135,20 +162,42 @@ It is **presentation only**: it never damages or pushes a body. Connect
 | `direction` | right | Flat direction of flight; zero reads as right. |
 | `speed` | 16 m/s | Flight speed. |
 | `range` | 14 m | Distance until arrival. |
-| `size` | 0.3 m | Head size; the trail scales with it. |
+| `size` | 0.3 m | Head size; the halo and trail scale with it. |
 | `shape` | `SHARD` | Head shape. |
 | `trail` | true | Add the particle trail. |
 | `impact` | true | Play the element burst on arrival. |
-| `impact_count` | 14 | Sparks in the impact burst. |
-| `impact_life` | 0.26 s | Life of the impact burst. |
+| `impact_count` | 18 | Sparks in the impact burst. |
+| `impact_life` | 0.3 s | Life of the impact burst. |
+| `impact_ring` | true | Play a ground ring at the arrival point. |
 | `on_arrive` | none | A `Callable(at: Vector3)` called right after `arrived`. |
 
-### `Fx.zone(host, element, opts)` — looping floor motes
+### `Fx.zone(host, element, opts)` — looping floor look
 
-Adds a `CPUParticles3D` child to `host` at its local origin that rises from a
-flat disc of `radius` metres. Every `ElementZone` already builds one when it
-enters the scene (`ElementZone._ensure_fx`), so use this directly only for a
-harmless floor effect or a custom disc.
+Adds a `CPUParticles3D` child named `FxZone` to `host` at its local origin
+that rises from a flat disc of `radius` metres. Every `ElementZone` already
+builds one when it enters the scene (`ElementZone._ensure_fx`), so use this
+directly only for a harmless floor effect or a custom disc.
+
+With `dress` on (the default), the `FxZone` node also gets the element's own
+dressing as children, so it dies with the zone:
+
+- **Flame** — `FlameField` (`fx_flames.gd`): several camera-facing sheets drawn
+  by `fx_flame.gdshader` with licking, curling tongues that move with time; plus
+  `FlameBody` tongue sprites, `FlameEmbers` rising additive sparks and
+  `FlameSmoke` dark wisps.
+- **Shadow** — `ShadowWisps`: a low haze of violet smoke puffs around the
+  pool, and `ShadowMotes` additive violet specks rising through it.
+- **Void** — `VoidWisps`: small dark-violet smoke curls lifting off the tear,
+  and `VoidMotes` pale lilac additive specks.
+- **Lightning** — `StormSparks`: additive blue-white sparks snapping up from
+  the field, and `FxArcs` (`fx_arcs.gd`): looping `Fx.bolt` arcs across and
+  over the pool.
+
+The footprint under it all is `hazard.gdshader`, one inked material per
+element (charred coal with glowing cracks, smoky shadow smear, black void well
+with a torn pale lip, deep blue storm field with a jagged hot rim). Its `Disc`
+mesh sits just above the road (`y = 0.03`) and its `strength` fades out near the
+end of the zone's life.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -160,10 +209,30 @@ harmless floor effect or a custom disc.
 | `rise` | 0.35 m/s | Upward speed of the motes. |
 | `duration` | 0.0 s | Auto-free after this many seconds; 0 lasts until freed. |
 | `alpha` | 0.9 | Peak opacity. |
+| `additive` | false | Blend the motes as light. |
+| `ramp` | element ramp | Custom `Gradient` for the motes. |
+| `dress` | true | Add the element's zone dressing children. |
+
+### `Fx.bolt(parent, element, from, to, opts)` — jagged lightning arc
+
+Adds an additive `ImmediateMesh` under `parent` at world point `from`. It is a
+jagged, tapered, branching arc made of a soft coloured glow strip and a
+white-hot core strip, fades over `life` and frees itself. Use it for zaps,
+chains and powered devices; `FxArcs` uses it for storm zones.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `width` | 0.10 m | Width of the hot core; the glow strip is wider. |
+| `jitter` | 0.35 m | Sideways wander of each point, largest mid-arc. |
+| `segments` | 7 | Jags along the arc (2 to 24). |
+| `life` | 0.16 s | Seconds the arc takes to fade. |
+| `alpha` | 1.0 | Peak opacity. |
+| `branches` | 1 | Forks that split off the arc (0 to 4). |
+| `seed` | 0 | Random seed; 0 picks a fresh random shape. |
 
 ## Building blocks for custom effects
 
-Agents who need a shape the five forms do not cover build a node from the same
+Agents who need a shape the six forms do not cover build a node from the same
 parts, so it matches the system and costs nothing extra. Every call returns a
 shared cached resource; treat the result as read-only (`duplicate()` it before
 changing it).
@@ -171,11 +240,12 @@ changing it).
 | Call | Returns |
 |---|---|
 | `Fx.shape_texture(shape)` | White particle texture (`Texture2D`). |
-| `Fx.particle_material(shape)` | Unshaded billboard material, vertex colour as albedo. |
-| `Fx.particle_mesh(shape, size)` | `QuadMesh` of `size` metres with that material. |
-| `Fx.glow_material(element, shape)` | Billboard material of one sprite, tinted hot. |
+| `Fx.particle_material(shape, additive?)` | Unshaded billboard material, vertex colour as albedo. |
+| `Fx.particle_mesh(shape, size, additive?)` | `QuadMesh` of `size` metres with that material. |
+| `Fx.glow_material(element, shape, additive?)` | Billboard material of one sprite, tinted hot. |
 | `Fx.ramp(element, alpha)` | `Gradient`: hot, colour, soft, clear. |
-| `Fx.ribbon_material()` | Unshaded, double-sided, vertex-colour material for `ImmediateMesh`. |
+| `Fx.ribbon_material()` | Unshaded, double-sided, vertex-colour material for alpha ribbons. |
+| `Fx.glow_ribbon_material()` | The same, blended additively, for rings, bolts and beams. |
 
 Example: a slashing ribbon in the element's colour.
 
@@ -196,12 +266,13 @@ strip.surface_end()
 - **Landed hit** — `Fx.burst(self, Elements.SHADOW, at, {"count": 20, "life": 0.26, "shape": Fx.DOT})`.
   This is what `City.impact_fx` does.
 - **Ground zone** — make an `ElementZone` subclass and open it through
-  `Stage.open_zone(element, at, credit, mult)`; the footprint and the motes come
-  with it. See `fire_pool.gd`, `bleed_zone.gd`, `void_zone.gd`, `storm_zone.gd`,
-  and `hazard.gdshader` for the shape each element draws on the deck.
+  `Stage.open_zone(element, at, credit, mult)`; the footprint, motes and
+  dressing come with it. See `fire_pool.gd`, `bleed_zone.gd`, `void_zone.gd`,
+  `storm_zone.gd`, `hazard.gdshader`, `fx_flames.gd` and `fx_arcs.gd`.
 - **Zone pulse** — `Fx.ring(zone.get_parent(), zone.element, zone.global_position, {"radius": zone.radius, "grow": 0.4, "life": 0.25})`.
 - **Personal aura** — `Fx.aura(actor, Elements.VOID, {"count": 12, "radius": 0.65})`.
   Keep the returned node if you need to end it early: `aura.queue_free()`.
+- **Chain zap** — `Fx.bolt(get_parent(), Elements.LIGHTNING, muzzle, target, {"width": 0.12, "branches": 2, "life": 0.2})`.
 - **Ranged spell** — fly the visual, act on arrival:
 
 ```gdscript
@@ -237,7 +308,7 @@ var bolt := Fx.projectile(get_parent(), Elements.FLAME, muzzle, {
 - **Form**: add a constant and an entry in `DEFAULTS`, add the function, add the
   constant to `FORMS`, document its options above and add checks to
   `tests/fx.gd`. Keep the same option names where they mean the same thing:
-  `size`, `shape`, `life`, `alpha`, `radius`, `duration`.
+  `size`, `shape`, `life`, `alpha`, `radius`, `duration`, `additive`, `ramp`.
 
 ## Verify
 
@@ -245,10 +316,26 @@ var bolt := Fx.projectile(get_parent(), Elements.FLAME, muzzle, {
 godot --headless --import
 godot --headless --fixed-fps 60 --script tests/fx.gd
 godot --headless --fixed-fps 60 --script tests/elements.gd
+godot --headless --fixed-fps 60 --script tests/hazard_look.gd
 ```
 
-`tests/fx.gd` checks the shared materials and ramps, all five forms, the
-one-shot lifecycle, the aura and zone owners, the projectile arrival and impact
-burst, and the real uses in the scene. Headless checks prove nodes, timing,
-colours and cleanup, not the look: open the game on a display to judge how an
-effect reads.
+`tests/fx.gd` checks the shared materials and ramps, all six forms, the
+one-shot lifecycle, the aura and zone owners, the zone dressing children, the
+projectile arrival and impact, and the real uses in the scene. Headless checks
+prove nodes, timing, colours and cleanup, not the look: open the game on a
+display to judge how an effect reads.
+
+`tools/capture_fx.gd` photographs the zones and every form in the real game
+window so the look can be reviewed side by side. Run it on a display with a
+fixed step so the frames repeat:
+
+```sh
+godot --fixed-fps 60 --resolution 1280x720 --script tools/capture_fx.gd
+```
+
+It writes `fx-zones.png`, `fx-forms.png` and `fx-fire.png` to `$HX_SHOT_DIR`, or
+to `docs/stage-01/` when that is unset; `HX_SHOT_ONLY=zones,fire,forms` picks
+the shots. The committed captures are
+[`fx-zones.png`](../stage-01/fx-zones.png),
+[`fx-fire.png`](../stage-01/fx-fire.png) and
+[`fx-forms.png`](../stage-01/fx-forms.png).
