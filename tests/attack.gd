@@ -111,5 +111,5 @@ func _physics_process(_delta):
 			actor.reset_state()
 			verify(attack.can_attack(), "attack works again after the respawn state")
 		22:
-			quit(1 if missed else 0)
+			preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

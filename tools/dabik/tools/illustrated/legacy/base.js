@@ -19,6 +19,15 @@ function hand(c,x,y,angle=0,size=1){
 }
 function side(c,i){
  const [x,y]=maps.side[2][i]
+ if(i<12){
+  const [u,v,a]=require('./items').lead[i]
+  c.save()
+  c.translate(u/2,v/2)
+  c.rotate(a*Math.PI/180)
+  shape(c,'M-3 -11 H17 V11 H-3Z')
+  hand(c,0,0,.3,1.07)
+  c.restore()
+ }
  if(i>=14&&i<=17){
   shape(c,'M91 68 L96 69 L101 73 L122 79 L120 98 L101 97 L91 81Z')
   shape(c,'M81 53 L85 56 L89 73 L92 84 L87 84 L83 69Z','#25262d')
@@ -42,25 +51,13 @@ function guard(c,i){
  const t=i*Math.PI/4
  c.save();c.translate(6*Math.sin(t+.4)/3.2,(2.5+2.5*Math.cos(t)+2.5*Math.sin(t+.7))/3.2)
  shape(c,'M88 69 L107 69 L113 86 L90 84 L86 75Z')
+ shape(c,'M55 71 L68 71 L65 77 L62 81 L56 83Z')
  shape(c,'M72 66 L85 69 L84 78 L68 81 L61 83 L67 76Z','#12111a')
  shape(c,'M70 70 L80 72 L82 76 L68 79 L65 81Z','#2c2931')
  shape(c,'M67 78 L77 77 L77 80 L63 82Z','#1d1d24')
  shape(c,'M83 57 L90 60 L88 65 L82 64Z','#26262b')
  hand(c,88,64,-1,0.93);hand(c,79,67,1.1,0.96)
  c.restore()
-}
-function walk(c,i,rear){
- if(i>3){c.translate(160,0);c.scale(-1,1)}
- i%=4
- const [x,y]=maps[rear?'rear':'front'][2][i]
- shape(c,`M0 58 H${x-5} L${x-3} ${y-7} L${x+2} ${y+6} L${x-3} 110 H0Z`)
- hand(c,x+4,y+1,.15,.92)
- if(!rear && i===0){
-  shape(c,'M116 63 H160 V113 H109 L113 93Z');hand(c,108,98,-.15,.93)
- }else if(!rear){
-  if(i===2){shape(c,'M100 61 L118 69 L115 87 L105 80 L98 71Z');hand(c,88,62,1,.93)}
-  else{shape(c,'M100 80 L125 88 L125 104 L104 99 L98 86Z');hand(c,94,79,1,.94)}
- }
 }
 function depth(c,i){
  const [x,y]=maps.city[2][i]
@@ -85,15 +82,16 @@ async function build(){
   const canvas=createCanvas(cols*w,Math.ceil(ids.length/cols)*h),dest=canvas.getContext('2d')
   for(const [n,i] of ids.entries()){
    const cel=createCanvas(w,h),c=cel.getContext('2d')
-   c.drawImage(img,(i%cols)*w,Math.floor(i/cols)*h,w,h,0,0,w,h)
-   c.scale(w/160,w/160)
+   const run=name==="front"||name==="rear"
+   c.drawImage(img,(run?i%4:i%cols)*w,Math.floor(i/cols)*h,w,h,0,0,w,h)
+   if(!run)c.scale(w/160,w/160)
    if(name==='guard')guard(c,i)
    else if(name==='side')side(c,i)
    else if(name==='city')depth(c,i)
-   else walk(c,i,name==='rear')
+   else require('./depth_run').draw(c,i,name==='rear',shape,hand)
    dest.drawImage(cel,(n%cols)*w,Math.floor(n/cols)*h)
   }
   fs.writeFileSync(dir+name+'.png',canvas.toBuffer('image/png'))
  }
 }
-build().then(()=>require("./base_library")(dir))
+build().then(()=>require("./base_combat")(dir)).then(()=>require("./items")(dir,maps)).then(()=>require("./base_library")(dir))

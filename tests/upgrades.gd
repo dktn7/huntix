@@ -76,6 +76,7 @@ func _physics_process(_delta):
 				current_scene.get_node("HUD/Title").begin()
 				stage.max_deaths = 999
 				stage.spawn_gap = 0.05
+				stage.walk_between_waves = false  # Isolate the timed arena fixture.
 				stage.wave_gap = 0.1
 			elif tick == 2:
 				verify(essence is Essence, "stage finds the Essence child")

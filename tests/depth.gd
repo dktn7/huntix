@@ -55,7 +55,7 @@ func _physics_process(_dt):
 	var index := step / SPAN
 	var phase := step % SPAN
 	if index >= SEGMENTS.size():
-		quit(1 if missed else 0)
+		preload("res://tests/finish_run.gd").finish(self, bool(missed))
 		return false
 	var segment: Dictionary = SEGMENTS[index]
 	if phase == 1:

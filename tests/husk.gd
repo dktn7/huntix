@@ -112,5 +112,5 @@ func _physics_process(_delta):
 			verify(actor.health.current_health < health_before,
 				"a patch with a freed source still burns")
 		print("CHECKS ", missed, " failed")
-		quit(0 if missed == 0 else 1)
+		preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

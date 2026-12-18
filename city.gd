@@ -5,7 +5,10 @@ extends Node3D
 var skyline := Sprite3D.new()
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
+var asphalt := ShaderMaterial.new()
 var surfaces := {}
+@onready var normal_lens: float = camera.size
+var breakaway: Array[Node3D] = []
 
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	var obj := MeshInstance3D.new()
@@ -24,6 +27,7 @@ func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	return obj
 
 func _ready():
+	$Stage.boss_started.connect(_frame_entrance)
 	hunter.ground_contact.connect(surface_contact)
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 17
@@ -36,39 +40,45 @@ func _ready():
 	camera.environment = env
 	skyline.texture = preload("res://art/city-breach-bg.webp")
 	skyline.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	skyline.pixel_size = 0.014
+	skyline.pixel_size = 0.020
 	skyline.position = Vector3(0, -3.3, -14)
 	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skyline)
 	var road = block(Vector3(0,-0.2,0),Vector3(11,0.4,36),"737693")
-	var mat = road.mesh.material
-	mat.albedo_texture = preload("res://art/road.jpg")
+	asphalt.shader = preload("res://asphalt.gdshader")
+	asphalt.set_shader_parameter("road",preload("res://art/road.jpg"))
+	road.material_override = asphalt
 	road.rotation.y = PI/2
-	mat.uv1_scale = Vector3(1,3.27,1)
-	mat.roughness = 0.65
-	for side in [-1,1]:
-		block(Vector3(0,0.08,5*side),Vector3(36,0.16,0.65),"555665")
-		for i in range(-17,18):
-			block(Vector3(i,0.17,side*4.74),Vector3(0.86,0.04,0.1),"dfa86b" if i%2 else "262631")
+	block(Vector3(0,.08,-5),Vector3(36,.16,.65),"555665")
+	for i in range(-17,18):
+		block(Vector3(i,.17,-4.74),Vector3(.86,.04,.1),"dfa86b" if i%2 else "262631")
 	# Broken parapets with a continuous low rail.
-	for i in range(-9,10):
+	for i in range(4,10):
 		var x := i*2.0
+		var first := get_child_count()
 		block(Vector3(x,0.49,-5),Vector3(1.93,0.68,0.52),"434052")
 		block(Vector3(x,0.85,-5),Vector3(1.96,0.07,0.58),"797786")
 		block(Vector3(x,1.06,-5),Vector3(0.08,0.5,0.08),"282836")
 		if i%2 != 0:
 			block(Vector3(x,0.55,-4.73),Vector3(0.64,0.07,0.04),"ff9156",true)
-	block(Vector3(0,1.28,-5),Vector3(36,0.07,0.07),"373043")
-	for x in [-15,-6,6,13]:
+		if i == 7:
+			for index in range(first,get_child_count()):
+				breakaway.append(get_child(index))
+	block(Vector3(10,1.28,-5),Vector3(6,.07,.07),"373043")
+	breakaway.append(block(Vector3(14,1.28,-5),Vector3(2,.07,.07),"373043"))
+	block(Vector3(16.5,1.28,-5),Vector3(3,.07,.07),"373043")
+	for x in [6,11]:
 		lamp(x)
 	for i in range(55):
-		var pos := Vector3(rng.randf_range(-17,17),0.2, rng.randf_range(4.9,5.45))
+		var pos := Vector3(rng.randf_range(-17,17),0.2, rng.randf_range(18.9,19.45))
 		var s := rng.randf_range(0.06,0.36)
 		block(pos,Vector3(s*1.6,s,s),"33303c").rotation = Vector3(0.2,s*9,s)
 	for x in [-12,-4,8,16]:
 		for j in 3:
-			block(Vector3(x+j*0.52,0.44,5.3),Vector3(0.48,0.54,0.48),"292936")
-			block(Vector3(x+j*0.52,0.6,5.05),Vector3(0.4,0.09,0.04),"ff7744",true)
+			block(Vector3(x+j*0.52,0.44,19.3),Vector3(0.48,0.54,0.48),"292936")
+			block(Vector3(x+j*0.52,0.6,19.05),Vector3(0.4,0.09,0.04),"ff7744",true)
+	add_child(preload("res://district.gd").new())
+	add_child(preload("res://crossings.gd").new())
 	contact_shadow()
 	atmosphere()
 
@@ -104,22 +114,72 @@ func contact_shadow():
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shade)
 
+# Project both fighters onto the camera axes. World Z alone misses the
+# difference between VRAEL's head and the hunter's boots at the south stairs.
+func _duel_frame(boss_at: Vector3, weight: float):
+	var p: Vector3 = hunter.position
+	var up := camera.basis.y
+	var low := minf(Vector3(p.x,0,p.z).dot(up),boss_at.dot(up))
+	var high := maxf(p.dot(up)+3.25,boss_at.dot(up)+5.35)
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var span := maxf((absf(p.x-boss_at.x)+6.0)/aspect,(high-low)/.73)
+	var lens := maxf(normal_lens + (2.25 if $Stage.block_x > 0 else 0.0),span)
+	# Expand immediately on a dash or Metro trip, ease back in on approach.
+	camera.size = maxf(lens,lerpf(camera.size,lens,weight*.65 if weight < 1 else 1.0))
+	var half := camera.size*aspect*.5
+	var edge := maxf(0,18.0-half)
+	var mid := clampf((p.x+boss_at.x)*.5,$Stage.block_x-edge,$Stage.block_x+edge)
+	var x := lerpf(camera.position.x,mid,weight)
+	x = clampf(x,maxf(p.x,boss_at.x)+2.2-half,minf(p.x,boss_at.x)-2.2+half)
+	var center := (high+low)*.5+.035*camera.size
+	var y := lerpf(camera.position.dot(up),center,weight)
+	y = clampf(y,high-.37*camera.size,low+.43*camera.size)
+	camera.position = Vector3(x,13.92,(y-13.92*up.y)/up.z)
+	_sync_skyline()
+
+func _frame_entrance(boss: Boss):
+	_duel_frame(boss.position,1.0)
+
+func arrival_view(t: float, shake: Vector3):
+	$District.clear_shot()
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var framing := smoothstep(.92,2.35,t)
+	_duel_frame($Stage.boss_entry_point(),1.0)
+	var start := Vector3($Stage.block_x+minf(12.95,17.8-7.9*aspect*.5),14.72,24.5)
+	camera.position = start.lerp(camera.position,framing) + shake
+	camera.size = lerpf(7.9,camera.size,framing)
+	_sync_skyline()
+
 func _process(dt):
+	follow_hunter(1-exp(-6*dt))
+
+func follow_hunter(weight: float):
 	var p: Vector3 = hunter.position
 	shade.position = Vector3(p.x,0.017,p.z)
 	shade.scale.x = 1.0 + 0.12 * p.y
 	shade.transparency = clampf(p.y*0.38,0,0.72)
+	if $Stage.boss_alive():
+		_duel_frame($Stage.boss.position,weight)
+		return
+	# Pull back gradually after the narrow approach. Retain the original Metro framing.
+	var inset := absf(p.x-$Stage.block_x)
+	var opening := 1.0-smoothstep(7.0,15.5,inset) if $Stage.block_x > 0 else 0.0
+	camera.size = lerpf(camera.size,normal_lens+opening*2.25,weight)
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
-	skyline.pixel_size = maxf(0.014, (half_width + 2.3) / 1024.0)
 	var bound := maxf(0,17.8-half_width)
-	var target := Vector3(clampf(p.x,-bound,bound),13.92 + p.y*0.32,27.406+p.z*0.49)
-	camera.position = camera.position.lerp(target,1-exp(-6*dt))
-	skyline.position.x = camera.position.x*0.78
+	var target := Vector3(clampf(p.x,-bound,3*Stage.BLOCK+bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
+	camera.position = camera.position.lerp(target,weight)
+	_sync_skyline()
+
+func _sync_skyline():
+	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
+	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
+	skyline.position.x = camera.position.x - fmod(maxf(camera.position.x,0),36.0)*.05
 	skyline.position.y = -3.3 + (camera.position.y-13.92) - (camera.position.z-27.406)*tan(deg_to_rad(24))
 
 func atmosphere():
 	# Sagging utility lines follow the broken overpass.
-	for span in [[-15,-6],[-6,6],[6,13]]:
+	for span in [[6,11]]:
 		for wire in 2:
 			var last := Vector3.ZERO
 			for j in 17:
