@@ -1,6 +1,6 @@
 shader_type spatial;
-uniform sampler2D paint : source_color;
-uniform sampler2D lamps : source_color;
+uniform sampler2D paint : source_color, hint_default_white;
+uniform sampler2D lamps : source_color, hint_default_black;
 uniform vec3 tint : source_color;
 uniform float damage = 1.0;
 varying vec3 world;

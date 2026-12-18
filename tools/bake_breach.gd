@@ -12,6 +12,7 @@ func _initialize():
 	files.append_array(["BuildingBlock_2","BuildingBlock_18","BuildingBlock_19","BuildingBlock_24",
 		"SateliteDish","Advertising_5","Advertising_7","Sidewalk_Chunk_2","Sidewalk_Tile_1",
 		"construction-barrier","construction-cone","construction-light","light-curved","bridge-pillar"])
+	files.append_array(["road-bridge","bridge-pillar-wide"])
 	for atlas in ["Buildings_001","Props","Roads"]:
 		maps.append("T_"+atlas+"Diffuse")
 		maps.append("BAKE_"+atlas+"Emissive")

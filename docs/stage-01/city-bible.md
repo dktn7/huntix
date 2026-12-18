@@ -1,0 +1,23 @@
+# City Breach | District record
+
+All entries below cover the months since containment failed, through Dabik’s first hunt. Recorded 2026-12-18. Dabs has final say on canon. Review against the zone brief quarterly and before adding a new district. Use Git history for revision dates.
+
+## Rules and evidence
+
+The [zone brief](https://github.com/dktn7/huntix-legacy/blob/b02d573976b073a5136de0072de5d4c1bb86c49f/docs/zones/CITY-BREACH.md) and [game premise](../../README.md) establish an industrial containment failure, Gate energy moving through pipes and vents, a sealed district and persistent fire. The evacuation below is a proposed local interpretation. The city’s wider history, calendar and faction allegiances remain open.
+
+## Timeline and local geography
+
+| When | What changed | What survives |
+| --- | --- | --- |
+| Before the failure | A surface shuttle fed the Metro at shift change. Workers crossed the plaza to the northern lab. | The shuttle destination matches the blue 04 markers. The crossing still lines up with the station. |
+| During the closure | Crews tried to keep a route open past the clinic. The deck failed above a utility run and the last shuttle stopped short. | The shuttle faces the gap. Barricades on the far side warn traffic approaching from the east. |
+| Months later | Heat still escapes along the broken pipes. The local electrical supply has one usable discharge. | A successful [Grid 09 pulse](../../district.gd) takes the amber warning lights out. Flames persist. |
+
+## Culture, technology and names
+
+A worker could find the transfer by number in the noise of the shift change. Repeat 04 on transit surfaces, use a cross for care and a bolt for power. Grid 09 identifies electrical equipment. It is not a second Metro line. The blue entrances remain usable in both directions after a discharge.
+
+## Boundaries
+
+The [south deck](../../evacuation.gd) is beyond the parapet. Fire there is scenery. Keep damage cues confined to active combat hazards. No new magic, factions, wildlife or survivor outcomes are established by the wreck. There is no evidence here of who escaped.

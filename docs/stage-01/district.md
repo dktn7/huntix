@@ -1,5 +1,17 @@
 # City Breach district prototype
 
+## South parapet
+
+[District history and evidence](city-bible.md) · [Three gameplay views](shuttle.jpg)
+
+![Dabik walks past the stalled Metro shuttle and broken deck](shuttle.gif)
+
+This branch builds on `feat/breach-arcades` at 016df0d. Walk south to the parapet, then east from the clinic. Match the destination plate to the Metro and follow the exposed pipes past the break. Spend Grid 09 with an enemy in range and return to the east side. The amber lamps should go out while the fires continue. Restarting restores power. The bridge and piers use legacy meshes. The shuttle is an original Godot model. The lane beyond the rail has no collision or damage triggers.
+
+Run `godot --headless --fixed-fps 60 --script tests/evacuation.gd` to check power states. The GIF uses simulated movement with spawns suspended. Reproduce it with `godot --path . --fixed-fps 12 --script tests/shuttle_walk.gd --write-movie .godot/walk.png`.
+
+## Service bays
+
 The service buildings on `feat/breach-arcades` build on the VRAEL camera and phase work in 44768c3.
 
 ![Dabik crosses from the clinic to the substation](arcades.gif)
@@ -50,7 +62,7 @@ The district scenario walks to the southern edge, checks enemy pursuit and simul
 
 ## Original world meshes
 
-The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The playable scene uses 17 meshes in `art/breach/`. The plaza uses four modular building sections, three rooftop and sign props, two pavement pieces, three construction props, a lamp and a pillar. The weathering shader adds soot to the original textures.
+The [legacy City Breach directory](https://github.com/dktn7/huntix-legacy/tree/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/models/world/city-breach) contains 89 GLBs. This version predates two rounds of removals. For a Godot import, copy [the original palette](https://github.com/dktn7/huntix-legacy/blob/0e381bc74fae7976579eba61e2c2fcb6c404e45a/assets/textures/props/city-breach/colormap.png) to `Textures/colormap.png` beside the models. The capital T matters on Linux. Godot 4.8 generated scenes for all 89 with that layout. The playable scene uses 19 meshes in `art/breach/`. The plaza uses four modular building sections, three rooftop and sign props, two pavement pieces, three construction props, a lamp and a pillar. The shuttle lane adds a bridge and a wide pier. The weathering shader adds soot to the original textures.
 
 To rebuild the mesh resources and shared 1024 px textures from the legacy checkout, run the following in the Godot project. The input directory must include both models and textures from commit 0e381bc.
 

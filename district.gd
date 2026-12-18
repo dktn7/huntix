@@ -48,10 +48,11 @@ func _ready():
 	cue.bus = &"SFX"
 	add_child(cue)
 	add_child(preload("res://ruins.gd").new())
+	arcades.add_child(preload("res://evacuation.gd").new())
 	# Crossing, storm drains and a tiled plaza with a central evacuation stripe.
 	for i in 10:
 		slab(0,.006,-3.9+i*.93,3.6,.009,.39,"a4a0a4")
-	var tiles := slab(0,-.16,15,36,.32,19,"49495b")
+	var tiles := slab(0,-.16,12.35,36,.32,13.7,"49495b")
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://concrete.gdshader")
 	tiles.material_override = mat
