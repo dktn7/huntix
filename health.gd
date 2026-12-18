@@ -95,6 +95,18 @@ func damage(amount: float, source: Node = null, knockback: Vector3 = Vector3.ZER
 	return true
 
 
+## Applies knockback with no damage and no invulnerability frames: a shove that
+## connects without hurting. Listeners see it as a hit of zero damage, so the
+## body reacts the way it reacts to any hit — it is moved and it flinches — but
+## nothing is taken off and the target gets no breathing room out of it.
+func shove(impulse: Vector3, source: Node = null) -> void:
+	_ensure_initialized()
+	if is_dead:
+		return
+	last_source = source
+	damaged.emit(0.0, source, impulse)
+
+
 ## Restores health without passing the maximum. Returns the health gained.
 ## A dead component cannot heal; use `reset` to restore it.
 func heal(amount: float) -> float:

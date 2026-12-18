@@ -45,7 +45,7 @@ All numbers are in `boss.gd` as constants. The legacy values come from
 |---|---|---|
 | HP | 600 | legacy 4000, lowered for Stage 01 pacing |
 | Phase 2 start | 60% HP (360 HP) | 0.6 threshold |
-| Body | CharacterBody3D capsule, 2.6 m tall | sprite pending (no new art) |
+| Body | CharacterBody3D capsule, 2.6 m tall, drawn from `vrael-sheet.png` | `BOSSES.md` VRAEL visual |
 | Walk speed | 1.6 m/s | adapted for the flat lane |
 | Phase 1 attacks | `flame-charge` then `swipe`, alternating | legacy patterns |
 | Flame Charge | 1.0 s telegraph, 0.55 s dash at 15 m/s, 44 damage, 3.8 push, 0.45 s recover | telegraph 1.0, recover 0.45, dmg 44, knockback 3.8 |
@@ -62,6 +62,19 @@ All numbers are in `boss.gd` as constants. The legacy values come from
 Signals: `phase_changed(phase)`, `telegraph_started(attack)`,
 `attacked(attack)`. Public fields: `alive`, `phase`, `state`, `attack_name`,
 `target`, `stage`, `health`, `team` (`"enemy"`).
+
+The charge telegraph draws its lane. `_draw_lane()` lays a flat ember quad on the
+road from VRAEL's feet along `direction`, as long as the dash is (`speed x time`:
+8.25 m for Flame Charge, 9.0 m for Charge+), and fills its brightness in over the
+wind-up so the stripe is also the clock. A dash the player only learns about from
+the body leaning back is one they cannot dodge on purpose; the lane turns it into
+a line they step out of. The lane is a `top_level` mesh: VRAEL never turns his
+node, only his sprite, so a child rotation would read as a twist. It stays on the
+road through the dash and clears when the dash is spent.
+
+His idle row is redrawn from the generator with the ember-eaten face, the fused
+pauldrons and the hunched stance `BOSSES.md` asks for; the remaining rows are
+still the earlier drawing until they are generated the same way.
 
 Fire pools fire on their own (`_physics_process`), free themselves after
 `DURATION`, and free themselves at once when the stage is no longer `RUNNING`.

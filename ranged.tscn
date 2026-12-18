@@ -2,30 +2,12 @@
 
 [ext_resource type="Script" path="res://enemy.gd" id="1"]
 [ext_resource type="Script" path="res://health.gd" id="2"]
-[ext_resource type="PackedScene" path="res://bolt.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://art/enemies/ranged-sheet.png" id="3"]
+[ext_resource type="PackedScene" path="res://bolt.tscn" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
-radius = 0.28
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="Skin"]
-albedo_color = Color(0.3, 0.42, 0.6, 1)
-roughness = 0.7
-
-[sub_resource type="CapsuleMesh" id="Mesh"]
-material = SubResource("Skin")
-radius = 0.28
-height = 1.8
-
-[sub_resource type="SphereMesh" id="Crystal"]
-radius = 0.14
-height = 0.28
-
-[sub_resource type="StandardMaterial3D" id="CrystalGlow"]
-albedo_color = Color(0.6, 0.85, 1, 1)
-emission_enabled = true
-emission = Color(0.45, 0.75, 1, 1)
-emission_energy_multiplier = 1.2
+radius = 0.3
+height = 2.3
 
 [node name="Ranged" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -44,23 +26,22 @@ backoff_speed = 2.4
 retreat_distance = 3.0
 fire_range = 7.5
 fire_cooldown = 3.0
-bolt_scene = ExtResource("3")
+bolt_scene = ExtResource("4")
 bolt_damage = 8.0
 poise_time = 0.6
+sheet_texture = ExtResource("3")
+sheet_data = "res://art/enemies/ranged-sheet.json"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 disabled = true
-position = Vector3(0, 0.9, 0)
+position = Vector3(0, 1.15, 0)
 shape = SubResource("Body")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.9, 0)
-mesh = SubResource("Mesh")
-
-[node name="Crystal" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.15, 0.24)
-mesh = SubResource("Crystal")
-surface_material_override/0 = SubResource("CrystalGlow")
+[node name="Body" type="AnimatedSprite3D" parent="."]
+position = Vector3(0, 1.3, 0)
+pixel_size = 0.0116
+billboard = 1
+alpha_cut = 2
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")

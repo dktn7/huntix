@@ -38,6 +38,21 @@ const WAVES := [
 	[&"grunt", &"grunt", &"grunt", &"ranged"],
 	[&"grunt", &"grunt", &"bruiser"],
 ]
+## Family a wave arrives as, by zone. Zone 1 is the set the design notes
+## authored and stays the authored bodies; every later zone is that same set
+## wearing the zone. See `EnemyBreed`.
+const ZONE_BREED := {
+	1: EnemyBreed.STANDARD,
+	2: EnemyBreed.ZONE,
+	3: EnemyBreed.ZONE,
+	4: EnemyBreed.ZONE,
+}
+## How many of a wave arrive corrupted, taken from the back of the spawn order so
+## the elite is the last thing to walk in.
+const CORRUPTED_BY_ZONE := {1: 0, 2: 0, 3: 1, 4: 2}
+## Husks a wave carries by zone. Zone 1 keeps the authored three bodies: the
+## ground-denial body arrives with the zone that has ground to deny.
+const HUSKS_BY_ZONE := {1: 0, 2: 1, 3: 1, 4: 2}
 ## Sum of the enemies in WAVES plus the zone boss.
 const TOTAL := 12
 ## Boss scene used after the last wave.
@@ -60,6 +75,10 @@ const BRUISER_SCENE := preload("res://bruiser.tscn")
 @export var grunt_scene: PackedScene
 ## Scene for `ranged` spawns.
 @export var ranged_scene: PackedScene
+## Scene for `husk` spawns.
+@export var husk_scene: PackedScene
+## Scene used when `husk_scene` is unset.
+const HUSK_SCENE := preload("res://husk.tscn")
 ## Scene for `bruiser` spawns.
 @export var bruiser_scene: PackedScene
 ## Start the first wave when the scene loads.
@@ -149,7 +168,7 @@ func _ready() -> void:
 			attack.swung.connect(_on_player_swung)
 			attack.hit_landed.connect(_on_player_hit)
 	director = EnemyDirector.new()
-	director.tokens_max = attackers
+	director.tokens_max = ZoneCurve.scale_tokens(attackers, zone)
 	director.bounds = slot_bounds
 	var respawn := get_node_or_null("../Dabik/Respawn") as Respawn
 	if respawn:
@@ -287,10 +306,18 @@ func _next_wave() -> void:
 		_finish(true)
 		return
 	var points := _points()
-	var kinds: Array = WAVES[wave - 1]
+	var kinds: Array = WAVES[wave - 1].duplicate()
+	# Husks are added to the wave rather than woven into it, so the authored set
+	# keeps its order and zone 1 keeps its count.
+	for husk in int(HUSKS_BY_ZONE.get(zone, 0)):
+		kinds.append(&"husk")
+	var breed: StringName = ZONE_BREED.get(zone, EnemyBreed.STANDARD)
+	var corrupted := int(CORRUPTED_BY_ZONE.get(zone, 0))
 	_queue.clear()
 	for i in kinds.size():
-		_queue.append({"kind": kinds[i], "point": points[i % points.size()]})
+		var entry := {"kind": kinds[i], "point": points[i % points.size()], "slot": i}
+		entry["breed"] = EnemyBreed.CORRUPTION if i >= kinds.size() - corrupted else breed
+		_queue.append(entry)
 	_spawn_timer = 0.0
 	wave_started.emit(wave, WAVES.size(), kinds.size())
 	changed.emit()
@@ -305,6 +332,11 @@ func _spawn(entry: Dictionary) -> void:
 		return
 	# The enemy lives next to the player, so its default target path works.
 	get_parent().add_child(enemy)
+	# Bodies are numbered by their slot in the wave, so a restart replays the same
+	# leans instead of counting on from the attempt before.
+	enemy.spawn_id = int(entry.get("slot", 0))
+	enemy.set_breed(entry.get("breed", EnemyBreed.STANDARD), EnemyBreed.tint(
+		entry.get("breed", EnemyBreed.STANDARD), zone))
 	_scale_enemy(enemy)
 	enemy.global_position = entry.point
 	enemy.target = player
@@ -320,6 +352,8 @@ func _spawn(entry: Dictionary) -> void:
 
 func _scene_for(kind: StringName) -> PackedScene:
 	match kind:
+		&"husk":
+			return husk_scene if husk_scene else HUSK_SCENE
 		&"ranged":
 			return ranged_scene if ranged_scene else RANGED_SCENE
 		&"bruiser":
@@ -495,8 +529,12 @@ func _reset_boss_score() -> void:
 	boss_bonus_xp = 0
 
 
-## Applies the zone health and damage multipliers to one spawned enemy.
+## Applies the zone curve to one spawned enemy: its health and damage, and the
+## pressure later zones put on the same behaviours — a faster walk, a shorter
+## wind-up and less waiting between attacks. Zone 1 leaves every multiplier at
+## 1.0, so the first zone fights exactly as the scenes are authored.
 func _scale_enemy(enemy: Enemy) -> void:
+	_apply_breed(enemy)
 	var hp := ZoneCurve.health_mult(zone)
 	if not is_equal_approx(hp, 1.0) and enemy.health:
 		enemy.health.set_max_health(enemy.health.max_health * hp, false)
@@ -507,6 +545,38 @@ func _scale_enemy(enemy: Enemy) -> void:
 			enemy.attack.damage_mult *= dmg
 		if enemy.role == Enemy.Role.RANGED:
 			enemy.bolt_damage *= dmg
+	enemy.speed = ZoneCurve.scale_speed(enemy.speed, zone)
+	enemy.backoff_speed = ZoneCurve.scale_speed(enemy.backoff_speed, zone)
+	enemy.telegraph_time = ZoneCurve.scale_telegraph(enemy.telegraph_time, zone)
+	enemy.recover_time = ZoneCurve.scale_cooldown(enemy.recover_time, zone)
+	enemy.fire_cooldown = ZoneCurve.scale_cooldown(enemy.fire_cooldown, zone)
+	enemy.retreat_cooldown = ZoneCurve.scale_cooldown(enemy.retreat_cooldown, zone)
+
+
+## Applies the family a body arrived as: what its health, damage, speed and
+## cooldown multipliers are, the extra hit it shrugs off, what its death pays, and
+## the wash on its sprite. The zone curve is applied after this, so the curve
+## still has the last word on how hard the zone is.
+func _apply_breed(enemy: Enemy) -> void:
+	if EnemyBreed.is_standard(enemy.breed):
+		return
+	var breed := EnemyBreed.stats(enemy.breed, zone)
+	if enemy.health:
+		enemy.health.set_max_health(
+			enemy.health.max_health * float(breed["health"]), false)
+		enemy.health.reset()
+	if enemy.role == Enemy.Role.RANGED:
+		enemy.bolt_damage *= float(breed["damage"])
+	elif enemy.attack:
+		enemy.attack.damage_mult *= float(breed["damage"])
+	var pace := float(breed["speed"])
+	enemy.speed *= pace
+	enemy.backoff_speed *= pace
+	enemy.telegraph_time *= float(breed["telegraph"])
+	enemy.recover_time *= float(breed["recover"])
+	enemy.stagger_hits += int(breed["stagger"])
+	enemy.essence_reward = int(round(enemy.essence_reward * float(breed["essence"])))
+	enemy.xp_reward = int(round(enemy.xp_reward * float(breed["xp"])))
 
 
 ## Applies the zone health and damage multipliers to the zone boss.

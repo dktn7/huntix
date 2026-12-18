@@ -100,6 +100,211 @@ without a second call.
 `Stage.WAVES` is now a table of kinds and `Stage.TOTAL` is 11, so the HUD and
 the result panel follow without a change to `hud.gd`.
 
+## The swing's hit box
+
+A melee attack used to be a single sphere query fired on one frame, so the swing
+existed for 16 ms and the arc on screen meant nothing. `enemy_attack.gd` turns it
+into a hit box: the wind-up hands over to an ATTACK state that keeps the box live
+for the window the archetype swings through, and the box sweeps the arc in front
+of the body on every physics frame of it.
+
+| Archetype | Arc | Window | Push |
+|---|---|---|---|
+| Grunt | 120° | 100 ms | 2.5 |
+| Bruiser | 100° | 160 ms | 5.0 |
+| Ranged | — (bolts) | — | — |
+| VRAEL (swipe) | 110° | 60 ms | 2.5 |
+
+The reach, hit height and damage stay in each scene's `Attack` numbers, which the
+zone curve already scales; the component owns the shape and the timing. Three
+rules fall out of that and are checked in `tests/enemy_combat.gd`:
+
+- **One swing, one hit per body.** A body hit on an early frame of the window is
+  not hit again on a later one.
+- **The arc decides, not proximity.** A body behind the swinger is missed even
+  inside reach, while two bodies inside the arc — the player and a decoy — take
+  the same swing.
+- **An interrupted swing stops hitting.** A stagger or a death goes through
+  `stop()`, so the wind-up a player broke cannot land afterwards.
+
+The box reaches only 0.4 units past the scene's reach so a body's own radius does
+not make a visible hit miss. The arc, not extra reach, is what makes the swing
+readable — with a longer reach the bots stopped clearing zone 1, and with the box
+sweeping on the same frame the wind-up ended the cautious bot dropped from a
+clear at 68.8 s with one down to 81.9 s with two. The swing therefore lands on
+the first tick of the window. The boss is the exception: his fight is tuned around
+the swipe landing on the frame the wind-up ends, so `boss.gd` sweeps once
+immediately after opening the box.
+
+## Move tables
+
+Each archetype's attacks live in one table, `EnemyAttack.MOVES`, and a move owns
+the shape of its hit box, how long it stays live, its knockback, what it
+multiplies the scene's damage and reach by, and which sheet row plays. The scene
+still owns the raw numbers, so the zone curve keeps scaling them.
+
+| Kind | Move | Arc | Window | Wind-up | Damage | Push | Token |
+|---|---|---|---|---|---|---|---|
+| Grunt | swipe | 120° | 100 ms | x1.0 | x1.0 | 2.5 | yes |
+| Bruiser | slam | 100° | 150 ms | x1.0 | x1.0 | 5.0 | yes |
+| Bruiser | shove | 90° | 200 ms | x0.44 | 0 | 6.0 | no |
+| Ranged | bolt | — | — | x1.0 | x1.0 | 1.5 | yes |
+| VRAEL | swipe | 110° | 60 ms | x1.0 | x1.0 | 2.5 | — |
+
+The bruiser's two attacks are the ones `ENEMIES.md` gives it. **Slam** is the
+armoured overhead it already had. **Shove** is the positional answer: it fires
+when the player has stood inside 1.5 units for 2 s, it needs no attack token, it
+deals no damage, and it plays the `shove` row the sheet already carried. It is an
+answer rather than a stance — the bruiser plants itself for that one attack and
+goes back to its slot afterwards, because a bruiser that simply stood still
+became a training dummy and the aggressive bot cleared eight seconds faster.
+
+A shove cannot go through `Health.damage`: that refuses zero damage, and routing
+it as chip damage would hand the player the 0.55 s of invulnerability a real hit
+buys, which is the opposite of what a shove is for. `Health.shove()` moves the
+body and makes it flinch with no damage and no invulnerability frames.
+
+## Families, not more bodies
+
+The same three bodies arrive as three families, which is how the roster grows
+without another sheet for every enemy. `EnemyBreed` holds the table and `Stage`
+hands the family out as a wave spawns.
+
+| Family | Health | Damage | Wind-up | Recovery | Extra stagger | Reward |
+|---|---|---|---|---|---|---|
+| Standard | x1.0 | x1.0 | x1.0 | x1.0 | 0 | the body's own |
+| Zone variant | x1.15 | x1.1 | x1.0 | x0.9 | — | the zone curve's |
+| Corruption | x1.8 | x1.35 | x0.9 | x1.0 | +1 hit | x3 essence, x2 XP |
+
+A zone variant also carries the zone's own rule and wash, so the same grunt reads
+green and heavy in the Ruin Den, violet and quicker to recover in the Shadow Core,
+and blue and faster in the Thunder Spire. The family rewrites the fields it names
+on a move — a zone grunt swings a 150° arc, a corrupted one swings for 1.25x — and
+never a field the table does not carry.
+
+Zone 1 spawns the authored bodies and must keep doing so; its waves are the ones
+the design notes set. From the Shadow Core one body a wave arrives corrupted, and
+the Thunder Spire sends two.
+
+A family only buys a tinted sheet. The silhouette, the telegraph and the token
+rules stay what they were, so the player meets a body they already know and learns
+the change from the fight.
+
+## The husk: a body that denies ground
+
+The three authored bodies each answer one thing — the grunt pressures, the ranged
+unit holds distance, the bruiser punishes greed — and none of them denies ground.
+The husk does: it is slow and thin (45 health, 2.1 m/s), it never swings, and it
+bursts the road open where it stands. Killing it leaves a burning patch where it
+fell. Standing still in a cleared corner stops being safe.
+
+It is one move in the table (`burst`, the `pool_spawn` row, no damage of its own,
+no attack token) and a `hazard_scene` on the scene, which is the same `FirePool`
+VRAEL drops. `_leave_hazard()` runs both on the burst and on death, so the hazard
+is a property of the body rather than of a particular attack.
+
+It arrives with the zone that has ground to deny: `HUSKS_BY_ZONE` gives zone 1
+none, so the authored waves are untouched, and adds one from the Ruin Den and two
+from the Thunder Spire. Husks are appended to a wave rather than woven into it.
+
+## The husk's art
+
+The husk is drawn from the same lineage as the grunt — the gate soldier — but
+burnt out: an empty suit of charred plate, no helmet and no face, only a cracked
+shell with a dark gap lit from inside, and the belly torn open around coals that
+still glow. It is drawn smaller and thinner than a grunt on purpose, so the first
+thing a player reads at distance is that this one is a shell, not a soldier.
+
+Six strips make the sheet, all of them redrawn (`STRIP_ONLY` in the sheet
+builder, cell 224): idle, walk, telegraph, hurt, dead and pool_spawn. There is no
+attack row because the husk never swings; its wind-up plays `telegraph` and the
+burst itself plays `pool_spawn`. The burst row is the one that sells the trick —
+the shell tearing open from inside with fire pouring out.
+
+Two things about its tone are deliberate. It is graded to a higher brightness
+than the other kinds (`KIND_LUMA`), because at the shared target charred plate
+reads as a silhouette at the far end of the street. And the strips are keyed with
+the panel pass in `tools/key_green.gd`: the generator painted a white slab behind
+each figure instead of using the green screen, so the border colour is flooded out
+from the edge inward, and the hurt and dead rows drop the pieces the generator
+left floating in the air.
+
+`tools/capture_husk.gd` shoots the roster beside a grunt, the wind-up, the burst
+and the patch it leaves, into `docs/stage-01/husk-*.png`.
+
+## Looking alive
+
+A body that notices the player and swings on the same frame reads as a machine.
+Every enemy now takes a beat before it acts: a quarter second from seeing the
+player, a third of that when it re-engages someone it already knows. It still
+walks and turns during the beat, it just does not swing, and the beat is spent
+facing the player so the turn is visible.
+
+Each body also leans one way, rolled from where it spawned and which archetype it
+is rather than from a random source, so a replay looks the same and the bot
+playtests stay comparable:
+
+| Temper | Reaction | Idle cadence |
+|---|---|---|
+| Aggressive | x0.7 | x1.4 |
+| Steady | x1.0 | x1.0 |
+| Cautious | x1.35 | x0.75 |
+
+While a body has nothing to attack it gives itself something to do: a glance over
+the shoulder, a shift of weight, a heavy breath out. The poses cycle rather than
+repeat, each body starts at a different point in the cycle, and the sprite is
+tilted into them so the movement is visible rather than implied.
+
+Bodies announce what they are about to do through `barked(what)` — `spotted` and
+`attacking` today. Nothing plays it yet: `audio.gd` belongs to another agent, so
+the state machine only says it.
+
+What this costs, measured on the three bots: aggressive clears zone 1 in 46.8 s
+with one down (was 53.0 s with two), cautious in 88.4 s (was 68.8 s), and the
+masher still fails at 73.7 s (was 67.2 s). A quarter second of hesitation helps
+whoever is attacking first, which is why the aggressive run got faster and the
+cautious one slower.
+
+## Reading the fight
+
+Two cues were missing from the notes and are in now.
+
+**The swing's arc is drawn on the road through the wind-up.** The fan is built
+from the move table — its width is the move's arc and its radius is the reach the
+scene gives the body — so what a player sees during the telegraph is exactly the
+box that will open. It fades in as the wind-up completes and disappears the frame
+the swing lands.
+
+**A waiting body is dimmed.** `ENEMIES.md` asks for the token-less enemy to read
+as waiting rather than as the next thing to hit you, so a body in WAIT plays its
+idle row at 72% brightness and returns to full colour the moment it is granted a
+token.
+
+## Difficulty by zone
+
+The enemies stay as smart in zone 1 as anywhere else: the same tokens, slots,
+telegraphs, steering and fallback rules apply in every zone. What rises zone by
+zone is pressure on those behaviours, and it lives in `zone_curve.gd` next to the
+health and damage multipliers it already carried:
+
+| Zone | Walk speed | Wind-up | Gap between attacks | Attackers |
+|---|---|---|---|---|
+| 1 | x1.00 | x1.00 | x1.00 | 2 |
+| 2 | x1.05 | x0.92 | x0.90 | 2 |
+| 3 | x1.10 | x0.85 | x0.80 | 3 |
+| 4 | x1.15 | x0.78 | x0.72 | 3 |
+
+Two floors keep it honest. A wind-up never drops below 300 ms, the minimum the
+enemy notes ask for on every attack, and the gap between two attacks never goes
+under 0.35 s. Neither floor retunes an authored value: a zone that leaves a
+number alone hands that number back untouched, so zone 1 fights exactly as the
+scenes are authored. `_scale_enemy` in `stage.gd` applies the row on spawn and
+the stage sets the token pool from it, so a wave in zone 3 asks for a third
+attacker at once rather than giving any one enemy a shorter memory.
+
+This is also the hook a wave-survival mode would use: the ramp is a pressure
+value feeding the same curve, not a second AI.
+
 ## Deviations from the notes
 
 - **Bruiser health.** The notes give 250. This branch uses 200 so the first
@@ -219,8 +424,9 @@ of its wind-up with a bolt in flight.
 
 ## Unverified
 
-- The bodies are capsules, not art. The glow is an emission on the placeholder
-  material; with sprites it will need a shader or a `Sprite3D` modulate instead.
+- The bodies carry the real legacy art since `feat/enemy-art`; see
+  `docs/stage-01/enemy-art.md` for the sheet pipeline and what still needs an art
+  pass.
 - The captures are from a laptop GPU, not the AYN Thor.
 - No physical gamepad.
 - The bots are not people. Balance is tuned to them, not to human players.

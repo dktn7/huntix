@@ -29,6 +29,8 @@ var retreat_from := 0.0
 var edge: Array = []
 var second: Enemy
 var shooter_killed := false
+var camper: Enemy
+var saw_shove := false
 
 func _initialize():
 	if not OS.is_debug_build():
@@ -142,7 +144,9 @@ func _physics_process(_delta):
 				armoured = true
 				bruiser.health.damage(5.0, actor, Vector3(4, 0, 0))
 				verify(bruiser.state == Enemy.State.TELEGRAPH, "an armoured bruiser finishes its wind-up")
-			elif t == 150:
+			elif t == 210:
+				# Slower than it used to be on purpose: a body takes a beat to
+				# decide, and a bruiser has further to walk before it swings.
 				verify(armoured, "the bruiser reached the armoured half of its wind-up")
 				verify(actor.health.current_health < 100.0, "the armoured wind-up lands its hit")
 				bruiser.queue_free()
@@ -250,6 +254,28 @@ func _physics_process(_delta):
 				phase = 8
 				t = 0
 		8:
+			if t == 1:
+				# A bruiser answers a player who camps inside its reach with a
+				# shove instead of another slam.
+				actor.global_position = Vector3(0, 0, 0)
+				actor.health.set_health(100.0)
+				actor.health.invulnerability_left = 0.0
+				camper = spawn(BRUISER, Vector3(1.0, 0, 0))
+				saw_shove = false
+			elif camper and is_instance_valid(camper):
+				# A camper stays in reach: the condition is the player holding
+				# position inside 1.5 units, so the test keeps them there.
+				actor.global_position = camper.global_position + Vector3(-1.0, 0, 0)
+				if camper.move_name() == &"shove":
+					saw_shove = true
+			# The slam's own cooldown has to run out before the shove can follow,
+			# so the camper has to hold on a little past the 2 s trigger.
+			if t == 320:
+				verify(saw_shove, "a bruiser shoves a player who camps in its reach")
+				verify(actor.health.current_health > 0.0, "the camper survives the shove")
+				phase = 9
+				t = 0
+		9:
 			if t == 10:
 				quit(1 if missed else 0)
 	return false
