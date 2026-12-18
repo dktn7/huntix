@@ -77,17 +77,64 @@ func _initialize() -> void:
 ## left to right. The sheet builder reads a strip as `width / height` square
 ## pieces, so a generated strip whose figures are narrow and tall has to be
 ## squared here or the builder cuts two figures into one cell.
+##
+## The cut runs down the gaps between figures rather than at even fractions of the
+## width: a generator spaces its figures by feel, so a fixed boundary lands inside
+## a limb and hands the next cell a fragment of the figure beside it.
 func _square(image: Image, count: int) -> Image:
 	var height := image.get_height()
 	var width := image.get_width()
-	var piece := width / count
+	var spans := _figure_spans(image, count)
+	if spans.size() != count:
+		spans = []
+		var piece := width / count
+		for index in count:
+			spans.append(Rect2i(index * piece, 0, piece, height))
 	var out := Image.create(count * height, height, false, Image.FORMAT_RGBA8)
 	out.fill(Color(0, 0, 0, 0))
-	for index in count:
-		var from := Rect2i(index * piece, 0, piece, height)
-		var taken := image.get_region(from)
+	for index in spans.size():
+		var span: Rect2i = spans[index]
+		var taken := image.get_region(span)
 		# A figure narrower than the cell is centred in it, so every cell keeps
 		# the same distance from the body to the edge.
-		var offset := (height - piece) / 2
-		out.blit_rect(taken, Rect2i(0, 0, piece, height), Vector2i(index * height + offset, 0))
+		var offset := (height - span.size.x) / 2
+		out.blit_rect(taken, Rect2i(0, 0, span.size.x, height),
+			Vector2i(index * height + offset, 0))
 	return out
+
+
+## The columns each figure occupies, cut at the empty columns between them. Empty
+## means every pixel in the column is transparent, which is what the keying
+## leaves between two figures.
+func _figure_spans(image: Image, count: int) -> Array:
+	var width := image.get_width()
+	var height := image.get_height()
+	var filled := []
+	filled.resize(width)
+	for x in width:
+		var solid := false
+		for y in height:
+			if image.get_pixel(x, y).a > 0.04:
+				solid = true
+				break
+		filled[x] = solid
+	var spans := []
+	var start := -1
+	for x in width:
+		if filled[x] and start < 0:
+			start = x
+		elif not filled[x] and start >= 0:
+			spans.append(Rect2i(start, 0, x - start, height))
+			start = -1
+	if start >= 0:
+		spans.append(Rect2i(start, 0, width - start, height))
+	# A stray speck of colour would read as its own figure, so anything far
+	# narrower than an even share of the strip is dropped.
+	if spans.size() > count:
+		var floor_width := width / (count * 4)
+		var kept := []
+		for span in spans:
+			if span.size.x >= floor_width:
+				kept.append(span)
+		spans = kept
+	return spans
