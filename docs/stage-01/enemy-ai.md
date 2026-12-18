@@ -164,6 +164,32 @@ it as chip damage would hand the player the 0.55 s of invulnerability a real hit
 buys, which is the opposite of what a shove is for. `Health.shove()` moves the
 body and makes it flinch with no damage and no invulnerability frames.
 
+## Families, not more bodies
+
+The same three bodies arrive as three families, which is how the roster grows
+without another sheet for every enemy. `EnemyBreed` holds the table and `Stage`
+hands the family out as a wave spawns.
+
+| Family | Health | Damage | Wind-up | Recovery | Extra stagger | Reward |
+|---|---|---|---|---|---|---|
+| Standard | x1.0 | x1.0 | x1.0 | x1.0 | 0 | the body's own |
+| Zone variant | x1.15 | x1.1 | x1.0 | x0.9 | — | the zone curve's |
+| Corruption | x1.8 | x1.35 | x0.9 | x1.0 | +1 hit | x3 essence, x2 XP |
+
+A zone variant also carries the zone's own rule and wash, so the same grunt reads
+green and heavy in the Ruin Den, violet and quicker to recover in the Shadow Core,
+and blue and faster in the Thunder Spire. The family rewrites the fields it names
+on a move — a zone grunt swings a 150° arc, a corrupted one swings for 1.25x — and
+never a field the table does not carry.
+
+Zone 1 spawns the authored bodies and must keep doing so; its waves are the ones
+the design notes set. From the Shadow Core one body a wave arrives corrupted, and
+the Thunder Spire sends two.
+
+A family only buys a tinted sheet. The silhouette, the telegraph and the token
+rules stay what they were, so the player meets a body they already know and learns
+the change from the fight.
+
 ## Reading the fight
 
 Two cues were missing from the notes and are in now.
