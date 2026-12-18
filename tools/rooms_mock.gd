@@ -80,6 +80,10 @@ func _physics_process(_delta):
 	if finished:
 		return false
 	_close_cards()
+	# The stage's physics is off, so the director is ticked here: formation
+	# slots otherwise point at wherever the hunter stood at startup.
+	if stage.director:
+		stage.director.tick(player.global_position)
 	_drive_camera()
 	_hold_in_room()
 	_drive_hunter()
@@ -182,6 +186,9 @@ func _enter_room(index: int) -> void:
 	# The director keeps pursuit inside the room, which is what makes it a room.
 	if stage.director:
 		stage.director.bounds = Rect2(room_hub - ROOM_HALF, -DEPTH * 0.5, ROOM_HALF * 2.0, DEPTH)
+	# Dabik clamps himself to block_x +/- LIMIT: without this, room 2 onwards
+	# fights the room and wins, and the hunter ends up outside it.
+	player.set("block_x", room_hub)
 	player.global_position = Vector3(room_hub - 5.0, 0.05, 0.0)
 	player.velocity = Vector3.ZERO
 	if card:
