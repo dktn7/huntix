@@ -1,7 +1,6 @@
 extends Node3D
 
-# Scenery is never a physics obstacle. A swing uses the same direction and
-# contact sphere as the hunter attack, including depth and jump height.
+# Cargo blocks movement until broken. Pipe valves remain wall fittings.
 const CRATE = preload("res://art/breach/kenny-crate.res")
 const STEAM_RADIUS := 4.2
 const STEAM_DAMAGE := 24.0
@@ -22,11 +21,13 @@ func _ready():
 
 func reset(wave: int, _count: int, _total: int):
 	if wave != 1: return
-	for piece in pieces: piece.show()
+	for piece in pieces:
+		piece.show()
+		if piece is StaticBody3D: piece.collision_layer = 1
 	for obj in debris.get_children(): obj.queue_free()
 
 func fixture(at: Vector3, pressurized: bool) -> Node3D:
-	var piece := Node3D.new()
+	var piece: Node3D = Node3D.new() if pressurized else StaticBody3D.new()
 	piece.set_meta("pressurized",pressurized)
 	piece.position = at
 	pieces.append(piece)
@@ -34,7 +35,13 @@ func fixture(at: Vector3, pressurized: bool) -> Node3D:
 	return piece
 
 func cargo(x: float, stacked: bool):
-	var stack := fixture(Vector3(x,1,-5.45),false)
+	var stack := fixture(Vector3(x,1,-4.45),false)
+	var shape := CollisionShape3D.new()
+	var volume := BoxShape3D.new()
+	volume.size = Vector3(1.94, 2.81 if stacked else 1.48, 1.09)
+	shape.shape = volume
+	shape.position.y = volume.size.y*.5 - 1.
+	stack.add_child(shape)
 	for i in (2 if stacked else 1):
 		var box := MeshInstance3D.new()
 		box.mesh = CRATE
@@ -49,8 +56,8 @@ func cargo(x: float, stacked: bool):
 			mat.set_shader_parameter("damage",.72)
 			box.set_surface_override_material(j,mat)
 		for dx in [-.7,.7]:
-			street.trim(stack,Vector3(x+dx,.83+i*1.33,-4.88),Vector3(.08,1.33,.05),"453d3d")
-		street.trim(stack,Vector3(x+.45,.97+i*1.33,-4.865),Vector3(.32,.22,.04),"d2ba94")
+			street.trim(stack,Vector3(x+dx,.83+i*1.33,-3.88),Vector3(.08,1.33,.05),"453d3d")
+		street.trim(stack,Vector3(x+.45,.97+i*1.33,-3.865),Vector3(.32,.22,.04),"d2ba94")
 
 func valve(x: float):
 	var piece := fixture(Vector3(x,1.39,-4.77),true)
@@ -78,10 +85,14 @@ func strike(origin: Vector3, toward: Vector3, heavy: bool):
 	for piece in pieces:
 		if not piece.visible: continue
 		var steam: bool = piece.get_meta("pressurized")
+		if (piece.position - origin).dot(toward) <= 0: continue
 		var extents := Vector3(.49,.49,.14) if steam else Vector3(.97,.85,.56)
-		var offset := tip-piece.position
+		# Close against a crate, the swing can finish beyond its far side.
+		var contact := tip if steam else Geometry3D.get_closest_point_to_segment(piece.position, origin, tip)
+		var offset := contact-piece.position
 		if offset.distance_to(offset.clamp(-extents,extents)) > attack.hit_radius: continue
 		piece.hide()
+		if piece is StaticBody3D: piece.collision_layer = 0
 		shatter(piece.position,steam)
 		if steam: vent(piece.position)
 		break

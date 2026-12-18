@@ -1,6 +1,7 @@
 extends Node3D
 
 # Open-front emergency bays flank the pedestrian concourse.
+const Contact = preload("res://street_contact.gd")
 const MINT := "68ffdb"
 const GOLD := "ffb445"
 const BAY_Z := 12.0
@@ -94,13 +95,14 @@ func bay(side: int):
 		slab(side*13,.018,12+edge*4.5,8,.012,.09,paint,true)
 		for i in 8:
 			slab(side*9.3,.019,12+edge*(.55+i*.49),.42,.012,.19,paint).rotation.y = side*.5
+	Contact.solid(self,Vector3(x,.97,BAY_Z),Vector3(1.28,1.94,.68))
 	slab(x,.62,BAY_Z,1.28,1.24,.68,"18192a")
 	slab(x,.67,BAY_Z+.35,1,.82,.03,"393855")
 	slab(x,1.27,BAY_Z,1.36,.1,.78,paint,true)
 	slab(x,1.63,BAY_Z,1.12,.64,.22,"121624")
 	sign_at(Vector3(x,1.65,BAY_Z+.14),"✚" if side < 0 else "⚡",paint,.56)
 	lamps[side] = light(Vector3(x,2.3,BAY_Z),paint,3.8)
-	var display := sign_at(Vector3(x,2.82,BAY_Z),"",paint,.38)
+	var display := sign_at(Vector3(x,3.54,BAY_Z),"",paint,.38)
 	display.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	displays[side] = display
 
@@ -177,6 +179,7 @@ func metro():
 				slab(x,.017,16.35+j*.34,3.3,.018,.27,"1b1e34")
 				slab(x,.032,16.35+j*.34,3.3,.012,.03,blue,true)
 			for side in [-1,1]:
+				Contact.solid(self,Vector3(x+side*1.9,.63,17.49),Vector3(.36,1.26,2.9))
 				slab(x+side*1.83,.35,17.55,.22,.7,2.78,"232437")
 				slab(x+side*1.83,.74,17.55,.22,.07,2.78,blue,true)
 			light(Vector3(x,1.5,17),blue,2.8)
