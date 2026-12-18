@@ -66,6 +66,12 @@ const CHARGE_PLUS_TIME := 0.5
 const CHARGE_PLUS_PUSH := 4.0
 ## Seconds the boss stands still when phase 2 begins.
 const PHASE_FREEZE := 0.55
+## Breathing: how fast the chest rises and how far, as a share of the sprite.
+const BREATH_RATE := 2.1
+const BREATH_DEPTH := 0.012
+## Radians a charging body leans forward and a recovering one folds over.
+const CHARGE_LEAN := 0.11
+const RECOVER_LEAN := 0.06
 
 ## Walking speed in units per second.
 @export var move_speed := 1.6
@@ -116,6 +122,8 @@ var _charge_push := CHARGE_PUSH
 var _charge_recover := CHARGE_RECOVER
 var _freeze_left := 0.0
 var _pop := 0.0
+## Seconds this body has been alive, which drives the breathing and the sway.
+var _life := 0.0
 var _flash := 0.0
 var _base_scale := Vector3.ONE
 ## Height of the sprite's centre above the road, half a cell, so it stands on the
@@ -155,6 +163,7 @@ func _physics_process(delta: float) -> void:
 	if stage != null and stage.state != Stage.RUNNING:
 		return
 	state_time += delta
+	_life += delta
 	_swing.tick(delta)
 	if body:
 		_pop = maxf(0.0, _pop - delta * 1.6)
@@ -529,11 +538,22 @@ func _apply_pop() -> void:
 	if body == null:
 		return
 	var extra := 0.06 if state == State.TELEGRAPH else 0.0
-	var grow := 1.0 + extra + _pop
+	# Breathing lifts the chest and settles it: a body that holds one drawing
+	# without moving reads as a cut-out no matter how good the drawing is.
+	var breath := sin(_life * BREATH_RATE) * BREATH_DEPTH
+	var grow := 1.0 + extra + _pop + breath
 	body.scale = _base_scale * grow
 	# The sprite is centred on its cell, so a pop would push its boots under the
 	# road; lift it by the same growth to keep the feet planted.
-	body.position.y = _base_height * grow
+	body.position.y = _base_height * grow + absf(breath) * _base_height
+	# A charging body leans into the dash and a recovering one folds over the
+	# strike, which is the difference between a push and a glide.
+	var lean := 0.0
+	if state == State.CHARGE:
+		lean = CHARGE_LEAN
+	elif state == State.RECOVER:
+		lean = -RECOVER_LEAN
+	body.rotation.z = lean
 
 
 ## Builds the sheet's rows onto the sprite, from the same manifest the enemies

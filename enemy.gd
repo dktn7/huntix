@@ -33,6 +33,10 @@ const TELEGRAPH_COLOURS := {
 	Role.MELEE: Color(1.0, 0.55, 0.15),
 	Role.RANGED: Color(0.55, 0.8, 1.0),
 }
+## Breathing: how fast a waiting body's chest rises and how far, as a share of
+## its drawn size.
+const BREATH_RATE := 2.4
+const BREATH_DEPTH := 0.02
 ## Colour of the armoured bruiser wind-up.
 const ARMOUR_GLOW := Color(0.9, 0.15, 0.1)
 ## Animation to play for each state. The sheet rows come from the build tool.
@@ -205,6 +209,8 @@ var _preview_radius := 0.0
 var _pending_anim := ""
 var _glow_colour := Color.WHITE
 var _base_scale := Vector3.ONE
+## Seconds this body has been walking, which drives its breathing.
+var _life := 0.0
 var _retry := 0.0
 var _fire_left := 0.0
 var _hurt_hits := 0
@@ -956,6 +962,14 @@ func _draw_preview() -> void:
 
 ## Ramps the glow and a small grow toward the active frame, so the wind-up
 ## reads at a glance even with a placeholder body.
+## A body standing on one drawing reads as a cut-out: the breathing keeps its
+## chest moving while it waits, and stops dead when it dies.
+func _breath() -> float:
+	if not alive or state == State.DEAD:
+		return 0.0
+	return sin(_life * BREATH_RATE) * BREATH_DEPTH
+
+
 func _pulse(progress: float, dt: float) -> void:
 	if _sprite:
 		_sprite.modulate = Color.WHITE.lerp(_glow_colour, 0.35 + 0.65 * progress) * breed_tint
@@ -964,11 +978,14 @@ func _pulse(progress: float, dt: float) -> void:
 	if _preview and _preview.visible and _preview_material:
 		_preview_material.albedo_color = Color(_telegraph_colour(), 0.28 + 0.32 * progress)
 	_pop = maxf(0.0, _pop - dt * 1.2)
+	_life += dt
 	if body:
-		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop)
+		body.scale = _base_scale * (1.0 + 0.06 * progress + _pop + _breath())
 
 
 func _glow_off() -> void:
+	if body:
+		body.scale = _base_scale * (1.0 + _breath())
 	if _sprite:
 		_sprite.modulate = breed_tint
 	if _material:
