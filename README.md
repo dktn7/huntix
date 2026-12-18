@@ -20,6 +20,8 @@
 ## 🎮 City Breach
 [Walk the three City Breach crossings](docs/stage-01/crossings.md)
 
+[Review free movement and environmental damage](docs/stage-01/impact.md)
+
 Gates have opened. Elite hunters are the only answer.
 
 A containment experiment failed in the industrial district. Gate energy spread through the pipes and ventilation shafts. The city sealed the streets months ago. The fire still burns.

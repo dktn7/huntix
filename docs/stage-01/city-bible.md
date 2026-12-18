@@ -35,3 +35,7 @@ See [the three floors](crossings.md). These details extend the industrial approa
 ## Street signs | First hunt · 2026-12-18
 
 Keep the names of combat areas in the design notes. For any sign in the street, identify the person who needed it before the closure. A commuter needs the Metro marker. A medic needs the emergency entrance. A technician needs the circuit number on the switchgear. None of them would need a sign announcing a wave. Use the change in fixtures and damage to lead the eye from the loading doors to the ruptured joints and finally to the blast site. See the [crossing study](crossings.md).
+
+## During the first hunt
+
+Freight left under the damaged loading deck splinters under a heavy strike. Farther along the same utility run, each red wheel seals a pocket of residual pressure. Once the wheel breaks, the escaping steam disperses and the line stays spent for this hunt. The wider Gate fire persists. VRAEL’s charge briefly chars the surface under his feet. See the [damage rules and camera review](impact.md).

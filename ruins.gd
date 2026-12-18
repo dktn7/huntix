@@ -5,6 +5,7 @@ const LAB = preload("res://art/breached-lab.png")
 const RUBBLE = preload("res://art/breach-rubble.png")
 var rng := RandomNumberGenerator.new()
 var heat: OmniLight3D
+var steam_source: CPUParticles3D
 var clock := 0.0
 @onready var district = get_parent()
 
@@ -83,6 +84,7 @@ func plume(at: Vector3, steam: bool):
 	quad.size = Vector2.ONE * (1.2 if steam else 2.25)
 	quad.material = mat
 	particles.mesh = quad
+	if steam: steam_source = particles
 	add_child(particles)
 	if steam:
 		var cycle := create_tween().set_loops()

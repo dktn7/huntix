@@ -29,6 +29,7 @@ signal phase_changed(phase: int)
 signal telegraph_started(attack: StringName)
 ## An attack fired. `attack` is the attack key.
 signal attacked(attack: StringName)
+signal charge_ended(start: Vector3, end: Vector3)
 
 ## Behaviour state.
 enum State { IDLE, TELEGRAPH, CHARGE, RECOVER, DEAD }
@@ -110,6 +111,7 @@ var stage: Stage
 var _idle_left := 0.9
 var _timer := 0.0
 var _attack_index := 0
+var _charge_start := Vector3.ZERO
 var _charge_dir := Vector3.LEFT
 var _charge_left := 0.0
 var _charge_hit := false
@@ -291,6 +293,7 @@ func _fire_attack() -> void:
 
 
 func _start_charge(speed: float, time: float, damage: float, push: float, recover: float) -> void:
+	_charge_start = global_position
 	_charge_dir = direction
 	_charge_left = time
 	_charge_damage = damage
@@ -316,6 +319,7 @@ func _tick_charge(delta: float) -> void:
 		_charge_hit = _hit_player(_charge_damage, _charge_dir * _charge_push) or _charge_hit
 	_apply_pop()
 	if stopped:
+		charge_ended.emit(_charge_start,global_position)
 		_glow_off()
 		_set_state(State.RECOVER)
 		_timer = _charge_recover

@@ -137,7 +137,10 @@ func _physics_process(dt: float):
 		velocity.y = -0.5
 	else:
 		var top_speed := SPEED * speed_mult
-		var speed := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed).move_toward(wish * top_speed, dt * 65)
+		var planar := Vector3(velocity.x, 0, velocity.z).limit_length(top_speed)
+		# Allow a sharp cut across an attacker without changing straight-line speed.
+		var pivot := grounded and wish.dot(planar) < 0.0
+		var speed := planar.move_toward(wish * top_speed, dt * (125 if pivot else 65))
 		velocity.x = speed.x
 		velocity.z = speed.z
 		if Input.is_action_just_pressed("jump") and is_on_floor():
@@ -302,7 +305,7 @@ func _update_card(dt: float, input_y: float, input: Vector2):
 		material.set_shader_parameter("yaw", yaw)
 		material.set_shader_parameter("squash", 1.0 - 0.6 * (turn_time / PIVOT))
 
-func _on_attack_swung(_origin: Vector3, toward: Vector3, heavy: bool):
+func _on_attack_swung(origin: Vector3, toward: Vector3, heavy: bool):
 	if not alive:
 		return
 	var flip := -1
@@ -310,6 +313,9 @@ func _on_attack_swung(_origin: Vector3, toward: Vector3, heavy: bool):
 		flip = 1 if toward.x < 0 else 0
 	elif absf(direction.x) > 0.01:
 		flip = 1 if direction.x < 0 else 0
+	var arc := preload("res://swing_trail.gd").new()
+	get_parent().add_child(arc)
+	arc.show_swing(origin,toward,heavy,attack.heavy_reach if heavy else attack.light_reach)
 	_play_action(&"attack_heavy" if heavy else &"attack_light", flip)
 
 func _on_spell_cast(id: StringName):

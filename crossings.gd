@@ -4,12 +4,14 @@ extends Node3D
 @onready var district = city.get_node("District")
 @onready var street = district.arcades
 @onready var stage: Stage = city.get_node("Stage")
+var damage := preload("res://street_damage.gd").new()
 var gates: Array[Node3D] = []
 var guide_lights: Array[Node3D] = []
 const TINT := ["","ffc25c","60e5eb","ff633b"]
 
 func _ready():
 	name = "Crossings"
+	add_child(damage)
 	for index in range(1,4):
 		build(index)
 	stage.changed.connect(refresh)
@@ -32,8 +34,15 @@ func build(index: int):
 	# The delivery road ends at the containment threshold.
 	var road = slab(x-15 if index==3 else x,-.2,0,11,.4,6 if index==3 else 36,"777583")
 	road.rotation.y = PI/2
-	road.mesh.material.albedo_texture = preload("res://art/road.jpg")
-	road.mesh.material.uv1_scale = Vector3(1,.545 if index==3 else 3.27,1)
+	road.material_override = city.asphalt
+	# Back the modular walls with a continuous dark interior at floor height.
+	slab(x,3.65,-8.75,36,7.6,.44,"191925")
+	slab(x,3.34,-6.86,36,.37,2.64,"312e39")
+	for i in 9:
+		var post := x-18+i*4
+		if index==3 and i>=8: break
+		slab(post,3.3,-6.05,.24,6.6,.53,"373440")
+		slab(post,3.37,-5.73,.5,.43,.27,"514a4c")
 	courtyard(index,x,tint,fire)
 	slab(x,-.15,-8,36,.3,5,"332d39")
 	slab(x,.1,-5.21,36,.2,.54,"544e57")
@@ -61,29 +70,40 @@ func build(index: int):
 				if i == 5:
 					slab(at,.34,-4.98,2.3,.17,.64,"624638").rotation.z = -.19
 				continue
-			for j in (2 if i in [0,3,6] else 1):
-				var h := .73+j*1.34
-				var load_x := at+.46*sin(i*2.1)+j*.18
-				slab(load_x,h,-5.56,2.2,1.29,.93,"784132" if i%2 else "45495b")
-				for side in [-1,1]:
-					slab(load_x,h,-5.06,2.42,.105,.08,"b78a61").rotation.z = side*.48
-				if j == 0:
-					slab(load_x-.7,h+.36,-5,.4,.23,.035,"bda886")
+			damage.cargo(at+.46*sin(i*2.1),i in [0,3,6])
 		elif index == 2:
 			for height in [1.15,1.82]:
 				street.tube(self,Vector3(at,height,-5.34),.28,4,"406171",Vector3.FORWARD)
 				street.tube(self,Vector3(at-1.91,height,-5.34),.34,.16,"292932",Vector3.FORWARD)
 			if i in [1,4,7]:
-				district.get_node("Ruins").plume(Vector3(at-1.91,1.65,-4.96),true)
+				damage.valve(at-1.91)
 		else:
 			for h in 5:
 				slab(at-1.2+h*.46,1.65,-5.45,.16,3.3,.28,"403443").rotation.z = .25
 				slab(at-1.12+h*.46,1.65,-5.26,.045,3.2,.04,tint,true).rotation.z = .25
-	for offset in [-11,3,9]:
-		var fx: float = x+offset
-		fire.model(fire.DEBRIS,Vector3(fx,-.09,-5.05),1.1,.7,0)
-		fire.burn(Vector3(fx,.13,-4.86),3.6,3.8 if index==3 else 2.25)
-		district.light(Vector3(fx,1.5,-4.2),"ff5921",3.5)
+	# Scorch the same structural bays that have lost their upper floors.
+	var breaches: Array = [[-11,4,10],[-12,-1,9],[-10,2,9]][index-1]
+	for j in breaches.size():
+		var fx: float = x+breaches[j]
+		var height: float = [2.3,1.15,3.4][j] * (.68 if index==2 else 1.0)
+		wreck(fx,height,index+j)
+		if j != 1 or index == 3:
+			fire.burn(Vector3(fx,.14,-4.71),height*1.18,height)
+			district.light(Vector3(fx,1.5,-4.2),"ff5921",height)
+	if index == 3:
+		# The cinematic shutter sits in front of this recess.
+		slab(x+14,3.7,-7.2,8,7.6,.4,"1c1924")
+		for row in 12:
+			slab(x+14,.23+row*.46,-6.83,6.8,.421,.24,"3b3036")
+		for dx in [-2.45,2.45]:
+			slab(x+14+dx,2.68,-6.42,.16,5.36,.28,"dc693a",true)
+		for dx in [10.65,17.2]:
+			slab(x+dx,3.85,-6,1.1,7.7,1.24,"403844")
+			for j in 6:
+				slab(x+dx,.34+j*1.2,-5.29,1.17,.19,.22,"655458")
+		slab(x+14,6.3,-5.97,7.1,1.3,1.6,"393340")
+		slab(x+14,5.87,-5.12,5.6,.09,.14,"ff813e",true)
+		rubble(Vector3(x+14,7,-5.54),7.4,true)
 	var gate := Node3D.new()
 	var go := Node3D.new()
 	add_child(gate)
@@ -129,10 +149,12 @@ func courtyard(index: int, x: float, tint: String, fire):
 	for i in 16:
 		slab(x-15+i*2,.4,rail,1.45,.046,.19,tint,true)
 	for side in [-1,1]:
-		var fx: float = x+side*11.6
-		fire.model(fire.DEBRIS,Vector3(fx,-.12,rail+1.36),1.3,.8*side,0)
-		fire.burn(Vector3(fx,.18,rail+1.25),3.7,2.65)
-		district.light(Vector3(fx,1,rail+1),"ff6424",3.1)
+		var fx: float = x+side*(10.7+index*.63)
+		rubble(Vector3(fx,.41,rail+2.32),6.9,side<0)
+		scatter(fx,rail-1,6.,index*7+side)
+		if side < 0 or index == 3:
+			fire.burn(Vector3(fx,.18,rail+2.45),3.7,2.65)
+			district.light(Vector3(fx,1,rail+1),"ff6424",3.1)
 	match index:
 		1:
 			# Freight hoist spans the north loading doors. Two rails end at the dock stops.
@@ -171,10 +193,69 @@ func courtyard(index: int, x: float, tint: String, fire):
 		3:
 			# A breached perimeter faces the blast ring. Keep the central warning
 			# paint dimmer than VRAEL's live fire-pool telegraphs.
-			for j in 5:
-				var fx := x-8+j*4
-				fire.model(fire.DEBRIS,Vector3(fx,-.1,rail+1.4),1.38,j*.58,0)
-				if j != 2:
-					fire.burn(Vector3(fx,.1,rail+1.6),3.4,2.8)
+			rubble(Vector3(x-4,.46,rail+2.24),10.1,false)
+			rubble(Vector3(x+5,.24,rail+2.05),8.8,true)
+			slab(x+3,.61,rail+2.71,11,.45,.5,"3e3641").rotation.z = -.11
+			fire.burn(Vector3(x-5.8,.22,rail+2.7),5.2,2.9)
+			fire.burn(Vector3(x+6,.08,rail+2.7),2.8,1.65)
 			for side in [-1,1]:
 				street.place(self,street.PILLAR,Vector3(x+side*15.96,0,10),Vector3(8,6.4,8),"615f70",0,side*.16)
+
+func rubble(at: Vector3, width: float, flip: bool):
+	var pile := Sprite3D.new()
+	pile.texture = preload("res://art/breach-rubble.png")
+	pile.pixel_size = width/pile.texture.get_width()
+	pile.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	pile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pile.flip_h = flip
+	# Much of the source is transparent sky above the silhouette.
+	pile.position = at+Vector3.UP*(width*.147-.42)
+	add_child(pile)
+
+func wreck(x: float, height: float, variant: int):
+	var ruins = district.get_node("Ruins")
+	var size := 3.4+height*.83
+	scatter(x,-4.45,size,variant)
+	var sign_x := 1 if variant%2 else -1
+	rubble(Vector3(x,.42,-4.88),size,sign_x<0)
+	if height > 1.6:
+		rubble(Vector3(x,3.68,-5.6),size+.65,sign_x>0)
+		slab(x,3.42,-5.39,size,.25,.75,"493e40").rotation.z = sign_x*.115
+		ruins.plume(Vector3(x,2.44,-5),false)
+		for i in 4:
+			slab(x+i*.35-1,4,-5.5,.055,1.2+i*.22,.06,"221e28").rotation.z = .47*sin(i+variant)
+	# Slack lines between the surviving supports.
+	var last := Vector3(x-size*.55,4.6,-5.02)
+	for j in range(1,11):
+		var f := j*.1
+		var next := Vector3(x+size*1.1*(f-.5),4.6-4*f*(1-f)*(1.2+.23*variant)-.54*f,-5.02)
+		var delta := next-last
+		var mid := (next+last)*.5
+		slab(mid.x,mid.y,mid.z,delta.length()+.02,.048,.054,"151421").rotation.z = atan2(delta.y,delta.x)
+		last = next
+
+# Keep the blast fragments in a single draw per pile and below the boots.
+func scatter(x: float, z: float, width: float, variant: int):
+	var rand := RandomNumberGenerator.new()
+	rand.seed = 327+variant
+	var shards := MultiMesh.new()
+	shards.transform_format = MultiMesh.TRANSFORM_3D
+	shards.use_colors = true
+	var chip := BoxMesh.new()
+	var stone := StandardMaterial3D.new()
+	stone.vertex_color_use_as_albedo = true
+	chip.material = stone
+	shards.mesh = chip
+	shards.instance_count = 58
+	for i in shards.instance_count:
+		var spread := rand.randf()
+		var s := (.29-.23*spread)*rand.randf_range(.3,1.1)
+		var local := Vector3(rand.randf_range(-.5,.5)*width,.025,spread*spread*3.4*signf(-z))
+		var rot := Basis.from_euler(Vector3(.16,rand.randf_range(0,TAU),.28))
+		shards.set_instance_transform(i,Transform3D(rot * Basis.from_scale(Vector3(s*1.7,s*.38,s)),local))
+		shards.set_instance_color(i,Color(["302932","453944","594f55","867266"][i%4]))
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = shards
+	batch.position = Vector3(x,0,z)
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)

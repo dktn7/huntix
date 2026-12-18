@@ -12,7 +12,7 @@ func _initialize():
 	files.append_array(["BuildingBlock_2","BuildingBlock_18","BuildingBlock_19","BuildingBlock_24",
 		"SateliteDish","Advertising_5","Advertising_7","Sidewalk_Chunk_2","Sidewalk_Tile_1",
 		"construction-barrier","construction-cone","construction-light","light-curved","bridge-pillar"])
-	files.append_array(["road-bridge","bridge-pillar-wide"])
+	files.append_array(["road-bridge","bridge-pillar-wide","kenny-crate"])
 	for atlas in ["Buildings_001","Props","Roads"]:
 		maps.append("T_"+atlas+"Diffuse")
 		maps.append("BAKE_"+atlas+"Emissive")
@@ -23,7 +23,8 @@ func _initialize():
 	for file in files:
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
-		var path := source.path_join("models/world/city-breach/"+file+".glb")
+		var zone := "ruin-den" if file == "kenny-crate" else "city-breach"
+		var path := source.path_join("models/world/"+zone+"/"+file+".glb")
 		if doc.append_from_file(path,state) != OK:
 			quit(1)
 			return
@@ -40,7 +41,7 @@ func _initialize():
 			image.resize(512,512,Image.INTERPOLATE_LANCZOS)
 			image.generate_mipmaps()
 			mat.emission_texture = ImageTexture.create_from_image(image)
-		else:
+		elif file != "kenny-crate":
 			for surface in mesh.get_surface_count():
 				mesh.surface_set_material(surface,null)
 		if ResourceSaver.save(mesh,"res://art/breach/"+file+".res",ResourceSaver.FLAG_COMPRESS) != OK:

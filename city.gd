@@ -5,6 +5,7 @@ extends Node3D
 var skyline := Sprite3D.new()
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
+var asphalt := ShaderMaterial.new()
 var surfaces := {}
 @onready var normal_lens: float = camera.size
 var breakaway: Array[Node3D] = []
@@ -44,11 +45,10 @@ func _ready():
 	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skyline)
 	var road = block(Vector3(0,-0.2,0),Vector3(11,0.4,36),"737693")
-	var mat = road.mesh.material
-	mat.albedo_texture = preload("res://art/road.jpg")
+	asphalt.shader = preload("res://asphalt.gdshader")
+	asphalt.set_shader_parameter("road",preload("res://art/road.jpg"))
+	road.material_override = asphalt
 	road.rotation.y = PI/2
-	mat.uv1_scale = Vector3(1,3.27,1)
-	mat.roughness = 0.65
 	block(Vector3(0,.08,-5),Vector3(36,.16,.65),"555665")
 	for i in range(-17,18):
 		block(Vector3(i,.17,-4.74),Vector3(.86,.04,.1),"dfa86b" if i%2 else "262631")
