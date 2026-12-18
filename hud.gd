@@ -199,8 +199,8 @@ func _on_cards_offered(_choices: Array, _level: int):
 
 func _on_boss_started(started: Boss):
 	boss = started
-	boss_name = Boss.DISPLAY_NAME
-	boss_title = Boss.DISPLAY_TITLE
+	boss_name = started.display_name
+	boss_title = started.display_title
 	boss_phase = started.phase
 	boss_ratio = 1.0
 	if started.health:

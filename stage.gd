@@ -68,8 +68,8 @@ const ELEMENT_BY_ZONE := {
 ## reads `kill_total()`, which sums the zone's own waves, its husks and its boss.
 const TOTAL := 12
 ## Boss scene used after the last wave when the zone has none of its own.
-## `ZoneContent.boss_scene_for()` decides per zone; ZARTH, KIBAD and THYXIS are
-## designed but not built, so every zone in this build ends on VRAEL.
+## `ZoneContent.boss_scene_for()` decides per zone. ZARTH is built for the Ruin
+## Den; KIBAD and THYXIS are designed and not built, so those zones end on VRAEL.
 const BOSS_SCENE := preload("res://vrael.tscn")
 ## Where the boss enters the lane, deep on the right side.
 const BOSS_SPAWN := Vector3(11.2, 0.0, -0.6)
@@ -514,7 +514,8 @@ func _finish(won: bool) -> void:
 	if magic:
 		magic.end_clone()
 	_clear_enemies()
-	_clear_boss()
+	# A boss that dies in place keeps its body: its death is the presentation.
+	_clear_boss(won and boss != null and boss.stays_on_death)
 	changed.emit()
 	finished.emit(won)
 
@@ -624,7 +625,7 @@ func _spawn_boss() -> void:
 	b.bounds.end = Vector2(b.bounds.end.x, director.bounds.end.y - 0.2)
 	b.global_position = boss_entry_point()
 	b.target = player
-	if player:
+	if player and b.body != null:
 		b.body.flip_h = true  # Match the landing when the hunter is directly above or below.
 		SpriteSheet.face(b.body, player.global_position.x - b.global_position.x)
 	b.stage = self
@@ -660,8 +661,10 @@ func _on_boss_died(_source: Node) -> void:
 	_finish(true)
 
 
-func _clear_boss() -> void:
+func _clear_boss(keep_body := false) -> void:
 	if boss != null and is_instance_valid(boss):
+		if keep_body:
+			return
 		boss.dismiss()
 		boss.queue_free()
 	boss = null

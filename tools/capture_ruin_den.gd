@@ -16,6 +16,8 @@ const SHOTS := [
 	{"block": 1, "x": 44.0, "fight": false, "seal": false, "settle": 26},
 	{"block": 2, "x": 86.0, "fight": false, "seal": false, "settle": 26},
 	{"block": 3, "x": 104.0, "fight": false, "seal": true, "settle": 110},
+	{"block": 3, "x": 104.0, "fight": false, "seal": false, "settle": 168, "reveal": true},
+	{"block": 3, "x": 104.0, "fight": false, "seal": false, "settle": 330, "duel": true},
 ]
 
 var tick := 0
@@ -25,6 +27,7 @@ var stage
 var city
 var player
 var crossings
+var duel_placed := false
 
 
 func _initialize():
@@ -55,6 +58,11 @@ func _physics_process(_delta):
 		_setup(SHOTS[index])
 		started = tick
 		return false
+	# The fight shot needs the hunter beside him, and he spawns a beat into it.
+	if bool(SHOTS[index].get("duel", false)) and not duel_placed and stage.boss != null:
+		duel_placed = true
+		player.global_position = stage.boss.global_position + Vector3(-3.2, 0.05, 0.0)
+		player.velocity = Vector3.ZERO
 	if tick - started >= int(SHOTS[index].settle):
 		var image: Image = city.get_viewport().get_texture().get_image()
 		var shot := "ruin-den-%d" % index
@@ -78,6 +86,11 @@ func _setup(shot: Dictionary) -> void:
 				enemy.health.damage(9999.0, player)
 	if bool(shot.seal):
 		crossings._seal_arena(null)
+	if bool(shot.get("reveal", false)):
+		# The stage's own boss path: the reveal runs, the wall opens, he stands up.
+		stage.route_open = false
+		stage._waiting_for_boss = true
+		stage._boss_timer = 0.05
 	var health: Node = player.get_node_or_null("Health")
 	if health != null:
 		health.reset()

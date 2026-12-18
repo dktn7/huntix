@@ -24,7 +24,12 @@ var gates: Array[Node3D] = []
 var guide_lights: Array[Node3D] = []
 ## Rubble walls that rise when the boss starts, narrowing the last chamber.
 var closing_walls: Array[Node3D] = []
+## The far wall of the last chamber, which Zarth stands up out of.
+var far_wall: Node3D
+var wall_plates: Array[Node3D] = []
+var wall_light: OmniLight3D
 var _sealed := false
+var _wall_open := false
 
 
 func _ready() -> void:
@@ -117,16 +122,69 @@ func _gate(x: float, index: int) -> void:
 
 ## The last chamber is the boss: a far wall that was never a wall, and rubble that
 ## rises to take the room back once the fight starts.
+##
+## The far wall is built as stacked plates under its own node, because it is not
+## scenery: it is what Zarth was standing in. `open_wall()` is the reveal — the
+## plates grind and settle and the seams flare — and it is driven by
+## `zarth_entrance.gd` while the camera holds on it.
 func _boss_chamber(x: float) -> void:
-	city.block(Vector3(x + 16.5, 3.4, 0.0), Vector3(1.4, 6.8, 22.0), STONE)
+	far_wall = Node3D.new()
+	far_wall.name = "ZarthWall"
+	add_child(far_wall)
+	for i in 5:
+		var plate = city.block_mesh(far_wall, Vector3(x + 16.5, 0.72 + i * 1.36, 0.0),
+			Vector3(1.4, 1.32, 22.0), STONE)
+		wall_plates.append(plate)
 	for i in 9:
-		city.block(Vector3(x + 16.1, 0.6 + i * 0.7, 0.0), Vector3(0.2, 0.1, 18.0), FISSURE if i % 2 else EARTH_DARK, i % 2 == 0)
+		city.block_mesh(far_wall, Vector3(x + 16.1, 0.6 + i * 0.7, 0.0),
+			Vector3(0.2, 0.1, 18.0), FISSURE if i % 2 else EARTH_DARK, i % 2 == 0)
+	# The seams light is what makes the wall read as a body before it moves.
+	wall_light = OmniLight3D.new()
+	wall_light.name = "WallLight"
+	wall_light.light_color = Color("ff7a3c")
+	wall_light.light_energy = 0.6
+	wall_light.omni_range = 14.0
+	wall_light.omni_attenuation = 1.6
+	wall_light.position = Vector3(x + 14.0, 2.6, 0.0)
+	add_child(wall_light)
 	for side in [-1, 1]:
 		var wall := Node3D.new()
 		add_child(wall)
 		city.block_mesh(wall, Vector3(x + side * 6.0, -3.2, 0.0), Vector3(1.6, 6.4, 14.0), STONE)
 		city.block_mesh(wall, Vector3(x + side * 6.0, -3.0, 0.0), Vector3(1.2, 6.0, 14.0), EARTH_DARK)
 		closing_walls.append(wall)
+
+
+## The reveal: the far wall grinds, the plates settle out of line and the seams
+## flare. Nothing here changes the fight's numbers; it is the body arriving.
+func open_wall() -> void:
+	if _wall_open:
+		return
+	_wall_open = true
+	if wall_light:
+		var flare := create_tween()
+		flare.tween_property(wall_light, "light_energy", 9.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		flare.tween_property(wall_light, "light_energy", 3.2, 1.6).set_trans(Tween.TRANS_SINE)
+	for i in wall_plates.size():
+		var plate: Node3D = wall_plates[i]
+		var grind := plate.create_tween()
+		grind.tween_property(plate, "position:x", plate.position.x + 0.42 + 0.16 * float(i), 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		grind.parallel().tween_property(plate, "position:y", plate.position.y - 0.34 - 0.1 * float(i), 1.15)
+		grind.parallel().tween_property(plate, "rotation:z", 0.035 * (1.0 if i % 2 == 0 else -1.0), 1.15)
+
+
+## Puts the wall back the way it was built, for a cancelled reveal.
+func close_wall() -> void:
+	if not _wall_open:
+		return
+	_wall_open = false
+	if wall_light:
+		wall_light.light_energy = 0.6
+	for i in wall_plates.size():
+		var plate: Node3D = wall_plates[i]
+		plate.position.x -= 0.42 + 0.16 * float(i)
+		plate.position.y += 0.34 + 0.1 * float(i)
+		plate.rotation.z = 0.0
 
 
 ## The far wall moves in once the fight starts. Presentation and geometry only:

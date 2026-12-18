@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://boss_entrance.gd" id="boss_intro"]
+[ext_resource type="Script" path="res://zarth_entrance.gd" id="boss_intro"]
 
 [ext_resource type="Script" path="res://ruin.gd" id="1"]
 [ext_resource type="Script" path="res://dabik.gd" id="2"]

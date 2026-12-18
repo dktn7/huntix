@@ -26,6 +26,8 @@ const WORK_LIGHT := "dbe6f0"
 
 var dust: CPUParticles3D
 var work_light: OmniLight3D
+## True while a scripted shot owns the camera, so the follow does not fight it.
+var hold_camera := false
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -59,19 +61,21 @@ func _ready() -> void:
 func _build_tunnel() -> void:
 	# One continuous floor of packed earth, from the shaft mouth to the chamber
 	# where the far wall stops being a wall.
-	var floor_slab = block(Vector3(54, -0.18, 0), Vector3(146, 0.36, 24), EARTH)
+	# The slab reaches past SOUTH, which runs to 18.1 in the first chamber: the
+	# hunter and the shot that spawns behind him both stand on that floor.
+	var floor_slab = block(Vector3(54, -0.18, 3.0), Vector3(146, 0.36, 30.5), EARTH)
 	floor_slab.set_meta("packed_earth", true)
-	block(Vector3(54, -0.02, 0), Vector3(146, 0.04, 22), EARTH_DARK)
+	block(Vector3(54, -0.02, 3.0), Vector3(146, 0.04, 28.5), EARTH_DARK)
 	# Cracked stone plates on top, so the floor is not one flat colour.
 	for i in 70:
-		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 9.4))
+		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
 		var plate = block(at, Vector3(rng.randf_range(1.2, 2.8), 0.012, rng.randf_range(0.9, 2.2)), "332d26")
 		plate.rotation.y = rng.randf_range(-0.4, 0.4)
 	# Red-gold fissures running like veins through the floor: the zone's only
 	# real light, and the thing the boss is made of.
 	for i in 14:
 		var x := rng.randf_range(-16.0, 124.0)
-		var z := rng.randf_range(-8.0, 8.0)
+		var z := rng.randf_range(-8.0, 16.0)
 		var run := rng.randf_range(3.0, 11.0)
 		for step in int(run / 0.9):
 			var wobble := rng.randf_range(-0.16, 0.16)
@@ -257,7 +261,9 @@ func block_mesh(parent: Node3D, pos: Vector3, dims: Vector3, paint: String, lit 
 	return obj
 
 func _process(dt):
-	follow_hunter(1 - exp(-6 * dt))
+	# The wall reveal holds the camera on the far wall while Zarth stands up.
+	if not hold_camera:
+		follow_hunter(1 - exp(-6 * dt))
 	if work_light != null:
 		_flicker += dt
 		var flick := 0.72 + 0.28 * sin(_flicker * 11.0 + _flicker_seed)

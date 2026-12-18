@@ -31,7 +31,8 @@ builds each one from parts, not from a modelled scene:
 `ZoneCurve` multipliers, and since `zone_content.gd` it also selects the zone's
 own waves, boss scene and boss spawn. What it still does not select is the world:
 every zone fights in the same four courtyards, and the three later bosses are
-designed but not built, so a zone with no boss of its own ends on VRAEL.
+KIBAD and THYXIS designed but not built, so a zone with no boss of its own ends
+on VRAEL. ZARTH is built and the Ruin Den ends on him.
 
 **Enemy identity per zone is art, not world.** `enemy.gd::set_zone_look()` plus
 `tools/zone_sheets.gd` recolour and reframe the bodies per zone.
@@ -49,8 +50,9 @@ designed but not built, so a zone with no boss of its own ends on VRAEL.
   mapping is written in `zone_content.gd`, including where a legacy body has no
   equivalent yet: the Shadow Core's Lumen Hound and Null Choir are carried by the
 grunt and ranged bodies until real ones exist.
-- A zone whose boss is empty falls back to `Stage.BOSS_SCENE`. ZARTH, KIBAD and
-  THYXIS need scenes and art before zones 2 to 4 stop ending on VRAEL.
+- A zone whose boss is empty falls back to `Stage.BOSS_SCENE`. KIBAD and THYXIS
+  need scenes and art before zones 3 and 4 stop ending on VRAEL; ZARTH is built
+  and the Ruin Den ends on him.
 
 ## What a zone still needs before it plays as its own place
 
@@ -102,8 +104,9 @@ and Foundation Blocks. Both later bosses restructure their arena rather than
 standing in it: ZARTH closes the walls in his second phase, KIBAD's entry floods
 the zone with white-gold light.
 
-What is missing is not design, it is build: no courtyards, landmarks or light for
-zones 2 to 4, no ZARTH, KIBAD or THYXIS scene, and no art for any of it.
+What is missing is not design, it is build: the Ruin Den is a built place now,
+but zones 3 and 4 still fight in zone 1's courtyards, KIBAD and THYXIS have no
+scenes, and none of the later bosses has final art.
 
 ## An element mapping that fights the design
 

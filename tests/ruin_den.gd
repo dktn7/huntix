@@ -16,6 +16,7 @@ var phase := 0
 var phase_tick := 0
 var advanced := []
 var walls_at := []
+var boss_seen := -1
 
 
 func _initialize():
@@ -29,6 +30,17 @@ func verify(ok: bool, description: String):
 	print("PASS " if ok else "FAIL ", description)
 	if not ok:
 		missed += 1
+
+
+## How far south the floor of the tunnel reaches, so a fight never happens over
+## the void behind it.
+func floor_south() -> float:
+	var best := -999.0
+	for child in city.get_children():
+		if child is MeshInstance3D and child.has_meta("packed_earth"):
+			var box := (child as MeshInstance3D).mesh as BoxMesh
+			best = maxf(best, child.position.z + box.size.z * 0.5)
+	return best
 
 
 func named(prefix: String) -> int:
@@ -55,6 +67,8 @@ func check_place() -> void:
 	verify(city.get_node_or_null("Dust") != null and city.get_node("Dust") is CPUParticles3D, "dust hangs in the air and does not settle")
 	verify(city.get_node_or_null("Camera").size > 0.0, "the 2.5D camera still frames the fight")
 	verify(city.get_node_or_null("Sun") != null, "the scene keeps the light rig it was built with")
+	# The walkable and spawn depth runs to 18.1 in the first chamber.
+	verify(floor_south() >= 18.1, "the floor reaches the south limit, so no fight happens over the void")
 
 
 func check_doors() -> void:
@@ -175,6 +189,28 @@ func _physics_process(_delta):
 				if crossings.closing_walls[i].position.y > walls_at[i] + 0.2:
 					moved = true
 			verify(moved, "the walls rise when the boss arrives, narrowing the arena")
+			# Hand the last chamber to the real boss path: the stage's own timer,
+			# the reveal, then the boss that scene names.
+			# The route shuts behind the last crossing; leaving it open would keep
+			# the stage at the crossing gate and it would never reach its boss.
+			stage.route_open = false
+			stage._waiting_for_boss = true
+			stage._boss_timer = 0.05
+			phase = 5
+			phase_tick = 0
+		return false
+	if phase == 5:
+		# The reveal holds the camera and freezes the hunter, so keep the level-up
+		# card off the tree while it plays.
+		_close_cards()
+		phase_tick += 1
+		if stage.boss != null and stage.boss.display_name == "ZARTH":
+			if boss_seen < 0:
+				boss_seen = phase_tick
+				verify(true, "the last chamber's boss is ZARTH")
+		if phase_tick == boss_seen + 200 and boss_seen > 0:
+			verify(not city.hold_camera, "the camera comes back to the hunter after the reveal")
+			verify(player.is_physics_processing(), "the hunter is allowed to fight again")
 			print("CHECKS ", missed, " failed")
 			preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

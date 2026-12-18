@@ -23,9 +23,9 @@ extends RefCounted
 ## - Thunder Spire: Surge Runner is the grunt, Storm Caster the ranged body and
 ##   Thunder Hulk the bruiser. Direct maps.
 ##
-## A zone whose boss is empty falls back to `Stage.BOSS_SCENE`, which is VRAEL:
-## ZARTH, KIBAD and THYXIS are designed in the legacy zone files and not built, so
-## the plumbing for a per-zone boss exists and the content does not.
+## A zone whose boss is empty falls back to `Stage.BOSS_SCENE`, which is VRAEL.
+## ZARTH is built (`res://zarth.tscn`); KIBAD and THYXIS are designed in the legacy
+## zone files and not built.
 
 ## Zone rows. `name` is what a player would read, `waves` the kinds that arrive in
 ## order, `boss` a scene path or empty to fall back, and `boss_spawn` a point or
@@ -49,8 +49,8 @@ const ZONES := {
 			[&"bruiser", &"bruiser"],
 			[&"grunt", &"grunt", &"grunt", &"grunt", &"bruiser", &"ranged"],
 		],
-		"boss": "",
-		"boss_spawn": Vector3(11.2, 0.0, -0.6),
+		"boss": "res://zarth.tscn",
+		"boss_spawn": Vector3(12.6, 0.0, 0.0),
 	},
 	3: {
 		"name": "Shadow Core",
