@@ -177,52 +177,66 @@ func _build_body() -> void:
 	_rig = Node3D.new()
 	_rig.name = "Rig"
 	add_child(_rig)
-	# Legs and hips: load-bearing shapes, not limbs.
-	_mass(Vector3(-0.78, 0.55, 0.0), Vector3(0.98, 1.2, 1.24), STONE_DARK)
-	_mass(Vector3(0.78, 0.55, 0.0), Vector3(0.98, 1.2, 1.24), STONE_DARK)
-	_mass(Vector3(0.0, 1.2, 0.0), Vector3(2.42, 1.1, 1.72), STONE_DARK)
-	# Torso like a collapsed pillar, and the plate that used to be its face.
-	_mass(Vector3(0.0, 2.78, 0.0), Vector3(2.12, 2.24, 1.5), STONE)
-	_mass(Vector3(0.0, 2.92, 0.58), Vector3(1.52, 1.42, 0.5), PLATE)
-	# Shoulders like support beams.
-	_mass(Vector3(-1.52, 3.62, 0.0), Vector3(1.26, 0.92, 1.62), STONE)
-	_mass(Vector3(1.52, 3.62, 0.0), Vector3(1.26, 0.92, 1.62), STONE)
-	# The front: deep grooves in stone rather than a face. No mouth.
-	_mass(Vector3(0.0, 4.34, 0.08), Vector3(1.16, 1.02, 1.02), PLATE)
-	_mass(Vector3(0.0, 4.52, 0.6), Vector3(1.0, 0.3, 0.2), STONE_DARK)
-	_mass(Vector3(0.0, 4.16, 0.6), Vector3(0.86, 0.16, 0.18), STONE_DARK)
-	# Arms and fists.
+	# Legs, hip and a torso that widens upward like a beam: he is load-bearing
+	# shapes, not limbs.
+	_mass(Vector3(-0.72, 0.55, 0.0), Vector3(0.9, 1.1, 1.15), STONE_DARK)
+	_mass(Vector3(0.72, 0.55, 0.0), Vector3(0.9, 1.1, 1.15), STONE_DARK)
+	_mass(Vector3(0.0, 1.28, 0.0), Vector3(2.3, 0.9, 1.6), STONE_DARK)
+	_mass(Vector3(0.0, 2.1, 0.0), Vector3(2.05, 1.0, 1.45), STONE)
+	_mass(Vector3(0.0, 3.05, 0.0), Vector3(2.5, 1.05, 1.5), STONE)
+	# The front: a carved slab rather than a face. Grooves, not features, and no
+	# mouth anywhere on him.
+	_mass(Vector3(0.0, 2.72, 0.72), Vector3(1.42, 1.9, 0.42), PLATE)
+	for i in 3:
+		_mass(Vector3(-0.34 + i * 0.34, 2.9 - i * 0.16, 0.95), Vector3(0.1, 1.3 - i * 0.18, 0.12), "241e1a")
+	_mass(Vector3(0.0, 4.14, 0.06), Vector3(0.96, 0.86, 0.9), PLATE)
+	_mass(Vector3(0.0, 4.32, 0.5), Vector3(0.88, 0.26, 0.18), STONE_DARK)
+	_mass(Vector3(0.0, 3.96, 0.5), Vector3(0.74, 0.14, 0.16), STONE_DARK)
+	# Shoulder beams overhanging the arms, which is what gives him a silhouette
+	# instead of an outline.
 	for side in [-1.0, 1.0]:
-		_mass(Vector3(side * 1.78, 2.32, 0.12), Vector3(0.86, 2.32, 0.96), STONE_DARK)
-		_mass(Vector3(side * 1.78, 1.02, 0.3), Vector3(1.06, 0.82, 1.06), PLATE)
+		_mass(Vector3(side * 1.72, 3.72, 0.0), Vector3(1.55, 0.72, 1.72), STONE)
+		_mass(Vector3(side * 2.32, 3.52, 0.0), Vector3(0.5, 1.3, 0.9), STONE_DARK)
+		_mass(Vector3(side * 1.9, 2.5, 0.1), Vector3(0.8, 2.2, 0.92), STONE_DARK)
+		_mass(Vector3(side * 1.9, 1.16, 0.28), Vector3(1.02, 0.82, 1.02), PLATE)
 	# Reinforcement fused into the back, and slabs hanging off the shoulders.
 	for i in 4:
-		var bar := _mass(Vector3(-1.1 + i * 0.72, 2.4 + (i % 2) * 0.9, -0.82),
+		var bar := _mass(Vector3(-1.1 + i * 0.72, 2.5 + (i % 2) * 0.9, -0.84),
 			Vector3(0.1, 1.5 + (i % 3) * 0.4, 0.1), IRON)
 		bar.rotation.z = 0.2 - 0.13 * i
-	_mass(Vector3(0.0, 3.9, -0.9), Vector3(1.9, 0.5, 0.5), STONE_DARK)
+	_mass(Vector3(0.0, 3.86, -0.92), Vector3(1.9, 0.5, 0.5), STONE_DARK)
 	# Two narrow fissures for eyes: dark unless he is about to strike or shift.
 	for side in [-1.0, 1.0]:
-		var eye := _glow_bar(Vector3(side * 0.31, 4.4, 0.63), Vector3(0.36, 0.12, 0.06), FISSURE)
+		var eye := _glow_bar(Vector3(side * 0.28, 4.14, 0.53), Vector3(0.36, 0.12, 0.06), FISSURE)
 		_eyes.append(eye)
 		_eye_mats.append(_fissure_mats.pop_back())
 	# Red-gold fractures through the body, static and pressurised. Each gets its
 	# own material so the death can put them out one at a time.
 	var seams := [
-		[Vector3(-0.42, 2.9, 0.8), Vector3(0.09, 1.7, 0.06)],
-		[Vector3(0.3, 2.49, 0.8), Vector3(0.07, 1.1, 0.06)],
-		[Vector3(0.94, 3.02, 0.8), Vector3(0.06, 0.8, 0.06)],
-		[Vector3(-1.52, 3.62, 0.82), Vector3(0.6, 0.07, 0.06)],
-		[Vector3(1.55, 3.3, 0.82), Vector3(0.5, 0.07, 0.06)],
-		[Vector3(0.0, 1.24, 0.88), Vector3(1.4, 0.08, 0.06)],
-		[Vector3(-0.8, 0.62, 0.64), Vector3(0.07, 0.7, 0.06)],
-		[Vector3(0.86, 0.6, 0.64), Vector3(0.07, 0.6, 0.06)],
-		[Vector3(-1.78, 2.1, 0.62), Vector3(0.07, 1.2, 0.06)],
-		[Vector3(1.78, 2.3, 0.62), Vector3(0.07, 1.0, 0.06)],
+		[Vector3(-0.36, 2.86, 0.95), Vector3(0.09, 1.5, 0.06)],
+		[Vector3(0.3, 2.5, 0.95), Vector3(0.07, 1.0, 0.06)],
+		[Vector3(0.86, 3.0, 0.95), Vector3(0.06, 0.8, 0.06)],
+		[Vector3(-1.6, 3.72, 0.88), Vector3(0.7, 0.07, 0.06)],
+		[Vector3(1.62, 3.4, 0.88), Vector3(0.5, 0.07, 0.06)],
+		[Vector3(0.0, 1.3, 0.82), Vector3(1.5, 0.08, 0.06)],
+		[Vector3(-0.72, 0.62, 0.6), Vector3(0.07, 0.7, 0.06)],
+		[Vector3(0.78, 0.6, 0.6), Vector3(0.07, 0.6, 0.06)],
+		[Vector3(-1.9, 2.2, 0.58), Vector3(0.07, 1.2, 0.06)],
+		[Vector3(1.9, 2.4, 0.58), Vector3(0.07, 1.0, 0.06)],
 	]
 	for seam in seams:
 		var bar := _glow_bar(seam[0], seam[1], FISSURE)
 		_fissures.append(bar)
+	# His own light: what he is made of leaks out around him, so a body the same
+	# value as the wall behind it still reads as a presence.
+	var rim := OmniLight3D.new()
+	rim.name = "SeamGlow"
+	rim.light_color = Color("ff6a2a")
+	rim.light_energy = 2.4
+	rim.omni_range = 7.0
+	rim.omni_attenuation = 1.9
+	rim.position = Vector3(0.0, 2.2, 1.0)
+	add_child(rim)
 	# The dust around him never settles: it is part of him.
 	_dust = CPUParticles3D.new()
 	_dust.name = "ZarthDust"
@@ -230,8 +244,8 @@ func _build_body() -> void:
 	_dust.lifetime = 4.0
 	_dust.preprocess = 4.0
 	_dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_dust.emission_box_extents = Vector3(1.9, 2.3, 1.2)
-	_dust.position = Vector3(0.0, 2.3, 0.0)
+	_dust.emission_box_extents = Vector3(2.1, 2.4, 1.3)
+	_dust.position = Vector3(0.0, 2.4, 0.0)
 	_dust.direction = Vector3(0.0, 1.0, 0.0)
 	_dust.spread = 60.0
 	_dust.gravity = Vector3(-0.03, -0.06, 0.0)

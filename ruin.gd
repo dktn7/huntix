@@ -18,7 +18,8 @@ extends "res://city.gd"
 ## Palette, from the zone sheet in the legacy doc.
 const EARTH := "2a2420"
 const EARTH_DARK := "1c1815"
-const STONE := "3b352f"
+const STONE := "403a33"
+const STONE_DARK := "2c2723"
 const FISSURE := "ff7a3c"
 const FISSURE_DEEP := "d94b1e"
 const SHUTTER := "26211d"
@@ -46,8 +47,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("0a0908")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("4d505c")
-	env.ambient_light_energy = 0.2
+	env.ambient_light_color = Color("4a5064")
+	env.ambient_light_energy = 0.11
 	env.fog_enabled = true
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
@@ -83,9 +84,52 @@ func _build_tunnel() -> void:
 				Vector3(1.02, 0.012, rng.randf_range(0.05, 0.11)),
 				FISSURE if step % 5 else FISSURE_DEEP, true)
 			strip.rotation.y = rng.randf_range(-0.12, 0.12)
-	# North wall of the tunnel and its ceiling: enclosed, low, and close.
-	block(Vector3(54, 4.2, -11.2), Vector3(146, 8.4, 0.6), SHUTTER)
-	block(Vector3(54, 0.4, -10.4), Vector3(146, 1.1, 1.2), EARTH_DARK)
+	# The lane itself: a worn, flatter path where everything walks, with grit
+	# kicked to its edges. It is the only part of the floor that is not random.
+	var path = block(Vector3(54, 0.03, 1.4), Vector3(146, 0.02, 3.6), "241e19")
+	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 120:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var grit := Vector3(rng.randf_range(-18.0, 126.0), 0.05, 1.4 + side * rng.randf_range(1.8, 3.0))
+		block(grit, Vector3(rng.randf_range(0.14, 0.5), 0.05, rng.randf_range(0.12, 0.42)), "1b1713")
+	# Midground: broken columns standing in the lane's shoulders, close enough to
+	# pass between the camera and the wall. This is what makes the tunnel have a
+	# middle distance instead of a floor and a backdrop.
+	for i in 40:
+		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(-7.0, -3.4))
+		var tall := rng.randf_range(1.4, 5.2)
+		block(Vector3(at.x, tall * 0.5, at.z), Vector3(rng.randf_range(0.5, 1.1), tall, rng.randf_range(0.5, 1.1)), STONE_DARK)
+		if i % 4 == 0:
+			var cap: MeshInstance3D = block(Vector3(at.x, tall + 0.18, at.z), Vector3(1.3, 0.3, 1.3), EARTH)
+			cap.rotation.y = rng.randf_range(0.0, TAU)
+	# Foreground: the shoulder nearest the camera, low and ragged, which gives the
+	# frame a near edge to look past.
+	for i in 54:
+		var near := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(11.6, 16.4))
+		var size := Vector3(rng.randf_range(0.7, 2.4), rng.randf_range(0.22, 0.66), rng.randf_range(0.6, 1.8))
+		var rock = block(Vector3(near.x, size.y * 0.5 - 0.05, near.z), size, "191512")
+		rock.rotation.y = rng.randf_range(0.0, TAU)
+		rock.rotation.x = rng.randf_range(-0.12, 0.12)
+	# North wall of the tunnel: panels at slightly different depths rather than one
+	# plane, so the light has something to catch and the side of the tunnel recedes.
+	var panel := 0
+	var x := -19.0
+	while x < 127.0:
+		var wide := 5.4 + rng.randf_range(-1.6, 2.4)
+		var depth := -11.2 - rng.randf_range(0.0, 1.5)
+		block(Vector3(x + wide * 0.5, 4.2, depth), Vector3(wide - 0.12, 8.4, 0.7), SHUTTER)
+		# A recess between panels: the wall's own shadow line.
+		block(Vector3(x + wide, 4.2, depth - 0.35), Vector3(0.16, 8.4, 0.5), "100d0b")
+		if panel % 3 == 0:
+			block(Vector3(x + wide * 0.5, 0.5, depth + 0.5), Vector3(wide - 0.6, 1.0, 0.5), EARTH_DARK)
+			block(Vector3(x + wide * 0.5, 2.1, depth + 0.42), Vector3(wide * 0.4, 0.12, 0.2), "241d18")
+		x += wide
+		panel += 1
+	# The wall gives onto the lane with a skirting of fallen stone, so the join
+	# between wall and floor is not a straight line.
+	for i in 60:
+		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.12, rng.randf_range(-9.6, -7.2))
+		block(at, Vector3(rng.randf_range(0.5, 1.6), rng.randf_range(0.18, 0.62), rng.randf_range(0.4, 1.1)), STONE)
 	# The roof stays out of frame: the camera looks into the tunnel from the
 	# south, so a ceiling slab would fill the top of the screen. What reads as a
 	# roof is the dark above the wall and the beams hanging off it.
@@ -201,14 +245,25 @@ func _build_light() -> void:
 	add_child(work_light)
 	# One red-gold pool per chamber, from the fissures: with the ambient this low
 	# they are the difference between a tunnel and a black screen.
-	for i in 5:
+	# Three tight pools rather than five floods: light that stops well short of the
+	# next chamber is what gives the tunnel dark between places.
+	for i in 3:
 		var fill := OmniLight3D.new()
-		fill.position = Vector3(-8.0 + i * 30.0, 1.1, 1.2)
-		fill.light_color = Color("ff7d43")
-		fill.light_energy = 3.6
-		fill.omni_range = 11.5
-		fill.omni_attenuation = 1.7
+		fill.position = Vector3(6.0 + i * 46.0, 0.9, 1.0)
+		fill.light_color = Color("ff7a3a")
+		fill.light_energy = 7.0
+		fill.omni_range = 8.6
+		fill.omni_attenuation = 2.4
 		add_child(fill)
+	# A dim seam glow along the wall, so the panels read as stone and not a void.
+	for i in 8:
+		var seam := OmniLight3D.new()
+		seam.position = Vector3(-14.0 + i * 18.0, 0.8, -8.4)
+		seam.light_color = Color("e35c22")
+		seam.light_energy = 1.5
+		seam.omni_range = 5.4
+		seam.omni_attenuation = 2.2
+		add_child(seam)
 	dust = CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.amount = 20
