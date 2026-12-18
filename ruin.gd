@@ -154,6 +154,7 @@ func _build_tunnel() -> void:
 	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_build_landmarks()
+	_build_history()
 	_build_light()
 
 ## The ordinary things seven workers left behind. Placed where a player walking
@@ -202,8 +203,210 @@ func _build_landmarks() -> void:
 		mark.name = "BootPrint%d" % i
 		mark.rotation.y = 0.12 * (-1 if i % 2 else 1)
 
+## The history of the collapse, built into the tunnel so the place has a past
+## rather than a set of props. All of it is out of the legacy sheets, which say the
+## cavity was there for generations, that a crew cut into it, that some died in the
+## first breach, some in the sealing attempts and some in the years after, that the
+## site was sealed at surface level and the project rerouted, and that nobody above
+## thought about it again.
+##
+## Read west to east, the tunnel is that history in order: a working utility run,
+## the plug they poured and gave up on, and then stone no tool has touched since.
+func _build_history() -> void:
+	# ------------------------------------------------------------------ age one
+	# The run as it was before the collapse: brick coursing, hangers, a junction
+	# box, and the access door the crew came through.
+	for row in 7:
+		var y := 0.34 + row * 0.36
+		var offset := 0.0 if row % 2 == 0 else 0.46
+		var x := -18.0 + offset
+		while x < 20.0:
+			var brick = block(Vector3(x, y, -10.35), Vector3(0.92, 0.3, 0.18), "5a4034" if row % 3 else "63483a")
+			brick.rotation.y = rng.randf_range(-0.02, 0.02)
+			x += 0.95
+	# The run's conduit, still hanging off the coursing.
+	block(Vector3(3.0, 2.9, -10.1), Vector3(38.0, 0.14, 0.14), "5d4a38")
+	for i in 9:
+		block(Vector3(-14.0 + i * 4.2, 2.9, -10.0), Vector3(0.1, 0.4, 0.26), "3d3228")
+	# A junction box with its door hanging open on one hinge.
+	var jb = block(Vector3(6.0, 2.5, -10.05), Vector3(0.62, 0.8, 0.3), "55574e")
+	jb.name = "JunctionBox"
+	block(Vector3(6.0, 2.5, -9.86), Vector3(0.56, 0.72, 0.04), "2a2c26")
+	var door_panel = block(Vector3(6.44, 2.4, -9.72), Vector3(0.06, 0.74, 0.5), "4a4c44")
+	door_panel.rotation.z = 0.34
+	# The access door, warped open and never closed again.
+	for side in [-1.0, 1.0]:
+		block(Vector3(14.0, 1.3, -10.0 + side * 0.86), Vector3(0.16, 2.6, 0.14), "3a3c34")
+	var leaf = block(Vector3(13.72, 1.3, -9.1), Vector3(0.1, 2.4, 1.6), "45473e")
+	leaf.name = "AccessDoor"
+	leaf.rotation.y = 0.42
+	# ------------------------------------------------------------- age two: the seal
+	# They poured a plug across the tunnel and stopped halfway up.
+	var plug := Node3D.new()
+	plug.name = "SealingPlug"
+	add_child(plug)
+	block_mesh(plug, Vector3(28.0, 1.9, 0.0), Vector3(2.2, 3.8, 20.0), "6d6a61")
+	block_mesh(plug, Vector3(28.0, 3.86, 0.0), Vector3(2.4, 0.24, 20.0), "7b776c")
+	# Formwork boards still nailed to the face, and the gap they never closed.
+	for i in 6:
+		var plank = block_mesh(plug, Vector3(26.82, 0.5 + i * 0.62, -7.0 + i * 3.2),
+			Vector3(0.12, 0.5, 2.6), "4a3f31")
+		plank.rotation.x = rng.randf_range(-0.03, 0.03)
+	for i in 3:
+		block_mesh(plug, Vector3(26.8, 4.2 + i * 0.34, 0.0), Vector3(0.16, 0.3, 14.0 - i * 2.4), "3a3228")
+	# Hard-set bags of cement, slumped where they were dropped.
+	for i in 4:
+		var bag_at := Vector3(25.4 + i * 0.7, 0.16, 4.4 - i * 0.9)
+		var bag = block(bag_at, Vector3(0.72, 0.32, 0.44), "6f6552")
+		bag.rotation.y = rng.randf_range(0.2, 0.9)
+		bag.name = "CementBag%d" % i
+	# A scaffold, a plank, and the hand pump the last shift left on it.
+	for side in [-1.0, 0.0, 1.0]:
+		block(Vector3(23.6 + side * 0.8, 1.5, -3.2 + side * 2.4), Vector3(0.12, 3.0, 0.12), "4c4238")
+	block(Vector3(23.6, 2.1, -1.0), Vector3(2.0, 0.1, 3.4), "5a4c3c")
+	var pump = block(Vector3(23.4, 2.5, -1.2), Vector3(0.5, 0.7, 0.4), "3f3a32")
+	pump.name = "HandPump"
+	block(Vector3(23.4, 3.1, -1.2), Vector3(0.1, 0.6, 0.1), "2f2b25")
+	# The lamp the sealing shift hung on the scaffold and never came back for. It
+	# is the only light in this stretch of tunnel, and it is still working.
+	var seal_lamp := OmniLight3D.new()
+	seal_lamp.name = "SealLamp"
+	seal_lamp.light_color = Color("ffd9a8")
+	seal_lamp.light_energy = 3.4
+	seal_lamp.omni_range = 9.5
+	seal_lamp.omni_attenuation = 1.7
+	seal_lamp.position = Vector3(24.6, 3.2, -1.0)
+	add_child(seal_lamp)
+	block(Vector3(23.6, 3.2, -1.0), Vector3(0.34, 0.24, 0.3), "2a2620")
+	block(Vector3(23.6, 3.06, -1.0), Vector3(0.26, 0.06, 0.22), "ffe2b8", true)
+	# The hand lamp by the access door: the crew's, dropped and still lit.
+	var door_lamp := OmniLight3D.new()
+	door_lamp.name = "DoorLamp"
+	door_lamp.light_color = Color("ffb87a")
+	door_lamp.light_energy = 1.9
+	door_lamp.omni_range = 7.0
+	door_lamp.omni_attenuation = 2.0
+	door_lamp.position = Vector3(12.4, 0.6, -9.0)
+	add_child(door_lamp)
+	var torch = block(Vector3(12.2, 0.12, -8.8), Vector3(0.34, 0.2, 0.2), "3d3a33")
+	torch.rotation.z = 0.5
+	block(Vector3(12.2, 0.2, -8.8), Vector3(0.16, 0.06, 0.16), "ffe0ad", true)
+	# Chalk, still legible on the plug: the run number they were working.
+	var chalk := Label3D.new()
+	chalk.text = "14-B\nSEAL 2"
+	chalk.font_size = 40
+	chalk.pixel_size = 0.0028
+	chalk.position = Vector3(26.7, 2.7, 2.2)
+	chalk.rotation.y = -PI * 0.5
+	chalk.modulate = Color("d9d2bd")
+	add_child(chalk)
+	# --------------------------------------------------- age three: the years after
+	# Mineral seepage under the seeping cracks: water came through long before
+	# anything else did, and it is still coming through.
+	for i in 26:
+		var stain_x := rng.randf_range(30.0, 124.0)
+		var stain_len := rng.randf_range(0.5, 2.6)
+		var stain = block(Vector3(stain_x, 1.6 - stain_len * 0.5, -10.2),
+			Vector3(rng.randf_range(0.12, 0.4), stain_len, 0.06), "6b6055")
+		stain.rotation.z = rng.randf_range(-0.04, 0.04)
+	for i in 18:
+		var drift_at := Vector3(rng.randf_range(-16.0, 124.0), 0.12, rng.randf_range(-9.4, -8.2))
+		var drift = block(drift_at, Vector3(rng.randf_range(1.4, 3.6), rng.randf_range(0.14, 0.3), rng.randf_range(0.5, 1.1)), "252119")
+		drift.rotation.y = rng.randf_range(-0.2, 0.2)
+	# The ladder up the shaft, rusted and short of the top.
+	for i in 7:
+		block(Vector3(-13.4, 1.0 + i * 0.46, 0.2), Vector3(0.12, 0.06, 0.5), "4a3a2c")
+	for side in [-1.0, 1.0]:
+		block(Vector3(-13.4, 2.4, 0.2 + side * 0.26), Vector3(0.1, 3.0, 0.1), "3c2f24")
+	# ------------------------------------------------- the second set of prints
+	# The crew's own tracks now carry on to the drill. A second line comes in
+	# after them, stops short and turns back out: the ones who came to get them.
+	for i in 18:
+		var crew_at := Vector3(-1.2 + i * 1.05, 0.03, 1.4 - i * 0.16)
+		var crew_print = block(crew_at, Vector3(0.22, 0.012, 0.4), "141210")
+		crew_print.name = "CrewPrint%d" % i
+		crew_print.rotation.y = 0.1 * (-1 if i % 2 else 1)
+	var rescue := Node3D.new()
+	rescue.name = "RescuePrints"
+	add_child(rescue)
+	for i in 13:
+		var res_at := Vector3(-11.4 + i * 0.92, 0.035, 5.4 - i * 0.1)
+		var res_print = block_mesh(rescue, res_at, Vector3(0.2, 0.012, 0.36), "201a15")
+		res_print.name = "RescuePrint%d" % i
+		res_print.rotation.y = 0.16 * (-1 if i % 2 else 1)
+	# Two more helmets beside the rescue line's end: theirs, not the crew's, and
+	# never collected.
+	for i in 2:
+		var hat_at := Vector3(-0.6 + i * 1.4, 0.06, 4.9 - i * 0.7)
+		_hat(hat_at, i == 1, "RescueHat")
+	# ------------------------------------------------------ the city, unaware
+	# One hairline crack in the roof, and a cold slice of daylight that has been
+	# falling into the dark for decades.
+	var crack := Node3D.new()
+	crack.name = "DaylightCrack"
+	add_child(crack)
+	block_mesh(crack, Vector3(64.0, 8.4, -8.6), Vector3(0.5, 0.1, 3.4), "0a0908")
+	var beam_mat := StandardMaterial3D.new()
+	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam_mat.albedo_color = Color(0.62, 0.72, 0.82, 0.10)
+	var beam := MeshInstance3D.new()
+	var beam_box := BoxMesh.new()
+	beam_box.size = Vector3(0.55, 8.2, 3.0)
+	beam_box.material = beam_mat
+	beam.mesh = beam_box
+	beam.position = Vector3(64.0, 4.2, -8.4)
+	beam.rotation.x = 0.06
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	crack.add_child(beam)
+	var day := OmniLight3D.new()
+	day.light_color = Color("a9c3d8")
+	day.light_energy = 1.1
+	day.omni_range = 6.0
+	day.omni_attenuation = 2.0
+	day.position = Vector3(64.0, 0.6, -7.0)
+	crack.add_child(day)
+	# A floor drain still working: the city's water has to go somewhere.
+	var drain := Node3D.new()
+	drain.name = "Drain"
+	add_child(drain)
+	block_mesh(drain, Vector3(86.0, 0.04, -6.2), Vector3(1.2, 0.06, 1.2), "2b2c28")
+	for i in 5:
+		block_mesh(drain, Vector3(86.0, 0.09, -6.7 + i * 0.25), Vector3(1.0, 0.04, 0.06), "141511")
+	var puddle = block_mesh(drain, Vector3(86.0, 0.02, -5.4), Vector3(1.9, 0.02, 1.1), "1d2429")
+	puddle.name = "DrainPuddle"
+	var drip := CPUParticles3D.new()
+	drip.name = "Drip"
+	drip.amount = 6
+	drip.lifetime = 1.4
+	drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	drip.emission_sphere_radius = 0.12
+	drip.position = Vector3(86.0, 4.4, -6.2)
+	drip.direction = Vector3(0.0, -1.0, 0.0)
+	drip.spread = 2.0
+	drip.gravity = Vector3(0.0, -9.8, 0.0)
+	drip.initial_velocity_min = 0.1
+	drip.initial_velocity_max = 0.4
+	drip.scale_amount_min = 0.3
+	drip.scale_amount_max = 0.6
+	drip.use_fixed_seed = true
+	drip.seed = 11
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.05, 0.16)
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	drop_mat.albedo_color = Color(0.55, 0.68, 0.78, 0.5)
+	drop.material = drop_mat
+	drip.mesh = drop
+	drip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drain.add_child(drip)
+
+
 ## A hard hat: brim and crown. `cracked` splits the crown with a dark line.
-func _hat(at: Vector3, cracked: bool) -> void:
+func _hat(at: Vector3, cracked: bool, prefix := "HardHat") -> void:
 	var brim := CylinderMesh.new()
 	brim.top_radius = 0.29
 	brim.bottom_radius = 0.32
@@ -212,7 +415,7 @@ func _hat(at: Vector3, cracked: bool) -> void:
 	brim_node.mesh = brim
 	brim_node.material_override = _paint("c8a63c")
 	add_child(brim_node)
-	brim_node.name = "HardHatBrim" if not cracked else "HardHatBrimCracked"
+	brim_node.name = prefix + "Brim" if not cracked else prefix + "BrimCracked"
 	brim_node.position = at
 	brim_node.rotation.y = rng.randf_range(0.0, TAU)
 	var crown := SphereMesh.new()
@@ -222,7 +425,7 @@ func _hat(at: Vector3, cracked: bool) -> void:
 	crown_node.mesh = crown
 	crown_node.material_override = _paint("d8b747")
 	add_child(crown_node)
-	crown_node.name = "HardHatCrown"
+	crown_node.name = prefix + "Crown"
 	crown_node.position = at + Vector3.UP * 0.13
 	crown_node.scale = Vector3(1.0, 0.62, 1.0)
 	crown_node.rotation.y = brim_node.rotation.y

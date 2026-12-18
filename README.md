@@ -117,6 +117,7 @@ godot --headless --fixed-fps 60 --script tests/world_fx.gd
 godot --headless --fixed-fps 60 --script tests/zone_content.gd
 godot --headless --fixed-fps 60 --script tests/ruin_den.gd
 godot --headless --fixed-fps 60 --script tests/zarth.gd
+godot --path . --fixed-fps 60 --audio-driver Dummy --script tools/capture_ruin_world.gd
 python3 tools/build_audio.py
 godot --headless --fixed-fps 60 --script tools/playtest_bot.gd -- --profile=aggressive
 tests/cloud.sh

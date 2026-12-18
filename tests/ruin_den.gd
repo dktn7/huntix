@@ -69,6 +69,21 @@ func check_place() -> void:
 	verify(city.get_node_or_null("Sun") != null, "the scene keeps the light rig it was built with")
 	# The walkable and spawn depth runs to 18.1 in the first chamber.
 	verify(floor_south() >= 18.1, "the floor reaches the south limit, so no fight happens over the void")
+	# The history the sheets say the place has, and not just the props they list:
+	# the run as it was, the seal that was given up on, the years after it, a second
+	# set of prints, and the two places the city above still leaks through.
+	verify(city.get_node_or_null("JunctionBox") != null and city.get_node_or_null("AccessDoor") != null,
+		"the utility run is still in the wall it ran through")
+	verify(city.get_node_or_null("SealingPlug") != null and named("CementBag") == 4,
+		"the sealing attempt is where it stopped: poured plug, bags dropped beside it")
+	verify(city.get_node_or_null("HandPump") != null, "the last shift's pump is still on the scaffold")
+	verify(named("CrewPrint") == 18, "the crew's prints carry on to the drill")
+	var rescue: Node = city.get_node_or_null("RescuePrints")
+	verify(rescue != null and rescue.get_child_count() == 13, "a second set of prints comes in after them and stops short")
+	verify(named("RescueHatBrim") == 2, "two helmets of theirs lie where the search ended")
+	verify(city.get_node_or_null("DaylightCrack") != null, "one crack in the roof lets the city's daylight in")
+	verify(city.get_node_or_null("Drain") != null and city.get_node("Drain/Drip") is CPUParticles3D,
+		"a floor drain still drips: the city above never stopped sending water down")
 
 
 func check_doors() -> void:

@@ -59,6 +59,16 @@ wiring are the ones City Breach already had. `city.gd`, `crossings.gd` and
 | ZARTH — death is the ruin settling | `zarth.gd::_on_died`: he lowers, the fissures go out one by one, the eyes last, the dust settles, and the body is left where it fell |
 | Exit opens in a wall that was solid | **Not built** (see below) |
 
+## The world under the look
+
+The zone's props are the sheet's tip; the history under them is its own document,
+[ruin-den-world.md](ruin-den-world.md) — the utility run as it was, the seal they
+poured and gave up on, the years of seepage after it, the second set of prints that
+came in to reach the crew and turned back, and the one crack and one drain through
+which the city above is still, unknowingly, leaking into the dark.
+
+![The sealing attempt, where it stopped](ruin-world-1.png)
+
 ## Seeing it
 
 ```sh
