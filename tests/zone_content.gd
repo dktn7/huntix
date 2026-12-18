@@ -48,7 +48,8 @@ func check_rows() -> void:
 
 func check_pointers() -> void:
 	verify(ZoneContent.boss_scene_for(1) != null and ZoneContent.boss_scene_for(1).resource_path.ends_with("vrael.tscn"), "zone 1 ends on VRAEL")
-	for zone in [2, 3, 4]:
+	verify(ZoneContent.boss_scene_for(2) != null and ZoneContent.boss_scene_for(2).resource_path.ends_with("zarth.tscn"), "zone 2 ends on ZARTH, who is built")
+	for zone in [3, 4]:
 		verify(ZoneContent.boss_scene_for(zone) == null, "zone %d has no boss scene of its own yet" % zone)
 	verify(ZoneContent.boss_spawn_for(1) is Vector3, "zone 1 names where its boss walks in")
 	verify(ZoneContent.kill_total(1, 0) == Stage.TOTAL, "zone 1 asks for the kills the stage already reports")
@@ -88,7 +89,10 @@ func check_stage() -> void:
 	verify(stage.boss_scene() == Stage.BOSS_SCENE and stage.boss_spawn() == Stage.BOSS_SPAWN, "a zone 1 stage uses the shared boss and spawn")
 	stage.zone = 2
 	verify(stage.waves() == ZoneContent.waves_for(2), "a zone 2 stage fields the Ruin Den's waves")
+	verify(stage.boss_scene() == ZoneContent.boss_scene_for(2) and stage.boss_scene() != Stage.BOSS_SCENE, "a zone 2 stage ends on its own boss, not on VRAEL")
+	stage.zone = 3
 	verify(stage.boss_scene() == Stage.BOSS_SCENE, "a zone with no boss of its own falls back to VRAEL instead of breaking")
+	stage.zone = 2
 	verify(stage.kill_total() == ZoneContent.kill_total(2, int(Stage.HUSKS_BY_ZONE.get(2, 0))), "a zone 2 stage counts its own kills")
 	verify(stage.kill_total() != Stage.TOTAL, "the kill total is the zone's, not a constant every zone shares")
 	stage.zone = kept
