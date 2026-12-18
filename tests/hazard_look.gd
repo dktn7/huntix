@@ -68,6 +68,16 @@ func check_footprint() -> void:
 	verify(drawn.size() == 4, "the four elements are drawn as four different silhouettes")
 	verify(ElementZone.SHAPES[Elements.FLAME] == 0.0 and ElementZone.SHAPES[Elements.SHADOW] == 1.0, "fire chars a round patch and shadow smears wide")
 	verify(ElementZone.SHAPES[Elements.VOID] == 2.0 and ElementZone.SHAPES[Elements.LIGHTNING] == 3.0, "void tears a rift and lightning draws a ring")
+	# The drawn hazard must mark every metre that damages, or the player pays for
+	# ground nothing marked: the circle that hurts sits at `edge` in shader space
+	# and coverage only fades past its own outline. Both halves are checked here.
+	var shader := preload("res://hazard.gdshader") as Shader
+	var first := material_of(zones[0])
+	verify(is_equal_approx(float(first.get_shader_parameter("edge")) * ElementZone.FOOTPRINT_SCALE, 2.0), "the circle that hurts sits on the zone radius")
+	var fade: Vector2 = first.get_shader_parameter("fade")
+	verify(fade.x >= 1.0, "coverage holds across the whole circle that hurts before it fades")
+	verify(fade.y > fade.x, "the footprint still fades out rather than ending on a cut")
+	verify(shader.code.contains("reach = edge * (1. + amp * wag)"), "the outline only ever spills outward from the circle that hurts")
 	# The footprint is an outline and a tone, never a flat wash of the colour.
 	var flame := material_of(zones[0])
 	if flame != null:

@@ -21,8 +21,14 @@ extends Node3D
 ## still runs for its own `duration`.
 
 ## The footprint on screen is drawn this much wider than `radius` (as a multiple
-## of it) so that its visible edge lands on the edge that actually hurts.
-const FOOTPRINT_SCALE := 2.13
+## of it), so the circle that hurts sits inside the quad with room for the spill:
+## the shader takes its `edge` from `2 / FOOTPRINT_SCALE`, which puts that circle
+## on the radius while the torn fringe reaches past it.
+const FOOTPRINT_SCALE := 2.6
+## Where the footprint stops covering ground, as a multiple of its own outline.
+## The first value has to stay at 1.0: anything above it would leave part of the
+## circle that hurts unmarked, which is the one thing a hazard must not do.
+const COVER_FADE := Vector2(1.0, 1.22)
 ## Silhouette each element draws, matching `shape` in `hazard.gdshader`.
 const SHAPES := {
 	Elements.FLAME: 0.0,
@@ -173,6 +179,8 @@ func _ensure_disc() -> void:
 	material.set_shader_parameter("hot", Elements.hot_of(element))
 	material.set_shader_parameter("ink", INK)
 	material.set_shader_parameter("shape", SHAPES.get(element, 0.0))
+	material.set_shader_parameter("edge", 2.0 / FOOTPRINT_SCALE)
+	material.set_shader_parameter("fade", COVER_FADE)
 	material.set_shader_parameter("seed", float(SHAPES.get(element, 0.0)) * 41.0 + radius)
 	material.set_shader_parameter("seconds", 0.0)
 	disc.mesh = footprint
