@@ -84,3 +84,31 @@ godot --headless --fixed-fps 60 --script tests/ruin_den.gd
   What is still fixed is the props' own heights, which belong to the detail pass.
 - There is no authoring tool: the spec is edited by hand. A viewport that writes it
   would be the next step if the layout work keeps growing.
+
+## Seeing what a still is actually showing
+
+A zone still is only evidence if the frame it came from is the frame you think it is.
+`tools/shot_zone.gd` prints the camera it rendered from at the moment of the capture:
+
+```
+CAM (8.7, 9.6, 16.9) rot (-24, 0, 0) hold false hunter (7.7, 0.0, -0.2)
+```
+
+Read it before believing the picture. A follow camera sits nine metres up and looks
+24 degrees down, so the top of frame is the overhead canopy above the lane, not the
+air beyond it — changes to roofs, walls or a background higher than that canopy do
+not appear in the shot at all, even when they are correct.
+
+To photograph a part of the zone the follow camera cannot reach, move the camera a
+few frames before the capture:
+
+```gdscript
+if tick == SETTLE - 12:
+	var cam: Camera3D = city.get_node_or_null("Camera")
+	cam.global_position = Vector3(14.0, 14.0, 34.0)
+	cam.look_at(Vector3(-6.0, 2.0, -8.0), Vector3.UP)
+```
+
+Then confirm the move landed: the printed `CAM` line changes and so does the still.
+That check is the cheapest way to tell a real regression from a frame that never
+contained the thing being changed.
