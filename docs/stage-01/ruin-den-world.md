@@ -107,6 +107,19 @@ godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 1280x720 --scrip
 Six framed stills, `docs/stage-01/ruin-world-0..5.png`, one per place above, taken
 with the camera placed rather than followed so each can be read on its own.
 
+Two sets, and they are not interchangeable. The `ruin-world-*` stills put the
+camera where the subject is, which is how they stay legible — and why they are not
+what a player sees. The honest reference for spacing, scale and light is
+`ruin-beat-0..5.png`:
+
+```sh
+godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 1280x720 --script tools/shot_ruin_beats.gd
+```
+
+That tool walks the hunter to each beat and lets the zone's own follow camera do
+the framing, so a still cannot flatter the room. `tools/shot_ruin_gameplay.gd` and
+`tools/shot_ruin_boss.gd` do the same for a moving frame and for the duel.
+
 ## Testing it
 
 `tests/ruin_den.gd` asserts the world is in the level rather than only describable:
