@@ -89,6 +89,12 @@ func check_place() -> void:
 	var rescue: Node = city.get_node_or_null("RescuePrints")
 	verify(rescue != null and rescue.get_child_count() == 13, "a second set of prints comes in after them and stops short")
 	verify(named("RescueHatBrim") == 2, "two helmets of theirs lie where the search ended")
+	# The way in and the way out: the second one is shut until the zone is cleared.
+	verify(city.get_node_or_null("EntryPortal") != null, "the hunter came in through a portal, and it is still open behind him")
+	var exit_portal: Node = city.get_node_or_null("ExitPortal")
+	verify(exit_portal != null and not city.exit_open, "the way out is shut while the zone still has its apex creature")
+	city._on_run_finished(true)
+	verify(city.exit_open, "clearing the zone opens the exit portal")
 	verify(city.get_node_or_null("DaylightCrack") != null, "one crack in the roof lets the city's daylight in")
 	var crack: Node = city.get_node_or_null("DaylightCrack")
 	var shafts := 0

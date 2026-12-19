@@ -29,6 +29,7 @@ const WORK_LIGHT := "dbe6f0"
 ## `res://zones/ruin-den.layout.json`. Everything in this file is placed against
 ## that layout rather than defining it.
 const ZoneLayout = preload("res://zone_layout.gd")
+const World = preload("res://world_state.gd")
 var layout: Dictionary = {}
 var sections: Array = []
 
@@ -46,6 +47,12 @@ var work_light: OmniLight3D
 var hold_camera := false
 ## The wall torches, so their flames can move and their light can breathe.
 var torches: Array = []
+## The way in and the way out. A run starts at a portal and ends at one; the second
+## stays dark until the thing that holds the zone is dead.
+var entry_portal: Node3D
+var exit_portal: Node3D
+var exit_open := false
+var leaving := false
 ## The shared rig is orthographic: nothing converges and nothing near is bigger, so
 ## the tunnel's layers read as stacked cut-outs. This zone frames the same size in
 ## perspective instead — same pitch, same framing height, real depth — and the
@@ -99,6 +106,8 @@ func _ready() -> void:
 	layout = ZoneLayout.load_spec("ruin-den")
 	sections = ZoneLayout.sections(layout)
 	_build_tunnel()
+	_build_portals()
+	$Stage.finished.connect(_on_run_finished)
 	add_child(preload("res://ruin_crossings.gd").new())
 	contact_shadow()
 	add_child(dust)
@@ -243,6 +252,90 @@ func _build_tunnel() -> void:
 	_build_landmarks()
 	_build_history()
 	_build_light()
+
+## A portal: a ring of stone with the world's light inside it. The entrance is
+## open because the hunter came through it; the exit is shut until the zone is
+## cleared, and then it is the only way out that matters.
+func _portal(at: Vector3, open: bool) -> Node3D:
+	var root := Node3D.new()
+	root.position = at
+	add_child(root)
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.05
+	torus.outer_radius = 1.55
+	torus.rings = 20
+	torus.ring_segments = 10
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("3a332b")
+	stone.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	stone.rim_enabled = true
+	stone.rim = 0.5
+	torus.material = stone
+	ring.mesh = torus
+	ring.name = "Ring"
+	root.add_child(ring)
+	var face := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 1.0
+	disc.bottom_radius = 1.0
+	disc.height = 0.04
+	disc.radial_segments = 24
+	var veil := StandardMaterial3D.new()
+	veil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	veil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	veil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	veil.albedo_color = Color(0.24, 0.13, 0.33, 0.5) if open else Color(0.06, 0.05, 0.06, 0.26)
+	disc.material = veil
+	face.mesh = disc
+	face.rotation.x = PI * 0.5
+	face.name = "Veil"
+	root.add_child(face)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.light_color = Color("b07ae0") if open else Color("3a3138")
+	glow.light_energy = 2.4 if open else 0.25
+	glow.omni_range = 7.5
+	glow.omni_attenuation = 1.8
+	glow.position = Vector3(0, 0, 0.6)
+	root.add_child(glow)
+	return root
+
+
+func _build_portals() -> void:
+	var first: Dictionary = sections[0]
+	var last: Dictionary = sections[sections.size() - 1]
+	entry_portal = _portal(Vector3(float(first.x0) + 6.0, 1.5, 1.2), true)
+	entry_portal.name = "EntryPortal"
+	exit_portal = _portal(Vector3(float(last.x1) - 5.0, 1.5, 0.0), false)
+	exit_portal.name = "ExitPortal"
+
+
+## The zone is cleared: the way out opens.
+func _on_run_finished(won: bool) -> void:
+	if not won or exit_open:
+		return
+	exit_open = true
+	for child in exit_portal.get_children():
+		if child is OmniLight3D:
+			(child as OmniLight3D).light_energy = 2.6
+			(child as OmniLight3D).light_color = Color("b07ae0")
+		elif child is MeshInstance3D and child.name == "Veil":
+			var mat := ((child as MeshInstance3D).mesh as CylinderMesh).material as StandardMaterial3D
+			mat.albedo_color = Color(0.42, 0.24, 0.55, 0.55)
+
+
+## Walk into the open portal and the run is over: the zone is recorded as cleared,
+## which is what the world remembers of it.
+func _leave_through_portal() -> void:
+	if leaving:
+		return
+	leaving = true
+	World.record_clear($Stage.zone)
+	var state := get_node_or_null("/root/GameState")
+	if state != null and state.has_method("quit_to_title"):
+		state.quit_to_title()
+
 
 ## The ordinary things seven workers left behind. Placed where a player walking
 ## the zone passes them, never labelled.
@@ -898,6 +991,15 @@ func _process(dt):
 	# The wall reveal holds the camera on the far wall while Zarth stands up.
 	if not hold_camera:
 		follow_hunter(1 - exp(-6 * dt))
+	if entry_portal != null:
+		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt
+	if exit_portal != null:
+		(exit_portal.get_node("Ring") as Node3D).rotation.z += (0.6 if exit_open else 0.05) * dt
+		if exit_open and not leaving:
+			var hp: Vector3 = hunter.global_position
+			var at: Vector3 = exit_portal.global_position
+			if Vector2(hp.x - at.x, hp.z - at.z).length() < 2.0:
+				_leave_through_portal()
 	for torch in torches:
 		var t: float = _flicker * 7.0 + float(torch.seed)
 		var breathe := 0.82 + 0.18 * sin(t) + 0.07 * sin(t * 3.1)

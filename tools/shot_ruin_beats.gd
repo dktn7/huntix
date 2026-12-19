@@ -8,6 +8,7 @@ extends SceneTree
 # Writes docs/stage-01/ruin-beat-<n>.png.
 
 const BEATS := [
+	{"name": "portal", "x": -12.0},
 	{"name": "run", "x": 6.0},
 	{"name": "seal", "x": 25.5},
 	{"name": "gap", "x": 28.5},
