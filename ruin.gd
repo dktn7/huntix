@@ -48,11 +48,29 @@ func _ready() -> void:
 	env.background_color = Color("0a0908")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("4a5064")
-	env.ambient_light_energy = 0.11
+	env.ambient_light_energy = 0.15
 	env.fog_enabled = true
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
 	env.fog_density = 0.03
+	# Post. Without it every lamp is a lit box and the fissures never bloom; with
+	# it the tunnel has depth, the stone has corners, and the warm light reads as
+	# light. Graded cool so the fissures stay the only warm thing in frame.
+	env.glow_enabled = true
+	env.glow_intensity = 0.85
+	env.glow_strength = 1.05
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.82
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.4
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.18
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.06
+	env.adjustment_contrast = 1.02
 	camera.environment = env
 	_build_tunnel()
 	add_child(preload("res://ruin_crossings.gd").new())
@@ -578,8 +596,83 @@ func _paint(colour: String, lit := false) -> StandardMaterial3D:
 		mat.albedo_color = Color(colour)
 		if lit:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		else:
+			_grain(mat, colour)
 		surfaces[key] = mat
 	return surfaces[key]
+
+
+## Surface, not just colour. Every block in the zone is a box with no UVs worth
+## speaking of, so the grain is triplanar and generated: a noise albedo for the
+## stone's own mottling and a noise normal map so the light has something to catch
+## at the edges. Cached per colour, so the whole tunnel shares a handful of
+## materials rather than one per prop.
+func _grain(mat: StandardMaterial3D, colour: String) -> void:
+	var seed := absi(hash(colour)) % 4096
+	# Bricks are laid, stone is broken, and earth is fine: the frequency says which
+	# one this surface is.
+	var scale := 0.55
+	var strength := 0.7
+	if colour == "5a4034" or colour == "63483a":
+		scale = 1.5
+		strength = 0.5
+	elif colour == EARTH or colour == EARTH_DARK or colour == "332d26" or colour == "241e19":
+		scale = 0.9
+		strength = 0.35
+	var noise := FastNoiseLite.new()
+	noise.seed = seed
+	noise.frequency = 0.045
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.55
+	var tint := NoiseTexture2D.new()
+	tint.width = 256
+	tint.height = 256
+	tint.seamless = true
+	tint.generate_mipmaps = true
+	tint.noise = noise
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	ramp.colors = PackedColorArray([Color(0.72, 0.72, 0.72), Color(0.9, 0.9, 0.9), Color(1.0, 1.0, 1.0)])
+	tint.color_ramp = ramp
+	mat.albedo_texture = tint
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(scale, scale, scale)
+	mat.uv1_world_triplanar = true
+	mat.albedo_color = Color(colour).lightened(0.12)
+	var relief := FastNoiseLite.new()
+	relief.seed = seed + 7
+	relief.frequency = 0.07
+	relief.fractal_octaves = 3
+	var normal := NoiseTexture2D.new()
+	normal.width = 256
+	normal.height = 256
+	normal.seamless = true
+	normal.as_normal_map = true
+	normal.bump_strength = 5.0
+	normal.noise = relief
+	mat.normal_enabled = true
+	mat.normal_texture = normal
+	mat.normal_scale = strength
+	mat.roughness = 0.82
+	mat.roughness_texture = tint
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GRAYSCALE
+	# The look the zone was supposed to have: banded light rather than a smooth
+	# falloff, a rim so stone separates from the dark behind it, and an ink edge.
+	# The edge is a grown, front-culled black shell in the material's next pass, so
+	# it costs one extra pass and no extra nodes.
+	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	mat.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	mat.rim_enabled = true
+	mat.rim = 0.4
+	mat.rim_tint = 0.55
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.02, 0.015, 0.012)
+	ink.cull_mode = BaseMaterial3D.CULL_FRONT
+	ink.grow = true
+	ink.grow_amount = 0.035
+	ink.disable_receive_shadows = true
+	mat.next_pass = ink
 
 
 ## A box under `parent` rather than under the city, for the parts that move: the
