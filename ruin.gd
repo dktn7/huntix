@@ -29,6 +29,8 @@ var dust: CPUParticles3D
 var work_light: OmniLight3D
 ## True while a scripted shot owns the camera, so the follow does not fight it.
 var hold_camera := false
+## The wall torches, so their flames can move and their light can breathe.
+var torches: Array = []
 ## The shared rig is orthographic: nothing converges and nothing near is bigger, so
 ## the tunnel's layers read as stacked cut-outs. This zone frames the same size in
 ## perspective instead — same pitch, same framing height, real depth — and the
@@ -138,20 +140,32 @@ func _build_tunnel() -> void:
 		rock.rotation.x = rng.randf_range(-0.12, 0.12)
 	# Near silhouettes: the things the camera passes. Standing beams and hanging
 	# stone between the lens and the fight, so the tunnel keeps crossing in front of
-	# the hunter instead of lying flat behind him. Dark on purpose — they are read as
-	# shapes, and what matters is the frame they cut, not their surface.
-	for i in 14:
-		var sx := -14.0 + i * 10.0
-		var lean := 0.06 * float(i % 3)
-		var stub = block(Vector3(sx, 1.35, 13.6 + float(i % 4) * 0.7),
-			Vector3(0.9, 2.7 + float(i % 3) * 0.6, 0.75), "16120e")
-		stub.rotation.z = lean
+	# the hunter instead of lying flat behind him. Big and sparse: one of these takes
+	# a third of the frame as it goes by, and then there is tunnel again.
+	for i in 9:
+		var sx := -12.0 + i * 16.0
+		var stub = block(Vector3(sx, 1.9, 15.6 + float(i % 3) * 0.4),
+			Vector3(1.5 + float(i % 3) * 0.5, 3.8 + float(i % 4) * 0.3, 1.1), "120f0c")
+		stub.rotation.z = 0.05 * float(i % 3)
+		var cap = block(Vector3(sx + 0.2, 4.1 + float(i % 4) * 0.3, 15.6),
+			Vector3(1.9, 0.5, 1.3), "0d0b09")
+		cap.rotation.z = 0.03 * float(i % 2)
+	# Hanging from the roof into the top of frame: cable bundles, a stalled pipe and
+	# timber, close enough that they pass over the hunter's head as he runs.
+	for i in 8:
+		var hx := -10.0 + i * 17.0
+		var drop: MeshInstance3D = block(Vector3(hx, 7.4 - float(i % 3) * 0.4, 10.6 + float(i % 2) * 0.8),
+			Vector3(0.16, 2.6, 0.16), "141110")
+		drop.name = "Hanging%d" % i
 		if i % 3 == 0:
-			var hang = block(Vector3(sx + 3.4, 7.6 + float(i % 2) * 0.6, 14.4),
-				Vector3(0.55, 3.2, 0.5), "16120e")
-			hang.rotation.x = 0.04 * float(i % 3)
-		if i % 5 == 1:
-			block(Vector3(sx + 1.2, 0.22, 15.2), Vector3(1.6, 0.42, 0.9), "100d0b")
+			var pipe = block(Vector3(hx + 0.5, 6.6, 10.4), Vector3(0.34, 0.34, 2.2), "3a332b")
+			pipe.rotation.x = 0.12
+		if i % 4 == 1:
+			block(Vector3(hx - 0.6, 6.9, 10.2), Vector3(1.6, 0.14, 0.2), "3a2f24")
+	# The roof itself, close to the camera, so the top of the frame is ceiling and
+	# not void.
+	block(Vector3(54.0, 9.2, 10.5), Vector3(150.0, 0.5, 7.0), "0c0a08")
+	block(Vector3(54.0, 8.6, 8.0), Vector3(150.0, 0.4, 0.6), "100d0a")
 	# North wall of the tunnel: panels at slightly different depths rather than one
 	# plane, so the light has something to catch and the side of the tunnel recedes.
 	var panel := 0
@@ -627,6 +641,42 @@ func _build_light() -> void:
 	mouth.omni_attenuation = 1.6
 	mouth.position = Vector3(-12.6, 2.9, -7.6)
 	add_child(mouth)
+	# Torches on the wall. A place people worked and then stopped working is lit by
+	# what they left burning: iron brackets every dozen paces, each with a flame and
+	# its own smoke mark above it. This is the zone's light rather than a cheat — the
+	# pools are where torches were hung, and the dark between them is what makes the
+	# pools mean anything.
+	for i in 9:
+		var tx := -14.0 + i * 15.5
+		var plate = block(Vector3(tx, 2.55, -9.78), Vector3(0.5, 0.62, 0.12), "2a2620")
+		plate.name = "TorchBracket%d" % i
+		var arm = block(Vector3(tx, 2.4, -9.32), Vector3(0.14, 0.14, 0.6), "2a2620")
+		arm.rotation.x = 0.3
+		block(Vector3(tx, 2.72, -9.1), Vector3(0.26, 0.1, 0.26), "6b5a2e")
+		var flame := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.02
+		cone.bottom_radius = 0.16
+		cone.height = 0.44
+		var flame_mat := StandardMaterial3D.new()
+		flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flame_mat.albedo_color = Color("ffb057")
+		cone.material = flame_mat
+		flame.mesh = cone
+		flame.position = Vector3(tx, 2.98, -9.1)
+		flame.name = "TorchFlame%d" % i
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(flame)
+		var torch := OmniLight3D.new()
+		torch.name = "Torch%d" % i
+		torch.position = Vector3(tx, 3.0, -9.0)
+		torch.light_color = Color("ff9a3c")
+		torch.light_energy = 3.4
+		torch.omni_range = 10.5
+		torch.omni_attenuation = 1.7
+		add_child(torch)
+		torches.append({"light": torch, "flame": flame, "seed": 1.7 * i})
+		block(Vector3(tx, 4.4, -9.85), Vector3(0.7, 2.4, 0.06), "17140f")
 	dust = CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.amount = 20
@@ -807,6 +857,11 @@ func _process(dt):
 	# The wall reveal holds the camera on the far wall while Zarth stands up.
 	if not hold_camera:
 		follow_hunter(1 - exp(-6 * dt))
+	for torch in torches:
+		var t: float = _flicker * 7.0 + float(torch.seed)
+		var breathe := 0.82 + 0.18 * sin(t) + 0.07 * sin(t * 3.1)
+		(torch.light as OmniLight3D).light_energy = 3.4 * breathe
+		(torch.flame as MeshInstance3D).scale = Vector3.ONE * (0.9 + 0.16 * sin(t * 1.7))
 	if work_light != null:
 		_flicker += dt
 		var flick := 0.72 + 0.28 * sin(_flicker * 11.0 + _flicker_seed)
