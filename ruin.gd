@@ -57,7 +57,7 @@ func _ready() -> void:
 	env.background_color = Color("0a0908")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("4a5064")
-	env.ambient_light_energy = 0.22
+	env.ambient_light_energy = 0.42
 	env.fog_enabled = true
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
@@ -74,7 +74,7 @@ func _ready() -> void:
 	env.glow_bloom = 0.14
 	env.glow_hdr_threshold = 0.82
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.18
+	env.tonemap_exposure = 1.34
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.06
 	env.adjustment_contrast = 1.02
@@ -136,6 +136,22 @@ func _build_tunnel() -> void:
 		var rock = block(Vector3(near.x, size.y * 0.5 - 0.05, near.z), size, "191512")
 		rock.rotation.y = rng.randf_range(0.0, TAU)
 		rock.rotation.x = rng.randf_range(-0.12, 0.12)
+	# Near silhouettes: the things the camera passes. Standing beams and hanging
+	# stone between the lens and the fight, so the tunnel keeps crossing in front of
+	# the hunter instead of lying flat behind him. Dark on purpose — they are read as
+	# shapes, and what matters is the frame they cut, not their surface.
+	for i in 14:
+		var sx := -14.0 + i * 10.0
+		var lean := 0.06 * float(i % 3)
+		var stub = block(Vector3(sx, 1.35, 13.6 + float(i % 4) * 0.7),
+			Vector3(0.9, 2.7 + float(i % 3) * 0.6, 0.75), "16120e")
+		stub.rotation.z = lean
+		if i % 3 == 0:
+			var hang = block(Vector3(sx + 3.4, 7.6 + float(i % 2) * 0.6, 14.4),
+				Vector3(0.55, 3.2, 0.5), "16120e")
+			hang.rotation.x = 0.04 * float(i % 3)
+		if i % 5 == 1:
+			block(Vector3(sx + 1.2, 0.22, 15.2), Vector3(1.6, 0.42, 0.9), "100d0b")
 	# North wall of the tunnel: panels at slightly different depths rather than one
 	# plane, so the light has something to catch and the side of the tunnel recedes.
 	var panel := 0
@@ -584,7 +600,7 @@ func _build_light() -> void:
 		var fill := OmniLight3D.new()
 		fill.position = Vector3(6.0 + i * 46.0, 0.9, 1.0)
 		fill.light_color = Color("ff7a3a")
-		fill.light_energy = 7.0
+		fill.light_energy = 8.4
 		fill.omni_range = 8.6
 		fill.omni_attenuation = 2.4
 		add_child(fill)
@@ -593,8 +609,8 @@ func _build_light() -> void:
 		var seam := OmniLight3D.new()
 		seam.position = Vector3(-14.0 + i * 18.0, 0.8, -8.4)
 		seam.light_color = Color("e35c22")
-		seam.light_energy = 2.4
-		seam.omni_range = 8.0
+		seam.light_energy = 3.1
+		seam.omni_range = 10.0
 		seam.omni_attenuation = 2.2
 		add_child(seam)
 	# The mouth of the run is the one place with city light in it: the entrance
@@ -750,7 +766,10 @@ func follow_hunter(weight: float) -> void:
 	if $Stage.boss_alive():
 		_duel_perspective($Stage.boss.position, weight)
 		return
-	var focus := Vector3(p.x, 2.1 + p.y * 0.32, p.z * 0.49)
+	# The camera leads the hunter a little and settles back when he stops, so the
+	# frame has somewhere to go and the world moves under him.
+	var lead := clampf(hunter.velocity.x * 0.38, -2.6, 2.6)
+	var focus := Vector3(p.x + lead, 2.1 + p.y * 0.32, p.z * 0.49)
 	var half := LENS_FRAME * get_viewport().get_visible_rect().size.aspect() * 0.5
 	var bound := maxf(0.0, 17.8 - half)
 	focus.x = clampf(focus.x, -bound, 3 * Stage.BLOCK + bound)

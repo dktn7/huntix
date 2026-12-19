@@ -100,6 +100,13 @@ light_energy = 0.12
 shadow_enabled = true
 directional_shadow_max_distance = 52.0
 
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-12, 176, 0)
+light_color = Color(0.58, 0.64, 0.78, 1)
+light_energy = 0.3
+light_specular = 0.0
+shadow_enabled = false
+
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Overlay" type="Control" parent="HUD"]
