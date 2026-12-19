@@ -29,6 +29,13 @@ var dust: CPUParticles3D
 var work_light: OmniLight3D
 ## True while a scripted shot owns the camera, so the follow does not fight it.
 var hold_camera := false
+## The shared rig is orthographic: nothing converges and nothing near is bigger, so
+## the tunnel's layers read as stacked cut-outs. This zone frames the same size in
+## perspective instead — same pitch, same framing height, real depth — and the
+## distance is derived from that height so the size the rig asks for is preserved.
+const LENS_FOV := 32.0
+const LENS_PITCH := 24.0
+const LENS_FRAME := 10.6
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -40,6 +47,8 @@ func _ready() -> void:
 	hunter.ground_contact.connect(surface_contact)
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 41
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = LENS_FOV
 	var env := Environment.new()
 	# "Almost no ambient light. Red-gold from fissures is the primary source."
 	# The little that is here is cold, so the tunnel reads blue-grey and the
@@ -694,6 +703,45 @@ func block_mesh(parent: Node3D, pos: Vector3, dims: Vector3, paint: String, lit 
 	obj.position = pos
 	parent.add_child(obj)
 	return obj
+
+## The zone's own follow. The parent frames in orthographic units; here the same
+## framing is expressed as a distance behind an aim point, so the view is the size
+## the rest of the game expects and the depth is the tunnel's own.
+func follow_hunter(weight: float) -> void:
+	var p: Vector3 = hunter.position
+	shade.position = Vector3(p.x, 0.017, p.z)
+	shade.scale.x = 1.0 + 0.12 * p.y
+	shade.transparency = clampf(p.y * 0.38, 0, 0.72)
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = LENS_FOV
+	if $Stage.boss_alive():
+		_duel_frame($Stage.boss.position, weight)
+		_aim_from_size(weight)
+		return
+	var focus := Vector3(p.x, 2.1 + p.y * 0.32, p.z * 0.49)
+	var half := LENS_FRAME * get_viewport().get_visible_rect().size.aspect() * 0.5
+	var bound := maxf(0.0, 17.8 - half)
+	focus.x = clampf(focus.x, -bound, 3 * Stage.BLOCK + bound)
+	camera.position = camera.position.lerp(_behind(focus), weight)
+
+
+## Where the camera sits to frame `focus` at the shared rig's height.
+func _behind(focus: Vector3) -> Vector3:
+	var distance := LENS_FRAME / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	return focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)), cos(deg_to_rad(LENS_PITCH))) * distance
+
+
+## The boss framing is set by the shared rig in orthographic units; keep its aim and
+## move it back to where that framing is the same size in perspective.
+func _aim_from_size(weight: float) -> void:
+	var fwd := -camera.global_transform.basis.z
+	if absf(fwd.y) > 0.001:
+		var t := (1.15 - camera.global_position.y) / fwd.y
+		if t > 0.0:
+			var focus := camera.global_position + fwd * t
+			var distance := maxf(camera.size, 1.0) / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+			camera.position = camera.position.lerp(focus - fwd * distance, weight)
+
 
 func _process(dt):
 	# The wall reveal holds the camera on the far wall while Zarth stands up.
