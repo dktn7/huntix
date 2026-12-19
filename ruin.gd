@@ -235,6 +235,43 @@ func _build_history() -> void:
 	block(Vector3(6.0, 2.5, -9.86), Vector3(0.56, 0.72, 0.04), "2a2c26")
 	var door_panel = block(Vector3(6.44, 2.4, -9.72), Vector3(0.06, 0.74, 0.5), "4a4c44")
 	door_panel.rotation.z = 0.34
+	# A cable tray over the conduit, carrying the run's bundles, with droppers
+	# down into the boxes: this stretch was a working installation, not a ruin.
+	block(Vector3(2.0, 3.62, -10.0), Vector3(40.0, 0.1, 0.6), "4a4c44")
+	for i in 10:
+		block(Vector3(-16.0 + i * 4.0, 3.36, -9.92), Vector3(0.08, 0.5, 0.08), "3d3228")
+	for i in 4:
+		block(Vector3(2.0, 3.7, -10.12 + i * 0.12), Vector3(38.0, 0.07, 0.07), "2b2a26")
+	# Two service tubes over the run, one still working. A place that was powered
+	# looks different from a place that was not, and this is the difference.
+	for i in 2:
+		var tube_x := 1.5 + i * 14.0
+		block(Vector3(tube_x, 5.5, -9.7), Vector3(2.4, 0.16, 0.34), "1a1714")
+		block(Vector3(tube_x, 5.36, -9.68), Vector3(2.2, 0.1, 0.26), "dbe6f0", true)
+		if i == 0:
+			var run_light := OmniLight3D.new()
+			run_light.name = "RunLight"
+			run_light.light_color = Color("d3e2f2")
+			run_light.light_energy = 1.5
+			run_light.omni_range = 8.5
+			run_light.omni_attenuation = 1.8
+			run_light.position = Vector3(tube_x, 4.9, -8.4)
+			add_child(run_light)
+		else:
+			# The second one is dead and hanging by one end: the run stopped being
+			# maintained long before the collapse finished it.
+			block(Vector3(tube_x + 0.7, 5.5, -9.7), Vector3(1.0, 0.14, 0.3), "14110f")
+	# The board's own kit: a fire point by the door and the numbers over the box.
+	block(Vector3(11.2, 1.4, -9.86), Vector3(0.3, 0.6, 0.24), "7a2f24")
+	block(Vector3(11.2, 1.72, -9.8), Vector3(0.22, 0.12, 0.18), "141210")
+	var point := Label3D.new()
+	point.text = "14-B"
+	point.font_size = 28
+	point.pixel_size = 0.0026
+	point.position = Vector3(6.0, 3.16, -9.84)
+	point.modulate = Color("cfd4c4")
+	point.outline_size = 0
+	add_child(point)
 	# The access door, warped open and never closed again.
 	for side in [-1.0, 1.0]:
 		block(Vector3(14.0, 1.3, -10.0 + side * 0.86), Vector3(0.16, 2.6, 0.14), "3a3c34")

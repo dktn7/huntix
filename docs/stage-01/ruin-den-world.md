@@ -41,6 +41,11 @@ afterwards.
 - **A hand lamp on the floor** by the door, still lit, dropped rather than put down.
 - **A caged lamp over the mouth of the run**, still burning: the only city light that
   reaches this far in, and what makes the entrance legible at all.
+- **A cable tray over the conduit**, carrying the run's bundles with droppers into the
+  boxes, and the board's own `14-B` stencilled over the junction box.
+- **Two service tubes**, one still working and one dead and hanging by a single end:
+  the stretch was powered, and then it was not.
+- **A fire point by the door** — the board's own kit, still on the wall.
 
 ### 2. The seal they gave up on (x 24 to 34)
 
