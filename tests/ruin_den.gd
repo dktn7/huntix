@@ -82,7 +82,13 @@ func check_place() -> void:
 	verify(rescue != null and rescue.get_child_count() == 13, "a second set of prints comes in after them and stops short")
 	verify(named("RescueHatBrim") == 2, "two helmets of theirs lie where the search ended")
 	verify(city.get_node_or_null("DaylightCrack") != null, "one crack in the roof lets the city's daylight in")
-	verify(named("DaylightShaft") == 3, "the daylight falls in a shaft, not a pane: three nested frustums")
+	var crack: Node = city.get_node_or_null("DaylightCrack")
+	var shafts := 0
+	if crack != null:
+		for child in crack.get_children():
+			if str(child.name).begins_with("DaylightShaft"):
+				shafts += 1
+	verify(shafts == 3, "the daylight falls in a shaft, not a pane: three nested frustums")
 	verify(city.get_node_or_null("Drain") != null and city.get_node("Drain/Drip") is CPUParticles3D,
 		"a floor drain still drips: the city above never stopped sending water down")
 
