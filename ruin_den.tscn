@@ -28,6 +28,14 @@
 [sub_resource type="ShaderMaterial" id="Rim"]
 shader = ExtResource("5")
 shader_parameter/sheet = ExtResource("4")
+shader_parameter/rim_color = Color(0.98, 0.42, 0.16, 1)
+shader_parameter/bounce_color = Color(0.28, 0.38, 0.55, 1)
+shader_parameter/rim_strength = 0.85
+shader_parameter/bounce_strength = 0.6
+shader_parameter/exposure = 1.02
+shader_parameter/ink_width = 4.0
+shader_parameter/tint = Color(1.08, 0.94, 0.84, 1)
+shader_parameter/ink_color = Color(0.06, 0.045, 0.035, 1)
 [sub_resource type="BoxShape3D" id="Deck"]
 size = Vector3(144, 0.4, 25)
 [sub_resource type="CapsuleShape3D" id="Body"]
