@@ -79,7 +79,8 @@ godot --headless --fixed-fps 60 --script tests/ruin_den.gd
 
 - The Ruin Den is the only zone on it. City Breach still builds its own geometry, so
   the spec does not describe it yet.
-- `ceiling` and `threshold` are in the spec and in the shell, but the props and lights
-  are still placed at fixed heights rather than read from the section.
+- `ceiling` and `threshold` are honoured now: each section gets its own roof height,
+  its own floor collider at its own level, and its torches at that level and wall.
+  What is still fixed is the props' own heights, which belong to the detail pass.
 - There is no authoring tool: the spec is edited by hand. A viewport that writes it
   would be the next step if the layout work keeps growing.

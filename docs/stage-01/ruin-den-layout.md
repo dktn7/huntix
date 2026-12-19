@@ -42,9 +42,9 @@ and the floor changes without the hunter ever stepping into geometry.
 
 ## What this does not do yet
 
-- **Height.** Every section has the same roof. Varying it is the next layout lever:
-  the seal should be low enough to feel like a drain, the collapse high enough to
-  see the daylight fall.
+- **Height.** The roof height now comes from each section in the spec — the seal is
+  the lowest at 6.0 and the collapse the highest at 9.4 — but nothing is built to
+  use that height yet: no beams, no lowering ceiling, no shaft in the collapse.
 - **Turns.** It is still one straight run. A bend, or a chamber that opens sideways,
   would break the corridor feeling more than any prop can.
 - **Thresholds.** The changes between sections are gradual. Sharp thresholds — a

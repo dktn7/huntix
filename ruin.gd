@@ -110,6 +110,20 @@ func _build_tunnel() -> void:
 	# hunter and the shot that spawns behind him both stand on that floor.
 	# The shell is the layout's: one floor, one wall line and one roof per section.
 	ZoneLayout.shell(layout, block, {"earth": EARTH, "earth_dark": EARTH_DARK, "stone": STONE})
+	# ...and so is the ground he stands on. One collider per section at that
+	# section's own level, so a step down into the wet stretch is a step and not a
+	# hunter standing above his own feet.
+	for section in sections:
+		var body := StaticBody3D.new()
+		body.name = "Floor_%s" % section.name
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(section.x1 - section.x0, 0.4, section.south - section.north + 2.4)
+		shape.shape = box
+		body.add_child(shape)
+		body.position = Vector3((section.x0 + section.x1) * 0.5, section.threshold - 0.2,
+			(section.north + section.south) * 0.5)
+		add_child(body)
 	# Cracked stone plates on top, so the floor is not one flat colour.
 	for i in 70:
 		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
@@ -663,37 +677,47 @@ func _build_light() -> void:
 	# its own smoke mark above it. This is the zone's light rather than a cheat — the
 	# pools are where torches were hung, and the dark between them is what makes the
 	# pools mean anything.
-	for i in 9:
-		var tx := -14.0 + i * 15.5
-		var plate = block(Vector3(tx, 2.55, -9.78), Vector3(0.5, 0.62, 0.12), "2a2620")
-		plate.name = "TorchBracket%d" % i
-		var arm = block(Vector3(tx, 2.4, -9.32), Vector3(0.14, 0.14, 0.6), "2a2620")
-		arm.rotation.x = 0.3
-		block(Vector3(tx, 2.72, -9.1), Vector3(0.26, 0.1, 0.26), "6b5a2e")
-		var flame := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.02
-		cone.bottom_radius = 0.16
-		cone.height = 0.44
-		var flame_mat := StandardMaterial3D.new()
-		flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flame_mat.albedo_color = Color("ffb057")
-		cone.material = flame_mat
-		flame.mesh = cone
-		flame.position = Vector3(tx, 2.98, -9.1)
-		flame.name = "TorchFlame%d" % i
-		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(flame)
-		var torch := OmniLight3D.new()
-		torch.name = "Torch%d" % i
-		torch.position = Vector3(tx, 3.0, -9.0)
-		torch.light_color = Color("ff9a3c")
-		torch.light_energy = 3.4
-		torch.omni_range = 10.5
-		torch.omni_attenuation = 1.7
-		add_child(torch)
-		torches.append({"light": torch, "flame": flame, "seed": 1.7 * i})
-		block(Vector3(tx, 4.4, -9.85), Vector3(0.7, 2.4, 0.06), "17140f")
+	var torch_gap := float(layout.get("lights", {}).get("torch_spacing", 15.5))
+	var torch_h := float(layout.get("lights", {}).get("torch_height", 2.55))
+	var torch_inset := float(layout.get("lights", {}).get("torch_offset_from_wall", 1.1))
+	for section in sections:
+		var wall := float(section.north)
+		var ty: float = torch_h + float(section.threshold)
+		var s_x := float(section.x0) + 6.0
+		while s_x < float(section.x1) - 3.0:
+			var i := torches.size()
+			var tx := s_x
+			var plate = block(Vector3(tx, ty, wall + 0.12), Vector3(0.5, 0.62, 0.12), "2a2620")
+			plate.name = "TorchBracket%d" % i
+			var arm = block(Vector3(tx, ty - 0.15, wall + torch_inset * 0.5),
+				Vector3(0.14, 0.14, torch_inset * 0.6), "2a2620")
+			arm.rotation.x = 0.3
+			block(Vector3(tx, ty + 0.17, wall + torch_inset), Vector3(0.26, 0.1, 0.26), "6b5a2e")
+			var flame := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.02
+			cone.bottom_radius = 0.16
+			cone.height = 0.44
+			var flame_mat := StandardMaterial3D.new()
+			flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			flame_mat.albedo_color = Color("ffb057")
+			cone.material = flame_mat
+			flame.mesh = cone
+			flame.position = Vector3(tx, ty + 0.43, wall + torch_inset)
+			flame.name = "TorchFlame%d" % i
+			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(flame)
+			var torch := OmniLight3D.new()
+			torch.name = "Torch%d" % i
+			torch.position = Vector3(tx, ty + 0.45, wall + torch_inset)
+			torch.light_color = Color("ff9a3c")
+			torch.light_energy = 3.4
+			torch.omni_range = 10.5
+			torch.omni_attenuation = 1.7
+			add_child(torch)
+			torches.append({"light": torch, "flame": flame, "seed": 1.7 * i})
+			block(Vector3(tx, ty + 1.85, wall - 0.05), Vector3(0.7, 2.4, 0.06), "17140f")
+			s_x += torch_gap
 	dust = CPUParticles3D.new()
 	dust.name = "Dust"
 	dust.amount = 20
