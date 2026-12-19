@@ -31,8 +31,10 @@ const IDLE := "idle"
 const RUNNING := "running"
 const WON := "won"
 const LOST := "lost"
-## Enemies per wave, in order. The kinds are the archetypes of the design
-## notes: grunts pressure, the ranged unit holds distance, the bruiser tanks.
+## Enemies per wave, in order, for zone 1 — the set the design notes authored:
+## grunts pressure, the ranged unit holds distance, the bruiser tanks. The waves a
+## run actually fields come from `ZoneContent.waves_for(zone)`, and this constant
+## stays as the zone 1 row other code reads.
 const WAVES := [
 	[&"grunt", &"grunt", &"grunt", &"grunt"],
 	[&"grunt", &"grunt", &"grunt", &"ranged"],
@@ -62,9 +64,12 @@ const ELEMENT_BY_ZONE := {
 	3: Elements.VOID,
 	4: Elements.LIGHTNING,
 }
-## Sum of the enemies in WAVES plus the zone boss.
+## Kills zone 1 asks for, for the callers that cannot reach a live stage. A run
+## reads `kill_total()`, which sums the zone's own waves, its husks and its boss.
 const TOTAL := 12
-## Boss scene used after the last wave.
+## Boss scene used after the last wave when the zone has none of its own.
+## `ZoneContent.boss_scene_for()` decides per zone. ZARTH is built for the Ruin
+## Den; KIBAD and THYXIS are designed and not built, so those zones end on VRAEL.
 const BOSS_SCENE := preload("res://vrael.tscn")
 ## Where the boss enters the lane, deep on the right side.
 const BOSS_SPAWN := Vector3(11.2, 0.0, -0.6)
@@ -343,7 +348,7 @@ func _physics_process(dt: float) -> void:
 		if player.position.x < block_x + BLOCK - 10 or not player.get("alive") or not (player as CharacterBody3D).is_on_floor():
 			return
 		_set_block(wave)
-		if wave < WAVES.size():
+		if wave < waves().size():
 			_next_wave()
 		else:
 			_waiting_for_boss = true
@@ -374,11 +379,11 @@ func _physics_process(dt: float) -> void:
 
 func _next_wave() -> void:
 	wave += 1
-	if wave > WAVES.size():
+	if wave > waves().size():
 		_finish(true)
 		return
 	var points := _points()
-	var kinds: Array = WAVES[wave - 1].duplicate()
+	var kinds: Array = waves()[wave - 1].duplicate()
 	# Husks are added to the wave rather than woven into it, so the authored set
 	# keeps its order and zone 1 keeps its count.
 	for husk in int(HUSKS_BY_ZONE.get(zone, 0)):
@@ -391,7 +396,7 @@ func _next_wave() -> void:
 		entry["breed"] = EnemyBreed.CORRUPTION if i >= kinds.size() - corrupted else breed
 		_queue.append(entry)
 	_spawn_timer = 0.0
-	wave_started.emit(wave, WAVES.size(), kinds.size())
+	wave_started.emit(wave, waves().size(), kinds.size())
 	changed.emit()
 
 
@@ -464,7 +469,7 @@ func _on_enemy_died(_source: Node, enemy: Enemy) -> void:
 			route_open = true
 			player.set("exit_open",true)
 			changed.emit()
-		elif wave >= WAVES.size():
+		elif wave >= waves().size():
 			if boss == null and not _waiting_for_boss:
 				_waiting_for_boss = true
 				_boss_timer = boss_gap
@@ -509,7 +514,8 @@ func _finish(won: bool) -> void:
 	if magic:
 		magic.end_clone()
 	_clear_enemies()
-	_clear_boss()
+	# A boss that dies in place keeps its body: its death is the presentation.
+	_clear_boss(won and boss != null and boss.stays_on_death)
 	changed.emit()
 	finished.emit(won)
 
@@ -588,14 +594,15 @@ func open_zone(id: StringName, at: Vector3, credit: Node3D = null, mult: float =
 # The shot freezes Dabik, so playback and skip resolve the same mark.
 func boss_entry_point() -> Vector3:
 	if player == null:
-		return BOSS_SPAWN
+		return boss_spawn()
 	return Vector3.RIGHT * block_x + _local_entry(player.position - Vector3.RIGHT * block_x)
 
 
 func _local_entry(local: Vector3) -> Vector3:
 	var feet := Vector3(local.x,0,local.z)
-	if feet.distance_to(BOSS_SPAWN) >= 3.8:
-		return BOSS_SPAWN
+	var spawn := boss_spawn()
+	if feet.distance_to(spawn) >= 3.8:
+		return spawn
 	# Step past a hunter camping the shutter, leaving a dodge window.
 	var alternate := Vector3(9.2,0,2.7)
 	if alternate.distance_to(feet) < 3.8:
@@ -608,7 +615,7 @@ func _local_entry(local: Vector3) -> Vector3:
 func _spawn_boss() -> void:
 	if boss != null or state != RUNNING:
 		return
-	var b := BOSS_SCENE.instantiate() as Boss
+	var b := boss_scene().instantiate() as Boss
 	if b == null:
 		return
 	get_parent().add_child(b)
@@ -618,7 +625,7 @@ func _spawn_boss() -> void:
 	b.bounds.end = Vector2(b.bounds.end.x, director.bounds.end.y - 0.2)
 	b.global_position = boss_entry_point()
 	b.target = player
-	if player:
+	if player and b.body != null:
 		b.body.flip_h = true  # Match the landing when the hunter is directly above or below.
 		SpriteSheet.face(b.body, player.global_position.x - b.global_position.x)
 	b.stage = self
@@ -654,11 +661,34 @@ func _on_boss_died(_source: Node) -> void:
 	_finish(true)
 
 
-func _clear_boss() -> void:
+func _clear_boss(keep_body := false) -> void:
 	if boss != null and is_instance_valid(boss):
+		if keep_body:
+			return
 		boss.dismiss()
 		boss.queue_free()
 	boss = null
+
+
+## Waves this run fields, from the zone's own row in `ZoneContent`.
+func waves() -> Array:
+	return ZoneContent.waves_for(zone)
+
+
+## Boss that ends this zone: its own when one is built, VRAEL until then.
+func boss_scene() -> PackedScene:
+	return ZoneContent.boss_scene_for(zone) if ZoneContent.boss_scene_for(zone) != null else BOSS_SCENE
+
+
+## Where this zone's boss walks in.
+func boss_spawn() -> Vector3:
+	var spawn = ZoneContent.boss_spawn_for(zone)
+	return spawn if spawn is Vector3 else BOSS_SPAWN
+
+
+## Kills this zone asks for: its waves, its husks and its boss.
+func kill_total() -> int:
+	return ZoneContent.kill_total(zone, int(HUSKS_BY_ZONE.get(zone, 0)))
 
 
 ## Element this zone speaks in, from `ELEMENT_BY_ZONE`. Unknown zones read as

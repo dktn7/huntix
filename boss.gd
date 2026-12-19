@@ -34,8 +34,10 @@ signal charge_ended(start: Vector3, end: Vector3)
 ## Behaviour state.
 enum State { IDLE, TELEGRAPH, CHARGE, RECOVER, DEAD }
 
-const DISPLAY_NAME := "VRAEL"
-const DISPLAY_TITLE := "FIRE BRUISER"
+## Name and title the HUD and the wave banner draw for this boss. A zone's own
+## boss sets its own in its scene instead of the interface hard-coding VRAEL.
+@export var display_name := "VRAEL"
+@export var display_title := "FIRE BRUISER"
 ## HP fraction where phase 2 starts.
 const PHASE_TWO_AT := 0.6
 ## Playfield the boss stays inside, in x and z.
@@ -99,6 +101,9 @@ var team := "enemy"
 var alive := true
 ## Archetype name for stage checks.
 var kind := &"boss"
+## True when the body has to stay where it fell: the Ruin Den's boss is the ruin
+## settling, and the rubble that was him is meant to be walked out through.
+var stays_on_death := false
 ## Flat unit vector toward the target.
 var direction := Vector3.LEFT
 ## Current phase, 1 or 2.
@@ -144,9 +149,11 @@ var _swing := EnemyAttack.new()
 var _lane: MeshInstance3D
 var _lane_material: StandardMaterial3D
 
-@onready var health: Health = $Health
-@onready var body: AnimatedSprite3D = $Body
-@onready var shape: CollisionShape3D = $CollisionShape3D
+# A boss built out of geometry rather than a sprite sheet has no `Body`: every
+# use of it is guarded, so the cast is optional.
+@onready var health: Health = get_node_or_null("Health") as Health
+@onready var body: AnimatedSprite3D = get_node_or_null("Body") as AnimatedSprite3D
+@onready var shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 
 
 func _ready() -> void:

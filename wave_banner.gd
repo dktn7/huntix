@@ -56,8 +56,8 @@ func _on_wave_started(index: int, total_waves: int, _count: int) -> void:
 
 func _on_boss_started(started: Boss) -> void:
 	boss_mode = true
-	boss_name = Boss.DISPLAY_NAME
-	boss_title = Boss.DISPLAY_TITLE
+	boss_name = started.display_name
+	boss_title = started.display_title
 	wave = 0
 	time = 0.0
 	active = true

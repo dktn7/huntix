@@ -119,7 +119,7 @@ func _on_paused_changed(value: bool):
 func _refresh_stage():
 	if stage == null:
 		return
-	var total: int = Stage.WAVES.size()
+	var total: int = stage.waves().size()
 	if stage.state == Stage.IDLE:
 		stage_wave = ""
 	elif stage.route_open:
@@ -128,7 +128,7 @@ func _refresh_stage():
 		stage_wave = "BOSS FIGHT"
 	else:
 		stage_wave = "WAVE %d / %d" % [clampi(stage.wave, 1, total), total]
-	stage_kills = "KILLS %d / %d" % [stage.kills, Stage.TOTAL]
+	stage_kills = "KILLS %d / %d" % [stage.kills, stage.kill_total()]
 	stage_downs = "DOWNS %d / %d" % [stage.deaths, stage.max_deaths]
 	stage_time = "TIME %s" % clock_text(stage.elapsed)
 	queue_redraw()
@@ -199,8 +199,8 @@ func _on_cards_offered(_choices: Array, _level: int):
 
 func _on_boss_started(started: Boss):
 	boss = started
-	boss_name = Boss.DISPLAY_NAME
-	boss_title = Boss.DISPLAY_TITLE
+	boss_name = started.display_name
+	boss_title = started.display_title
 	boss_phase = started.phase
 	boss_ratio = 1.0
 	if started.health:
@@ -243,7 +243,7 @@ func _on_stage_finished(won: bool):
 		taken = roundi(stage.stats.damage_taken)
 		gained = stage.stats.essence_earned
 	result_lines = PackedStringArray([
-		"KILLS %d / %d" % [stage.kills, Stage.TOTAL],
+		"KILLS %d / %d" % [stage.kills, stage.kill_total()],
 		"TIME %s" % clock_text(stage.elapsed),
 		"DOWNS %d / %d" % [stage.deaths, stage.max_deaths],
 		"DAMAGE DEALT %d" % dealt,

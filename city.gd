@@ -3,12 +3,20 @@ extends Node3D
 @onready var hunter = $Dabik
 @onready var camera: Camera3D = $Camera
 var skyline := Sprite3D.new()
+var sky_grade: MeshInstance3D
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
 var asphalt := ShaderMaterial.new()
 var surfaces := {}
 @onready var normal_lens: float = camera.size
 var breakaway: Array[Node3D] = []
+
+## The lens the Ruin Den proved: perspective instead of orthographic, framed at the
+## height the rig already asks for, so the street has depth without the follow logic
+## being rewritten. Set false to go back to the orthographic camera exactly as it was.
+@export var perspective := true
+const LENS_FOV := 32.0
+const LENS_PITCH := 24.0
 
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	var obj := MeshInstance3D.new()
@@ -31,6 +39,9 @@ func _ready():
 	hunter.ground_contact.connect(surface_contact)
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 17
+	if perspective:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = LENS_FOV
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("211d2c")
@@ -44,6 +55,8 @@ func _ready():
 	skyline.position = Vector3(0, -3.3, -14)
 	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skyline)
+	if perspective:
+		_build_sky()
 	var road = block(Vector3(0,-0.2,0),Vector3(11,0.4,36),"737693")
 	asphalt.shader = preload("res://asphalt.gdshader")
 	asphalt.set_shader_parameter("road",preload("res://art/road.jpg"))
@@ -134,7 +147,22 @@ func _duel_frame(boss_at: Vector3, weight: float):
 	var center := (high+low)*.5+.035*camera.size
 	var y := lerpf(camera.position.dot(up),center,weight)
 	y = clampf(y,high-.37*camera.size,low+.43*camera.size)
-	camera.position = Vector3(x,13.92,(y-13.92*up.y)/up.z)
+	var framed := Vector3(x,13.92,(y-13.92*up.y)/up.z)
+	if perspective:
+		# A perspective duel frame is not the orthographic one moved back: the two
+		# subjects have to fit at their own sizes. Work out the span they need and
+		# the distance that span implies, then ease onto it.
+		var low_pt := minf(p.y, boss_at.y)
+		var high_pt := maxf(p.y + 3.25, boss_at.y + 5.35)
+		var need := maxf((absf(p.x - boss_at.x) + 6.0) / aspect, (high_pt - low_pt) / 0.73)
+		var duel_focus := Vector3((p.x + boss_at.x) * 0.5, (low_pt + high_pt) * 0.5,
+			(p.z + boss_at.z) * 0.5)
+		var duel_distance := need / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+		var place := duel_focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)),
+			cos(deg_to_rad(LENS_PITCH))) * duel_distance
+		camera.position = camera.position.lerp(place, weight)
+	else:
+		camera.position = framed
 	_sync_skyline()
 
 func _frame_entrance(boss: Boss):
@@ -153,6 +181,22 @@ func arrival_view(t: float, shake: Vector3):
 func _process(dt):
 	follow_hunter(1-exp(-6*dt))
 
+## Where a perspective camera has to sit to frame what the orthographic rig framed:
+## keep its aim, and move the distance back until that framing is the same size.
+func lens_target(ortho_position: Vector3, size: float) -> Vector3:
+	if not perspective:
+		return ortho_position
+	var fwd := Vector3(0.0, -sin(deg_to_rad(LENS_PITCH)), -cos(deg_to_rad(LENS_PITCH)))
+	if absf(fwd.y) < 0.001:
+		return ortho_position
+	var t := (2.1 - ortho_position.y) / fwd.y
+	if t <= 0.0:
+		return ortho_position
+	var focus := ortho_position + fwd * t
+	var distance := maxf(size, 1.0) / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	return focus - fwd * distance
+
+
 func follow_hunter(weight: float):
 	var p: Vector3 = hunter.position
 	shade.position = Vector3(p.x,0.017,p.z)
@@ -168,10 +212,62 @@ func follow_hunter(weight: float):
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	var bound := maxf(0,17.8-half_width)
 	var target := Vector3(clampf(p.x,-bound,3*Stage.BLOCK+bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
-	camera.position = camera.position.lerp(target,weight)
+	camera.position = camera.position.lerp(lens_target(target, camera.size),weight)
 	_sync_skyline()
 
+## A painted strip is four screens wide and one tall: it is the horizon, not the
+## whole sky. This puts a graded sky behind it so the frame's upper air is colour
+## rather than stretched artwork, which is what made the backdrop read as thin.
+func _build_sky() -> void:
+	var plane := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(520.0, 300.0)
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	grad.colors = PackedColorArray([
+		Color("141220"), Color("402a2c"), Color("8a4a30")])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 8
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_LINEAR
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.disable_receive_shadows = true
+	quad.material = mat
+	plane.mesh = quad
+	plane.name = "SkyGrade"
+	plane.position = Vector3(0, 30, -80)
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plane)
+	sky_grade = plane
+
+
 func _sync_skyline():
+	if perspective:
+		# A perspective camera sizes the backdrop by distance, so the painted layer
+		# is put on a plane far behind the street and scaled to fill the frame at
+		# that distance. Its own slow lateral drift is what sells the parallax.
+		var fwd := -camera.global_transform.basis.z
+		var plane_z := -46.0
+		var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
+		var horizon := camera.position + fwd * travel
+		var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(LENS_FOV) * 0.5)
+		var texture_h := float(maxi(skyline.texture.get_height(), 1))
+		# Twice the frame's height: the strip is four screens wide, so covering more of
+		# the frame vertically is what puts more of the painting on screen, and more
+		# texels on screen is what stops it reading as stretched artwork.
+		skyline.pixel_size = maxf(visible_h * 0.95 / texture_h, 0.001)
+		skyline.position = Vector3(camera.position.x - fmod(maxf(camera.position.x, 0), 36.0) * 0.05,
+			horizon.y, plane_z)
+		if sky_grade != null:
+			# The grade sits behind the painting and carries the air above the
+			# horizon, so the strip only has to be the skyline itself.
+			sky_grade.position = Vector3(camera.position.x, horizon.y + visible_h * 0.55, plane_z - 30.0)
+		return
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
 	skyline.position.x = camera.position.x - fmod(maxf(camera.position.x,0),36.0)*.05

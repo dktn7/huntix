@@ -138,6 +138,12 @@ func tick(player_position: Vector3) -> void:
 ## Enemies per kind, nearest first, each on its own slot.
 func _assign(kind: StringName, members: Array, previous: Dictionary) -> void:
 	var angles: Array = RINGS.get(kind, RINGS[&"grunt"])
+	# A roster can carry more of a kind than its authored ring has slots - the
+	# Spire's last wave brings three casters - and an enemy with no slot walks to
+	# the player instead of holding its range. Spread them evenly when that
+	# happens, keeping the authored ring for the authored counts.
+	if members.size() > angles.size():
+		angles = _ring(members.size())
 	var used := {}
 	var placed: Array = []
 	var sorted := members.duplicate()
@@ -185,6 +191,16 @@ func _assign(kind: StringName, members: Array, previous: Dictionary) -> void:
 		var chosen := _point(enemy, angles[best])
 		placed.append(chosen)
 		_slots[enemy] = chosen
+
+
+## Evenly spaced angles for `count` bodies around the player. Used only when a
+## roster outgrows the authored ring, so the authored formations do not move.
+func _ring(count: int) -> Array:
+	var out := []
+	var step := TAU / float(maxi(1, count))
+	for i in count:
+		out.append(step * float(i))
+	return out
 
 
 ## Distance from `point` to the nearest point already placed. INF when none.
