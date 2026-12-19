@@ -751,20 +751,6 @@ func _behind(focus: Vector3, distance: float) -> Vector3:
 	return focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)), cos(deg_to_rad(LENS_PITCH))) * distance
 
 
-## Kept for the aim conversions the entrance does on its own.
-func _aim_from_size(weight: float) -> void:
-	var fwd := -camera.global_transform.basis.z
-	if absf(fwd.y) > 0.001:
-		var t := (1.15 - camera.global_position.y) / fwd.y
-		if t > 0.0:
-			# The shared duel frame already eased this frame's framing, so the
-			# distance is set rather than eased again: easing here would fight it
-			# every frame and make the result depend on frame rate.
-			var focus := camera.global_position + fwd * t
-			var distance := maxf(camera.size, 1.0) / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
-			camera.position = focus - fwd * distance
-
-
 func _process(dt):
 	# The wall reveal holds the camera on the far wall while Zarth stands up.
 	if not hold_camera:
