@@ -145,7 +145,21 @@ func _duel_frame(boss_at: Vector3, weight: float):
 	var y := lerpf(camera.position.dot(up),center,weight)
 	y = clampf(y,high-.37*camera.size,low+.43*camera.size)
 	var framed := Vector3(x,13.92,(y-13.92*up.y)/up.z)
-	camera.position = lens_target(framed, camera.size) if weight >= 1.0 else camera.position.lerp(lens_target(framed, camera.size), weight)
+	if perspective:
+		# A perspective duel frame is not the orthographic one moved back: the two
+		# subjects have to fit at their own sizes. Work out the span they need and
+		# the distance that span implies, then ease onto it.
+		var low_pt := minf(p.y, boss_at.y)
+		var high_pt := maxf(p.y + 3.25, boss_at.y + 5.35)
+		var need := maxf((absf(p.x - boss_at.x) + 6.0) / aspect, (high_pt - low_pt) / 0.73)
+		var duel_focus := Vector3((p.x + boss_at.x) * 0.5, (low_pt + high_pt) * 0.5,
+			(p.z + boss_at.z) * 0.5)
+		var duel_distance := need / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+		var place := duel_focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)),
+			cos(deg_to_rad(LENS_PITCH))) * duel_distance
+		camera.position = camera.position.lerp(place, weight)
+	else:
+		camera.position = framed
 	_sync_skyline()
 
 func _frame_entrance(boss: Boss):
