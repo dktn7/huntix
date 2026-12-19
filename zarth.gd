@@ -102,9 +102,20 @@ var shoves := 0
 var _wall_x := 0.0
 
 
+## The sheet from Flow, if it is in the project. Dropping the two files in is the
+## whole integration: nothing else needs to change, and until they exist he is the
+## geometry the design describes.
+const SHEET := "res://art/enemies/zarth-sheet.png"
+const SHEET_DATA := "res://art/enemies/zarth-sheet.json"
+
+
 func _ready() -> void:
 	display_name = "ZARTH"
 	display_title = "EARTH TANK"
+	if sheet_texture == null and ResourceLoader.exists(SHEET):
+		sheet_texture = load(SHEET)
+		if sheet_data.is_empty() and FileAccess.file_exists(SHEET_DATA):
+			sheet_data = SHEET_DATA
 	# The rubble stays; the hunters walk out through what used to be him.
 	stays_on_death = true
 	_build_body()
