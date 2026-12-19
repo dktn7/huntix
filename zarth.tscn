@@ -8,7 +8,7 @@ radius = 1.15
 height = 4.6
 
 [node name="Zarth" type="CharacterBody3D"]
-collision_layer = 1
+collision_layer = 2
 collision_mask = 0
 script = ExtResource("1")
 essence_reward = 240

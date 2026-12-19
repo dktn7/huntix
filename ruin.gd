@@ -715,32 +715,54 @@ func follow_hunter(weight: float) -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = LENS_FOV
 	if $Stage.boss_alive():
-		_duel_frame($Stage.boss.position, weight)
-		_aim_from_size(weight)
+		_duel_perspective($Stage.boss.position, weight)
 		return
 	var focus := Vector3(p.x, 2.1 + p.y * 0.32, p.z * 0.49)
 	var half := LENS_FRAME * get_viewport().get_visible_rect().size.aspect() * 0.5
 	var bound := maxf(0.0, 17.8 - half)
 	focus.x = clampf(focus.x, -bound, 3 * Stage.BLOCK + bound)
-	camera.position = camera.position.lerp(_behind(focus), weight)
+	var distance := LENS_FRAME / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	camera.position = camera.position.lerp(_behind(focus, distance), weight)
+
+
+## The duel frame in perspective. The shared version sizes the camera by
+## orthographic height and clamps in those units; here the same two subjects are
+## framed by working out the span they need and the distance that span implies, so
+## the hunter and the boss stay in one shot without the empty half a converted
+## orthographic frame leaves behind.
+func _duel_perspective(boss_at: Vector3, weight: float) -> void:
+	var p: Vector3 = hunter.position
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var low := minf(p.y, boss_at.y)
+	var high := maxf(p.y + 3.25, boss_at.y + 5.35)
+	var span := maxf((absf(p.x - boss_at.x) + 6.0) / aspect, (high - low) / 0.73)
+	var focus := Vector3((p.x + boss_at.x) * 0.5, (low + high) * 0.5, (p.z + boss_at.z) * 0.5)
+	var distance := span / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	camera.position = camera.position.lerp(_behind(focus, distance), weight)
+
+
+## The boss appearing is framed the same way, immediately rather than eased.
+func _frame_entrance(boss: Boss) -> void:
+	_duel_perspective(boss.position, 1.0)
 
 
 ## Where the camera sits to frame `focus` at the shared rig's height.
-func _behind(focus: Vector3) -> Vector3:
-	var distance := LENS_FRAME / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+func _behind(focus: Vector3, distance: float) -> Vector3:
 	return focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)), cos(deg_to_rad(LENS_PITCH))) * distance
 
 
-## The boss framing is set by the shared rig in orthographic units; keep its aim and
-## move it back to where that framing is the same size in perspective.
+## Kept for the aim conversions the entrance does on its own.
 func _aim_from_size(weight: float) -> void:
 	var fwd := -camera.global_transform.basis.z
 	if absf(fwd.y) > 0.001:
 		var t := (1.15 - camera.global_position.y) / fwd.y
 		if t > 0.0:
+			# The shared duel frame already eased this frame's framing, so the
+			# distance is set rather than eased again: easing here would fight it
+			# every frame and make the result depend on frame rate.
 			var focus := camera.global_position + fwd * t
 			var distance := maxf(camera.size, 1.0) / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
-			camera.position = camera.position.lerp(focus - fwd * distance, weight)
+			camera.position = focus - fwd * distance
 
 
 func _process(dt):
@@ -758,9 +780,13 @@ func _sync_skyline():
 	pass
 
 ## No gate arrival shot: hunters come down a shaft into the dark.
-func arrival_view(t: float, shake: Vector3):
-	camera.position = Vector3(0, 13.92, 27.406) + shake
-	camera.size = lerpf(7.9, normal_lens, smoothstep(0.4, 2.0, t))
+## Out of the reveal and onto the fight. The lens is a distance here, not a size,
+## so the opening wide shot is expressed as how far back it starts.
+func arrival_view(t: float, shake: Vector3) -> void:
+	var framing := smoothstep(0.4, 2.0, t)
+	_duel_perspective($Stage.boss_entry_point(), 1.0)
+	var opening := _behind(Vector3($Stage.block_x, 6.0, 0.0), LENS_FRAME * 2.1)
+	camera.position = opening.lerp(camera.position, framing) + shake
 
 func atmosphere():
 	pass

@@ -115,6 +115,24 @@ func _input(event: InputEvent) -> void:
 		complete()
 
 
+## This zone frames in perspective, where `size` is not a zoom. The shot's zoom is
+## expressed as a distance behind the same aim instead, so the reveal still pushes
+## in on the wall.
+func _lens() -> void:
+	var cam: Camera3D = world.camera
+	if cam == null or cam.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return
+	var fwd := -cam.global_transform.basis.z
+	if absf(fwd.y) < 0.001:
+		return
+	var t := (2.1 - cam.global_position.y) / fwd.y
+	if t <= 0.0:
+		return
+	var focus := cam.global_position + fwd * t
+	var distance := maxf(cam.size, 1.0) / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	cam.global_position = focus - fwd * distance
+
+
 func _physics_process(dt: float) -> void:
 	if not active:
 		return
@@ -123,6 +141,7 @@ func _physics_process(dt: float) -> void:
 	var k := smoothstep(0.0, 1.1, elapsed)
 	world.camera.position = camera_start.lerp(Vector3(focus_x, camera_start.y, camera_start.z), k)
 	world.camera.size = lerpf(camera_size, world.normal_lens * 1.55, k)
+	_lens()
 	if elapsed >= OPEN_AT:
 		_open()
 	if elapsed >= HOLD and not done:
