@@ -3,6 +3,7 @@ extends Node3D
 @onready var hunter = $Dabik
 @onready var camera: Camera3D = $Camera
 var skyline := Sprite3D.new()
+var sky_grade: MeshInstance3D
 var shade := MeshInstance3D.new()
 var rng := RandomNumberGenerator.new()
 var asphalt := ShaderMaterial.new()
@@ -54,6 +55,8 @@ func _ready():
 	skyline.position = Vector3(0, -3.3, -14)
 	skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skyline)
+	if perspective:
+		_build_sky()
 	var road = block(Vector3(0,-0.2,0),Vector3(11,0.4,36),"737693")
 	asphalt.shader = preload("res://asphalt.gdshader")
 	asphalt.set_shader_parameter("road",preload("res://art/road.jpg"))
@@ -212,6 +215,37 @@ func follow_hunter(weight: float):
 	camera.position = camera.position.lerp(lens_target(target, camera.size),weight)
 	_sync_skyline()
 
+## A painted strip is four screens wide and one tall: it is the horizon, not the
+## whole sky. This puts a graded sky behind it so the frame's upper air is colour
+## rather than stretched artwork, which is what made the backdrop read as thin.
+func _build_sky() -> void:
+	var plane := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(520.0, 300.0)
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	grad.colors = PackedColorArray([
+		Color("141220"), Color("402a2c"), Color("8a4a30")])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.width = 8
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_LINEAR
+	tex.fill_from = Vector2(0.5, 0.0)
+	tex.fill_to = Vector2(0.5, 1.0)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.disable_receive_shadows = true
+	quad.material = mat
+	plane.mesh = quad
+	plane.name = "SkyGrade"
+	plane.position = Vector3(0, 30, -80)
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plane)
+	sky_grade = plane
+
+
 func _sync_skyline():
 	if perspective:
 		# A perspective camera sizes the backdrop by distance, so the painted layer
@@ -223,9 +257,16 @@ func _sync_skyline():
 		var horizon := camera.position + fwd * travel
 		var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(LENS_FOV) * 0.5)
 		var texture_h := float(maxi(skyline.texture.get_height(), 1))
-		skyline.pixel_size = maxf(visible_h * 1.05 / texture_h, 0.001)
+		# Twice the frame's height: the strip is four screens wide, so covering more of
+		# the frame vertically is what puts more of the painting on screen, and more
+		# texels on screen is what stops it reading as stretched artwork.
+		skyline.pixel_size = maxf(visible_h * 0.95 / texture_h, 0.001)
 		skyline.position = Vector3(camera.position.x - fmod(maxf(camera.position.x, 0), 36.0) * 0.05,
 			horizon.y, plane_z)
+		if sky_grade != null:
+			# The grade sits behind the painting and carries the air above the
+			# horizon, so the strip only has to be the skyline itself.
+			sky_grade.position = Vector3(camera.position.x, horizon.y + visible_h * 0.55, plane_z - 30.0)
 		return
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
