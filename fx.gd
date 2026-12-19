@@ -346,7 +346,8 @@ static func projectile(parent: Node, element: StringName, from: Vector3, opts: D
 
 ## Jagged, branching lightning arc between world points `from` and `to`, added
 ## under `parent` at `from`. It is an additive `ImmediateMesh` with a wide soft
-## glow strip and a white-hot core, fades over `life` and frees itself. Use it
+## glow strip and a white-hot core, both turned to face the active camera so
+## the arc stays bold at any view angle; it fades over `life` and frees itself. Use it
 ## for zaps, chains and powered devices. Returns the mesh node, or null when
 ## `parent` is not in the scene tree, `element` is unknown or the span is too
 ## short to draw.
@@ -381,9 +382,10 @@ static func bolt(parent: Node, element: StringName, from: Vector3, to: Vector3, 
 		var wobble := side * rng.randf_range(-jitter, jitter) + up * rng.randf_range(-jitter * 0.22, jitter * 0.22)
 		points.append(span * t + wobble * swell)
 	points.append(span)
+	var view := _view_dir(parent, from)
 	var mesh := ImmediateMesh.new()
-	_add_bolt_strip(mesh, points, width, Color(main, 0.45 * alpha), 2.0, true)
-	_add_bolt_strip(mesh, points, width, Color(hot.lerp(Color.WHITE, 0.55), alpha), 1.0, true)
+	_add_bolt_strip(mesh, points, width, Color(main, 0.45 * alpha), 3.0, true, view)
+	_add_bolt_strip(mesh, points, width, Color(hot.lerp(Color.WHITE, 0.55), alpha), 1.0, true, view)
 	var branches := clampi(int(o.branches), 0, 4)
 	for b in branches:
 		var origin: Vector3 = points[rng.randi_range(1, maxi(1, points.size() - 3))]
@@ -396,8 +398,8 @@ static func bolt(parent: Node, element: StringName, from: Vector3, to: Vector3, 
 			var t := float(j) / float(steps)
 			var p := origin + bdir * blen * t + side * rng.randf_range(-jitter, jitter) * 0.6 + up * rng.randf_range(-jitter * 0.2, jitter * 0.2)
 			branch_points.append(p)
-		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(main, 0.3 * alpha), 2.0, true)
-		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(hot.lerp(Color.WHITE, 0.55), 0.9 * alpha), 1.0, true)
+		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(main, 0.3 * alpha), 3.0, true, view)
+		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(hot.lerp(Color.WHITE, 0.55), 0.9 * alpha), 1.0, true, view)
 	var node := MeshInstance3D.new()
 	node.name = "FxBolt"
 	node.mesh = mesh
@@ -513,7 +515,9 @@ static func ribbon_material() -> StandardMaterial3D:
 
 
 ## Cached additive ribbon material for lights: rings, bolts, beams and trails.
-## Unshaded, double sided, vertex colour as albedo, blended as light.
+## Unshaded, double sided, vertex colour as albedo, blended as light. It draws
+## after ordinary transparent surfaces, so light ribbons sit on top of a ground
+## footprint instead of being dimmed by it.
 static func glow_ribbon_material() -> StandardMaterial3D:
 	if _glow_ribbon_material != null:
 		return _glow_ribbon_material
@@ -523,6 +527,7 @@ static func glow_ribbon_material() -> StandardMaterial3D:
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.vertex_color_use_as_albedo = true
+	material.render_priority = 2
 	_glow_ribbon_material = material
 	return _glow_ribbon_material
 
@@ -647,17 +652,28 @@ static func _flame_zone(host: CPUParticles3D, radius: float) -> void:
 	smoke.angular_velocity_max = 18.0
 
 
-## Shadow smear dressing: slow dark wisps and violet motes.
+## Shadow smear dressing: bright violet wisps that curl up out of the pool, and
+## additive violet motes rising through them.
 static func _shadow_zone(host: CPUParticles3D, radius: float) -> void:
 	var r := maxf(0.4, radius)
-	var wisps := _layer(host, "ShadowWisps", WISP, r * 0.5, false, _shadow_wisp_ramp(), 26, 1.4, _disc_points(r * 0.82, 20, 121))
+	# Bright violet smoke, not additive: it stays readable over the dark smear,
+	# the asphalt and the pale crossing stripes alike. The wisps start evenly
+	# across the pool, some already a little lifted, and climb well clear of the
+	# outline so they read as smoke rising off it.
+	var points := _spread_points(r * 0.84, 36, 121)
+	for i in points.size():
+		points[i].y = 0.12 + 0.5 * fmod(float(i) * 0.618, 1.0)
+	var wisps := _layer(host, "ShadowWisps", WISP, r * 0.66, false, _shadow_wisp_ramp(), 36, 1.5, points)
 	wisps.direction = Vector3.UP
-	wisps.spread = 20.0
-	wisps.gravity = Vector3(0.0, 0.2, 0.0)
-	wisps.initial_velocity_min = 0.35
-	wisps.initial_velocity_max = 1.1
-	wisps.angular_velocity_min = -40.0
-	wisps.angular_velocity_max = 40.0
+	wisps.spread = 16.0
+	wisps.gravity = Vector3(0.0, 0.25, 0.0)
+	wisps.initial_velocity_min = 0.65
+	wisps.initial_velocity_max = 1.7
+	wisps.scale_amount_min = 0.65
+	wisps.scale_amount_max = 1.05
+	wisps.scale_amount_curve = _curve([Vector2(0.0, 0.5), Vector2(0.4, 1.0), Vector2(1.0, 1.2)])
+	wisps.angular_velocity_min = -36.0
+	wisps.angular_velocity_max = 36.0
 	var motes := _layer(host, "ShadowMotes", DOT, maxf(0.055, r * 0.075), true, ramp(Elements.SHADOW, 0.95), 18, 1.15, _disc_points(r * 0.78, 18, 223))
 	motes.direction = Vector3.UP
 	motes.spread = 34.0
@@ -739,6 +755,21 @@ static func _layer(parent: Node, layer_name: String, shape: StringName, size: fl
 	return p
 
 
+## Evenly spread points across a disc of `radius` metres on the golden angle,
+## with a little seeded jitter, so a layer never clumps on one side.
+static func _spread_points(radius: float, count: int, seed_value: int) -> PackedVector3Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var points := PackedVector3Array()
+	var total := maxi(1, count)
+	var phase := rng.randf_range(0.0, TAU)
+	for i in total:
+		var angle := phase + float(i) * 2.39996323
+		var reach := radius * sqrt((float(i) + 0.5) / float(total)) * rng.randf_range(0.86, 1.0)
+		points.append(Vector3(cos(angle) * reach, 0.0, sin(angle) * reach))
+	return points
+
+
 ## Deterministic random points across a disc of `radius` metres, in the XZ
 ## plane. `seed` keeps every capture and test frame repeatable.
 static func _disc_points(radius: float, count: int, seed_value: int) -> PackedVector3Array:
@@ -789,10 +820,10 @@ static func _smoke_ramp() -> Gradient:
 
 
 static func _shadow_wisp_ramp() -> Gradient:
-	return _gradient([0.0, 0.15, 0.45, 0.75, 1.0], [
-		Color(0.14, 0.06, 0.26, 0.0), Color(0.3, 0.13, 0.55, 0.7),
-		Color(0.5, 0.26, 0.88, 0.55), Color(0.62, 0.34, 1.0, 0.28),
-		Color(0.6, 0.32, 1.0, 0.0),
+	return _gradient([0.0, 0.14, 0.45, 0.8, 1.0], [
+		Color(0.3, 0.13, 0.6, 0.0), Color(0.52, 0.28, 0.96, 0.82),
+		Color(0.64, 0.38, 1.0, 0.72), Color(0.74, 0.5, 1.0, 0.42),
+		Color(0.78, 0.55, 1.0, 0.0),
 	])
 
 
@@ -824,22 +855,39 @@ static func _aura_haze_ramp(element: StringName) -> Gradient:
 	])
 
 
-## Draws one ribbon strip of a bolt: a tapered band around `points`, on the
-## horizontal side perpendicular to the strip. Used twice per path for the glow
-## and the core.
-static func _add_bolt_strip(mesh: ImmediateMesh, points: Array[Vector3], width: float, color: Color, width_scale: float, taper: bool) -> void:
+## Direction from world point `at` to the active camera, so a bolt strip can
+## turn its face to the viewer. Zero when there is no camera to face.
+static func _view_dir(parent: Node, at: Vector3) -> Vector3:
+	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return Vector3.ZERO
+	var cam := parent.get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector3.ZERO
+	var view := cam.global_position - at
+	return view.normalized() if view.length() > 0.05 else Vector3.ZERO
+
+
+## Draws one ribbon strip of a bolt: a band around `points` that narrows to a
+## point at both ends when `taper` is on, so a bolt never ends in a blunt cut.
+## It lies on the side that faces `view` (the direction to the camera), so the
+## strip shows its full width; it falls back to the horizontal side when `view`
+## is zero or end-on. Used twice per path for the glow and the core.
+static func _add_bolt_strip(mesh: ImmediateMesh, points: Array[Vector3], width: float, color: Color, width_scale: float, taper: bool, view: Vector3 = Vector3.ZERO) -> void:
 	if points.size() < 2:
 		return
 	var last := points.size() - 1
 	var strip_dir := (points[last] - points[0]).normalized()
-	var side := strip_dir.cross(Vector3.UP)
+	var side := strip_dir.cross(view)
+	if side.length() < 0.05:
+		side = strip_dir.cross(Vector3.UP)
 	if side.length() < 0.05:
 		side = Vector3.RIGHT
 	side = side.normalized()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, glow_ribbon_material())
 	for i in points.size():
 		var t := float(i) / float(last)
-		var half := width * width_scale * 0.5 * (lerpf(1.0, 0.3, t) if taper else 1.0)
+		var shape := (0.22 + 0.78 * sin(t * PI)) if taper else 1.0
+		var half := width * width_scale * 0.5 * shape
 		mesh.surface_set_color(color)
 		mesh.surface_add_vertex(points[i] - side * half)
 		mesh.surface_set_color(color)

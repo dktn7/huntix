@@ -90,12 +90,12 @@ func _physics_process(_delta):
 			shot("fx-forms")
 		if wants("bare"):
 			shot("fx-bare")
-	elif tick == 22:
-		if wants("zones"):
-			shot("fx-zones")
 	elif tick == 24:
 		if wants("fire"):
 			shot("fx-fire")
-	elif tick == 26:
+	elif tick == 50:
+		if wants("zones"):
+			shot("fx-zones")
+	elif tick == 52:
 		quit(0)
 	return false

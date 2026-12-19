@@ -22,6 +22,7 @@ var zone_particles: CPUParticles3D
 var zone_host: Node3D
 var arcs_host: Node3D
 var arcs_node: Node3D
+var long_anchor: MeshInstance3D
 var start_point := Vector3.ZERO
 var end_point := Vector3.ZERO
 var arrival := []
@@ -110,6 +111,7 @@ func check_parts() -> void:
 	var glow_ribbon := Fx.glow_ribbon_material()
 	verify(glow_ribbon.blend_mode == BaseMaterial3D.BLEND_MODE_ADD and glow_ribbon.cull_mode == BaseMaterial3D.CULL_DISABLED and glow_ribbon.vertex_color_use_as_albedo, "the glow ribbon material blends as light and is double sided")
 	verify(Fx.glow_ribbon_material() == glow_ribbon and glow_ribbon != Fx.ribbon_material(), "the glow ribbon material is shared and separate from the alpha ribbon")
+	verify(glow_ribbon.render_priority > 0, "the glow ribbon draws after ordinary transparency so bolts stay bright over a ground footprint")
 
 
 func check_scene() -> void:
@@ -268,8 +270,18 @@ func check_after() -> void:
 	if arcs_node != null and arcs_node.get_child_count() > 0:
 		spawned_arc = arcs_node.get_child(0) as MeshInstance3D
 	verify(spawned_arc != null and spawned_arc.mesh is ImmediateMesh and spawned_arc.mesh.get_surface_count() >= 2, "each spawned arc is a glow and core bolt mesh that frees itself")
-	if arcs_host != null:
-		arcs_host.free()
+	var long_bolts := 0
+	if arcs_node != null:
+		for child in arcs_node.get_children():
+			if child.has_meta(&"anchor") and child.mesh is ImmediateMesh and child.get_aabb().size.length() >= 2.4:
+				long_bolts += 1
+	verify(long_bolts >= 1, "an arc field always keeps a long bright bolt alive across it")
+	verify(arcs_node != null and float(arcs_node.get("anchor_life")) > float(arcs_node.get("anchor_overlap")) and float(arcs_node.get("anchor_overlap")) > 0.0, "the long bolt carries over before it fades so the field never goes without one")
+	if arcs_node != null:
+		for child in arcs_node.get_children():
+			if child.has_meta(&"anchor"):
+				long_anchor = child as MeshInstance3D
+				break
 	zone_host.free()
 	verify(not is_instance_valid(zone_particles), "zone motes die with their host")
 	aura.queue_free()
@@ -277,6 +289,18 @@ func check_after() -> void:
 		impact.queue_free()
 	if is_instance_valid(burst_long):
 		burst_long.queue_free()
+
+
+func check_handover() -> void:
+	verify(not is_instance_valid(long_anchor), "a long bolt frees itself when its life ends")
+	var live := 0
+	if arcs_node != null:
+		for child in arcs_node.get_children():
+			if child.has_meta(&"anchor") and child.mesh is ImmediateMesh:
+				live += 1
+	verify(live >= 1, "a new long bolt takes over when the last one ends so one is always alive")
+	if arcs_host != null:
+		arcs_host.free()
 
 
 func _physics_process(_delta):
@@ -308,6 +332,9 @@ func _physics_process(_delta):
 		return false
 	if tick == 24:
 		check_after()
+		return false
+	if tick == 52:
+		check_handover()
 		print("CHECKS ", missed, " failed")
 		preload("res://tests/finish_run.gd").finish(self, bool(missed))
 	return false

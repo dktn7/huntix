@@ -13,7 +13,7 @@ gameplay are needed.
 | `elements.gd` | Element table: name, colour, hot tone, soft tone, status. |
 | `fx.gd` | `Fx`: the six forms, the six shapes, cached materials and defaults. |
 | `fx_projectile.gd` | `FxProjectile`: the node `Fx.projectile` builds. |
-| `fx_arcs.gd` | `FxArcs`: looping storm bolts under a lightning ground zone. |
+| `fx_arcs.gd` | `FxArcs`: looping storm bolts under a lightning ground zone, with one long bolt always alive. |
 | `fx_flames.gd` | `FlameField`: animated flame sheets under a flame ground zone. |
 | `fx_flame.gdshader` | Procedural camera-facing flame shader used by `FlameField`. |
 | `hazard.gdshader` | Inked ground footprint: one material per element. |
@@ -185,13 +185,15 @@ dressing as children, so it dies with the zone:
   by `fx_flame.gdshader` with licking, curling tongues that move with time; plus
   `FlameBody` tongue sprites, `FlameEmbers` rising additive sparks and
   `FlameSmoke` dark wisps.
-- **Shadow** — `ShadowWisps`: a low haze of violet smoke puffs around the
-  pool, and `ShadowMotes` additive violet specks rising through it.
+- **Shadow** — `ShadowWisps`: bright violet smoke puffs that curl up across
+  the pool and climb clear of its outline, and `ShadowMotes` additive violet
+  specks rising through them.
 - **Void** — `VoidWisps`: small dark-violet smoke curls lifting off the tear,
   and `VoidMotes` pale lilac additive specks.
 - **Lightning** — `StormSparks`: additive blue-white sparks snapping up from
-  the field, and `FxArcs` (`fx_arcs.gd`): looping `Fx.bolt` arcs across and
-  over the pool.
+  the field, and `FxArcs` (`fx_arcs.gd`): short `Fx.bolt` arcs across and over
+  the pool, plus one long bright bolt (`anchor_life`, 0.65 s) that is always
+  alive: the next one fires `anchor_overlap` seconds before the last fades.
 
 The footprint under it all is `hazard.gdshader`, one inked material per
 element (charred coal with glowing cracks, smoky shadow smear, black void well
@@ -217,8 +219,11 @@ end of the zone's life.
 
 Adds an additive `ImmediateMesh` under `parent` at world point `from`. It is a
 jagged, tapered, branching arc made of a soft coloured glow strip and a
-white-hot core strip, fades over `life` and frees itself. Use it for zaps,
-chains and powered devices; `FxArcs` uses it for storm zones.
+white-hot core strip. Both strips turn to face the active camera so the arc
+shows its full width from any angle, and the additive ribbon material draws
+after ordinary transparent surfaces, so a bolt stays bright on top of a ground
+footprint. The arc fades over `life` and frees itself. Use it for zaps, chains
+and powered devices; `FxArcs` uses it for storm zones.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -245,7 +250,7 @@ changing it).
 | `Fx.glow_material(element, shape, additive?)` | Billboard material of one sprite, tinted hot. |
 | `Fx.ramp(element, alpha)` | `Gradient`: hot, colour, soft, clear. |
 | `Fx.ribbon_material()` | Unshaded, double-sided, vertex-colour material for alpha ribbons. |
-| `Fx.glow_ribbon_material()` | The same, blended additively, for rings, bolts and beams. |
+| `Fx.glow_ribbon_material()` | The same, blended additively, for rings, bolts and beams; it draws after ordinary transparency so light ribbons sit on top of ground footprints. |
 
 Example: a slashing ribbon in the element's colour.
 

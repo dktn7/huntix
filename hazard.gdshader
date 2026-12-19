@@ -139,15 +139,15 @@ void fragment() {
 		float t = seconds;
 		float flow = fbm(p * 2.2 + vec2(t * .6, -t * .4));
 		float warp = fbm(p * 4.2 - vec2(t * .3, t * .45) + seed);
-		vec3 deep = mix(vec3(.03, .075, .18), fill.rgb * .32, .2 + .4 * warp);
-		col = mix(deep, fill.rgb * .5, smoothstep(.45, .8, flow) * .25);
+		vec3 deep = mix(vec3(.008, .02, .07), fill.rgb * .13, .2 + .4 * warp);
+		col = mix(deep, fill.rgb * .28, smoothstep(.45, .8, flow) * .3);
 		float inner = smoothstep(.55, .9, d) * (1. - smoothstep(.9, .99, d));
-		col = mix(col, fill.rgb * .75, inner * .25);
+		col = mix(col, fill.rgb * .42, inner * .25);
 		float lip_band = smoothstep(.87, .94, d) * (1. - smoothstep(.965, 1.01, d));
 		float jag = .2 + .8 * ridge(noise(vec2(ang * 13. + seed, t * .8)), 1.9);
 		col = mix(col, mix(fill.rgb * 1.2, hot.rgb, .72), lip_band * jag);
 		float flick = .92 + .08 * sin(t * 26. + r * 18.);
-		alpha = cover * clamp((.7 + .1 * warp + .1 * inner + .3 * lip_band * jag) * flick, 0., 1.);
+		alpha = cover * clamp((.84 + .08 * warp + .08 * inner + .26 * lip_band * jag) * flick, 0., 1.);
 	}
 	// Never touch the quad's own edge, or its cut shows as a rectangle.
 	alpha *= 1. - smoothstep(.94, 1., max(abs(p.x), abs(p.y)));
