@@ -213,6 +213,20 @@ func follow_hunter(weight: float):
 	_sync_skyline()
 
 func _sync_skyline():
+	if perspective:
+		# A perspective camera sizes the backdrop by distance, so the painted layer
+		# is put on a plane far behind the street and scaled to fill the frame at
+		# that distance. Its own slow lateral drift is what sells the parallax.
+		var fwd := -camera.global_transform.basis.z
+		var plane_z := -46.0
+		var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
+		var horizon := camera.position + fwd * travel
+		var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(LENS_FOV) * 0.5)
+		var texture_h := float(maxi(skyline.texture.get_height(), 1))
+		skyline.pixel_size = maxf(visible_h * 1.05 / texture_h, 0.001)
+		skyline.position = Vector3(camera.position.x - fmod(maxf(camera.position.x, 0), 36.0) * 0.05,
+			horizon.y, plane_z)
+		return
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	skyline.pixel_size = maxf(.020*maxf(1,camera.size/normal_lens),(half_width+2.3)/1024)
 	skyline.position.x = camera.position.x - fmod(maxf(camera.position.x,0),36.0)*.05
