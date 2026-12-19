@@ -74,5 +74,11 @@
     "torch_first_x": -14.0,
     "torch_height": 2.55,
     "torch_offset_from_wall": 1.1
+  },
+  "backdrop": {
+    "texture": "res://art/ruin-den-bg.webp",
+    "note": "Painted backdrop from Flow. Until the file exists the zone renders without it; drop the file in and it is used.",
+    "plane_z": -52.0,
+    "parallax": 0.12
   }
 }

@@ -57,8 +57,8 @@ var leaving := false
 ## the tunnel's layers read as stacked cut-outs. This zone frames the same size in
 ## perspective instead — same pitch, same framing height, real depth — and the
 ## distance is derived from that height so the size the rig asks for is preserved.
-const LENS_FOV := 32.0
-const LENS_PITCH := 24.0
+const TUNNEL_FOV := 32.0
+const TUNNEL_PITCH := 24.0
 const LENS_FRAME := 10.6
 var _flicker := 0.0
 var _flicker_seed := 3.7
@@ -72,7 +72,7 @@ func _ready() -> void:
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 41
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = LENS_FOV
+	camera.fov = TUNNEL_FOV
 	var env := Environment.new()
 	# "Almost no ambient light. Red-gold from fissures is the primary source."
 	# The little that is here is cold, so the tunnel reads blue-grey and the
@@ -107,6 +107,7 @@ func _ready() -> void:
 	sections = ZoneLayout.sections(layout)
 	_build_tunnel()
 	_build_portals()
+	_build_backdrop_layer()
 	$Stage.finished.connect(_on_run_finished)
 	add_child(preload("res://ruin_crossings.gd").new())
 	contact_shadow()
@@ -252,6 +253,46 @@ func _build_tunnel() -> void:
 	_build_landmarks()
 	_build_history()
 	_build_light()
+
+## The painted backdrop, if the zone has one. Art comes from Flow, so the zone
+## never invents it: the spec names the file, and until that file is in the project
+## the zone simply has no backdrop — which is honest about what is missing rather
+## than filling the frame with generated stand-ins.
+var backdrop_layer: Sprite3D
+
+
+func _build_backdrop_layer() -> void:
+	var spec: Dictionary = layout.get("backdrop", {})
+	if spec.is_empty():
+		return
+	var path := str(spec.get("texture", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return
+	backdrop_layer = Sprite3D.new()
+	backdrop_layer.name = "Backdrop"
+	backdrop_layer.texture = load(path)
+	backdrop_layer.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	backdrop_layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(backdrop_layer)
+	_sync_backdrop()
+
+
+## Sized for the perspective lens: the painted plane is put at the spec's depth and
+## scaled to fill the frame there, with the spec's own parallax factor.
+func _sync_backdrop() -> void:
+	if backdrop_layer == null:
+		return
+	var spec: Dictionary = layout.get("backdrop", {})
+	var plane_z := float(spec.get("plane_z", -52.0))
+	var parallax := float(spec.get("parallax", 0.12))
+	var fwd := -camera.global_transform.basis.z
+	var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
+	var horizon := camera.position + fwd * travel
+	var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(TUNNEL_FOV) * 0.5)
+	var tex_h := float(maxi(backdrop_layer.texture.get_height(), 1))
+	backdrop_layer.pixel_size = maxf(visible_h * 1.15 / tex_h, 0.001)
+	backdrop_layer.position = Vector3(camera.position.x * parallax, horizon.y, plane_z)
+
 
 ## A portal: a ring of stone with the world's light inside it. The entrance is
 ## open because the hunter came through it; the exit is shut until the zone is
@@ -946,7 +987,7 @@ func follow_hunter(weight: float) -> void:
 	shade.scale.x = 1.0 + 0.12 * p.y
 	shade.transparency = clampf(p.y * 0.38, 0, 0.72)
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = LENS_FOV
+	camera.fov = TUNNEL_FOV
 	if $Stage.boss_alive():
 		_duel_perspective($Stage.boss.position, weight)
 		return
@@ -957,7 +998,7 @@ func follow_hunter(weight: float) -> void:
 	var half := LENS_FRAME * get_viewport().get_visible_rect().size.aspect() * 0.5
 	var bound := maxf(0.0, 17.8 - half)
 	focus.x = clampf(focus.x, -bound, 3 * Stage.BLOCK + bound)
-	var distance := LENS_FRAME / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	var distance := LENS_FRAME / (2.0 * tan(deg_to_rad(TUNNEL_FOV) * 0.5))
 	camera.position = camera.position.lerp(_behind(focus, distance), weight)
 
 
@@ -973,7 +1014,7 @@ func _duel_perspective(boss_at: Vector3, weight: float) -> void:
 	var high := maxf(p.y + 3.25, boss_at.y + 5.35)
 	var span := maxf((absf(p.x - boss_at.x) + 6.0) / aspect, (high - low) / 0.73)
 	var focus := Vector3((p.x + boss_at.x) * 0.5, (low + high) * 0.5, (p.z + boss_at.z) * 0.5)
-	var distance := span / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	var distance := span / (2.0 * tan(deg_to_rad(TUNNEL_FOV) * 0.5))
 	camera.position = camera.position.lerp(_behind(focus, distance), weight)
 
 
@@ -984,13 +1025,14 @@ func _frame_entrance(boss: Boss) -> void:
 
 ## Where the camera sits to frame `focus` at the shared rig's height.
 func _behind(focus: Vector3, distance: float) -> Vector3:
-	return focus + Vector3(0.0, sin(deg_to_rad(LENS_PITCH)), cos(deg_to_rad(LENS_PITCH))) * distance
+	return focus + Vector3(0.0, sin(deg_to_rad(TUNNEL_PITCH)), cos(deg_to_rad(TUNNEL_PITCH))) * distance
 
 
 func _process(dt):
 	# The wall reveal holds the camera on the far wall while Zarth stands up.
 	if not hold_camera:
 		follow_hunter(1 - exp(-6 * dt))
+	_sync_backdrop()
 	if entry_portal != null:
 		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt
 	if exit_portal != null:
