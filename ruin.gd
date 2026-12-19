@@ -414,20 +414,30 @@ func _build_history() -> void:
 	crack.name = "DaylightCrack"
 	add_child(crack)
 	block_mesh(crack, Vector3(64.0, 8.4, -8.6), Vector3(0.5, 0.1, 3.4), "0a0908")
-	var beam_mat := StandardMaterial3D.new()
-	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam_mat.albedo_color = Color(0.62, 0.72, 0.82, 0.10)
-	var beam := MeshInstance3D.new()
-	var beam_box := BoxMesh.new()
-	beam_box.size = Vector3(0.55, 8.2, 3.0)
-	beam_box.material = beam_mat
-	beam.mesh = beam_box
-	beam.position = Vector3(64.0, 4.2, -8.4)
-	beam.rotation.x = 0.06
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	crack.add_child(beam)
+	# The shaft itself. This renderer has no volumetric fog, so the light is built
+	# as three nested frustums: wide and faint at the outside, narrow and brighter
+	# in the core, tapering as they fall. Overlapping alphas are kept low so the
+	# sorting never reads as a pane of glass.
+	for i in 3:
+		var shaft_mat := StandardMaterial3D.new()
+		shaft_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		shaft_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shaft_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		shaft_mat.albedo_color = Color(0.62, 0.72, 0.82, 0.038 + 0.026 * i)
+		var beam := MeshInstance3D.new()
+		beam.name = "DaylightShaft%d" % i
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.18 + 0.16 * i
+		cone.bottom_radius = 0.55 + 0.42 * i
+		cone.height = 8.2
+		cone.radial_segments = 10
+		cone.rings = 1
+		cone.material = shaft_mat
+		beam.mesh = cone
+		beam.position = Vector3(64.0, 4.2, -8.4)
+		beam.rotation.x = 0.06
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		crack.add_child(beam)
 	var day := OmniLight3D.new()
 	day.light_color = Color("a9c3d8")
 	day.light_energy = 1.1
