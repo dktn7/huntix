@@ -1011,7 +1011,12 @@ func _play_for_state() -> void:
 				return
 	# A move can carry its own row: the bruiser's shove is a thrust, not the
 	# overhead slam its attack row draws.
+	# Walking is not one thing. A body crossing the lane reads differently from
+	# one stepping around the hunter and from one giving ground, and the sheets
+	# already carry those rows where the kind has them.
 	var row := str(STATE_ANIM.get(state, "idle"))
+	if state == State.AGGRO or state == State.WAIT:
+		row = _locomotion_row()
 	if state == State.ATTACK and _move_data.has("anim"):
 		row = str(_move_data["anim"])
 	var anim := _resolve_anim(row)
@@ -1029,6 +1034,22 @@ func _play_for_state() -> void:
 
 ## The row to play for a state, borrowing a neighbour when the sheet cannot
 ## support its own row.
+## Which row a body moving under its own steam should be drawing. Depthwise
+## movement is stepping around; horizontal movement away from the hunter is giving
+## ground. Rows a kind does not carry fall back to the walk.
+func _locomotion_row() -> String:
+	if velocity.length() < 0.12:
+		return "idle"
+	if not is_instance_valid(target):
+		return "walk"
+	var away := signf(global_position.x - target.global_position.x)
+	if absf(velocity.z) > absf(velocity.x) * 1.3:
+		return "strafe"
+	if velocity.x * away > 0.12:
+		return "retreat"
+	return "walk"
+
+
 func _resolve_anim(anim: String) -> String:
 	if _sprite.sprite_frames.has_animation(anim):
 		return anim
