@@ -72,6 +72,14 @@ func check_place() -> void:
 	# The history the sheets say the place has, and not just the props they list:
 	# the run as it was, the seal that was given up on, the years after it, a second
 	# set of prints, and the two places the city above still leaks through.
+	var spec: Array = city.sections
+	verify(spec.size() == 6, "the zone is laid out as six sections from its spec, not one corridor")
+	var band := {"north": -4.1, "south": 11.5}
+	var contained := true
+	for section in spec:
+		if float(section.north) > float(band.north) or float(section.south) < float(band.south):
+			contained = false
+	verify(contained, "every section contains the walkable band, so no wall moves into the hunter")
 	verify(city.get_node_or_null("JunctionBox") != null and city.get_node_or_null("AccessDoor") != null,
 		"the utility run is still in the wall it ran through")
 	verify(city.get_node_or_null("SealingPlug") != null and named("CementBag") == 4,

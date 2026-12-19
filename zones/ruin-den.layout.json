@@ -1,0 +1,78 @@
+{
+  "zone": "ruin-den",
+  "title": "Ruin Den",
+  "stage": "01",
+  "source": "huntix-legacy/docs/zones/RUIN-DEN.md",
+  "walkable": {
+    "north": -4.1,
+    "south": 11.5
+  },
+  "sections": [
+    {
+      "name": "mouth",
+      "x0": -18.0,
+      "x1": 2.0,
+      "north": -10.5,
+      "south": 15.0,
+      "ceiling": 7.6,
+      "threshold": 0.0,
+      "note": "The way in: wide and dark, the shaft behind you."
+    },
+    {
+      "name": "run",
+      "x0": 2.0,
+      "x1": 20.0,
+      "north": -10.5,
+      "south": 16.0,
+      "ceiling": 8.4,
+      "threshold": 0.0,
+      "note": "The place as it was worked: brick, conduit, tray, the access door."
+    },
+    {
+      "name": "seal",
+      "x0": 20.0,
+      "x1": 34.0,
+      "north": -6.2,
+      "south": 12.6,
+      "ceiling": 6.0,
+      "threshold": -0.15,
+      "note": "The pinch: walls close in, the plug blocks it, the lane passes the gap."
+    },
+    {
+      "name": "collapse",
+      "x0": 34.0,
+      "x1": 62.0,
+      "north": -12.6,
+      "south": 18.4,
+      "ceiling": 9.4,
+      "threshold": 0.25,
+      "note": "It opens out and the roof is down: drifts, the daylight crack."
+    },
+    {
+      "name": "gallery",
+      "x0": 62.0,
+      "x1": 96.0,
+      "north": -9.6,
+      "south": 14.2,
+      "ceiling": 7.0,
+      "threshold": -0.1,
+      "note": "Long and lower: the drill face, the crew's trail, the drain."
+    },
+    {
+      "name": "arena",
+      "x0": 96.0,
+      "x1": 132.0,
+      "north": -13.2,
+      "south": 20.4,
+      "ceiling": 10.0,
+      "threshold": 0.0,
+      "note": "The chamber where the far wall is ZARTH."
+    }
+  ],
+  "lights": {
+    "torch_spacing": 15.5,
+    "torch_first_x": -14.0,
+    "torch_height": 2.55,
+    "torch_offset_from_wall": 1.1
+  }
+}

@@ -25,27 +25,20 @@ const FISSURE_DEEP := "d94b1e"
 const SHUTTER := "26211d"
 const WORK_LIGHT := "dbe6f0"
 
-## The zone is not one corridor with things put in it: it is six spaces in a row,
-## and the layout is what tells the player where he is. Each one has its own width
-## and its own wall line, so the tunnel pinches at the seal and opens again past it.
-## The walkable band stays inside every section, so the hunter never steps into a
-## wall that moved.
-const SECTIONS := [
-	{"name": "mouth", "x0": -18.0, "x1": 2.0, "north": -10.5, "south": 15.0},
-	{"name": "run", "x0": 2.0, "x1": 20.0, "north": -10.5, "south": 16.0},
-	{"name": "seal", "x0": 20.0, "x1": 34.0, "north": -6.2, "south": 12.6},
-	{"name": "collapse", "x0": 34.0, "x1": 62.0, "north": -12.6, "south": 18.4},
-	{"name": "gallery", "x0": 62.0, "x1": 96.0, "north": -9.6, "south": 14.2},
-	{"name": "arena", "x0": 96.0, "x1": 132.0, "north": -13.2, "south": 20.4},
-]
+## The layout comes from the zone's own spec, so the shape of the place is data:
+## `res://zones/ruin-den.layout.json`. Everything in this file is placed against
+## that layout rather than defining it.
+const ZoneLayout = preload("res://zone_layout.gd")
+var layout: Dictionary = {}
+var sections: Array = []
 
 
 ## The section a point belongs to.
 func section_at(x: float) -> Dictionary:
-	for section in SECTIONS:
+	for section in sections:
 		if x >= float(section.x0) and x < float(section.x1):
 			return section
-	return SECTIONS[SECTIONS.size() - 1]
+	return sections[sections.size() - 1] if sections.size() > 0 else {}
 
 var dust: CPUParticles3D
 var work_light: OmniLight3D
@@ -103,6 +96,8 @@ func _ready() -> void:
 	env.adjustment_saturation = 1.06
 	env.adjustment_contrast = 1.02
 	camera.environment = env
+	layout = ZoneLayout.load_spec("ruin-den")
+	sections = ZoneLayout.sections(layout)
 	_build_tunnel()
 	add_child(preload("res://ruin_crossings.gd").new())
 	contact_shadow()
@@ -113,17 +108,8 @@ func _build_tunnel() -> void:
 	# where the far wall stops being a wall.
 	# The slab reaches past SOUTH, which runs to 18.1 in the first chamber: the
 	# hunter and the shot that spawns behind him both stand on that floor.
-	# A floor per section, so the width of the place changes with the place.
-	for section in SECTIONS:
-		var x0 := float(section.x0)
-		var x1 := float(section.x1)
-		var north := float(section.north)
-		var south := float(section.south)
-		var slab = block(Vector3((x0 + x1) * 0.5, -0.18, (north + south) * 0.5),
-			Vector3(x1 - x0, 0.36, south - north + 2.4), EARTH)
-		slab.set_meta("packed_earth", true)
-		block(Vector3((x0 + x1) * 0.5, -0.02, (north + south) * 0.5),
-			Vector3(x1 - x0, 0.04, south - north + 1.6), EARTH_DARK)
+	# The shell is the layout's: one floor, one wall line and one roof per section.
+	ZoneLayout.shell(layout, block, {"earth": EARTH, "earth_dark": EARTH_DARK, "stone": STONE})
 	# Cracked stone plates on top, so the floor is not one flat colour.
 	for i in 70:
 		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
