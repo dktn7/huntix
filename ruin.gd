@@ -53,19 +53,14 @@ func _ready() -> void:
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
 	env.fog_density = 0.03
-	# Post. Without it every lamp is a lit box and the fissures never bloom; with
-	# it the tunnel has depth, the stone has corners, and the warm light reads as
-	# light. Graded cool so the fissures stay the only warm thing in frame.
+	# Post. The project runs the Compatibility renderer on desktop and mobile, so
+	# only the settings that renderer honours belong here: glow's intensity and
+	# bloom, tonemapping and the colour grade. SSAO, glow strength and the glow
+	# blend mode are Forward+ only and would be dead settings on this build.
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
-	env.glow_strength = 1.05
-	env.glow_bloom = 0.12
+	env.glow_intensity = 1.0
+	env.glow_bloom = 0.14
 	env.glow_hdr_threshold = 0.82
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.ssao_enabled = true
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
-	env.ssao_power = 1.4
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.18
 	env.adjustment_enabled = true

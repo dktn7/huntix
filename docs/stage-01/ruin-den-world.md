@@ -115,6 +115,25 @@ hand pump, the crew's twenty-one prints carrying on to the drill, the second set
 thirteen prints and the two helmets at the end of them, the daylight crack, and the
 drain with its drip. 34 checks, 0 failures.
 
+## Look: surface, light and ink
+
+The zone is built from boxes, so the look is carried by the materials and the
+camera environment rather than by modelled detail:
+
+- Every unshaded surface gets a generated noise albedo (triplanar, so boxes need
+  no UVs) and a noise normal map, at a frequency set by what the surface is —
+  laid brick, broken stone, fine earth.
+- `DIFFUSE_TOON` and `SPECULAR_TOON` band the light instead of smearing it, and a
+  rim term keeps stone separate from the dark behind it.
+- The ink edge is a grown, front-culled black shell in each material's `next_pass`:
+  one extra pass, no extra nodes.
+- The camera environment adds glow, an ACES tonemap and a small colour grade.
+
+The project renders with `gl_compatibility` on desktop and mobile. Only the post
+settings that renderer honours are set: glow intensity and bloom, tonemapping and
+the grade. SSAO, glow strength and the glow blend mode are Forward+ only, so they
+are deliberately absent rather than silently doing nothing.
+
 ## Honest limits
 
 - The history is built from primitives with no authored textures, like the rest of
@@ -129,6 +148,10 @@ drain with its drip. 34 checks, 0 failures.
   stains were lifted to a mineral tone and the wall seam lights raised to carry
   them, but at gameplay light levels they still read only up close; the stills use
   a placed camera for the same reason. A texture pass is the real fix.
+- The look pass is not profiled on Android: glow, the extra ink pass and the
+  generated textures all cost, and the target is a phone.
+- Enemies, the boss and Dabik are still pixel-art sprites against an illustrated
+  environment; whether they get the same treatment is an open art decision.
 - The props are meshes without collision, like the rest of the zone's scenery: the
   tunnel's walls and limits are what stop the hunter, so decor is kept out of his
   reach rather than made solid.
