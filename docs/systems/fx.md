@@ -218,12 +218,12 @@ end of the zone's life.
 ### `Fx.bolt(parent, element, from, to, opts)` — jagged lightning arc
 
 Adds an additive `ImmediateMesh` under `parent` at world point `from`. It is a
-jagged, tapered, branching arc made of a soft coloured glow strip and a
-white-hot core strip. Both strips turn to face the active camera so the arc
-shows its full width from any angle, and the additive ribbon material draws
-after ordinary transparent surfaces, so a bolt stays bright on top of a ground
-footprint. The arc fades over `life` and frees itself. Use it for zaps, chains
-and powered devices; `FxArcs` uses it for storm zones.
+jagged, tapered, branching arc made of a coloured glow strip that fades to
+clear at its edges and a white-hot core strip. Both strips turn to face the
+active camera so the arc shows its full width from any angle, and the additive
+ribbon material draws after ordinary transparent surfaces, so a bolt stays
+bright on top of a ground footprint. The arc fades over `life` and frees itself.
+Use it for zaps, chains and powered devices; `FxArcs` uses it for storm zones.
 
 | Option | Default | Meaning |
 |---|---|---|

@@ -7,9 +7,12 @@ extends SceneTree
 # Writes fx-zones.png, fx-forms.png and fx-fire.png under $HX_SHOT_DIR, or
 # docs/stage-01 when that is unset. HX_SHOT_ONLY=zones,fire,forms picks shots.
 #
-# The stages of the shot are scheduled on physics ticks so the frames are the
+# The stages of the shot are scheduled on physics ticks so the timing is the
 # same every run: the four zones open in a row, a fire pool sits close to the
-# camera, then every form of Fx plays at once.
+# camera, then every form of Fx plays at once. Lightning bolts have no fixed
+# seed, so their shapes still vary from run to run. Run one shot at a time with
+# HX_SHOT_ONLY=zones, HX_SHOT_ONLY=forms or HX_SHOT_ONLY=fire so a shot carries
+# only the effects it is meant to show.
 
 const ROW := [
 	[Elements.FLAME, -5.2],

@@ -23,6 +23,7 @@ var zone_host: Node3D
 var arcs_host: Node3D
 var arcs_node: Node3D
 var long_anchor: MeshInstance3D
+var long_anchor_seen := false
 var start_point := Vector3.ZERO
 var end_point := Vector3.ZERO
 var arrival := []
@@ -46,6 +47,19 @@ func children_named(parent: Node, node_name: String) -> int:
 	var count := 0
 	for child in parent.get_children():
 		if child.name == node_name:
+			count += 1
+	return count
+
+
+## Counts the live long bolt nodes of an arc field: tagged anchors whose mesh
+## spans most of the test field (radius 1.6 m, so a bolt across it is 2.4 m or
+## more in AABB length).
+func long_anchors(host: Node) -> int:
+	var count := 0
+	if host == null:
+		return count
+	for child in host.get_children():
+		if child.has_meta(&"anchor") and child is MeshInstance3D and child.mesh is ImmediateMesh and child.get_aabb().size.length() >= 2.4:
 			count += 1
 	return count
 
@@ -186,7 +200,19 @@ func check_scene() -> void:
 	var shadow_zone := BleedZone.new()
 	host.add_child(shadow_zone)
 	shadow_zone.global_position = at + Vector3(0.0, 0.0, 7.0)
-	verify(shadow_zone.get_node_or_null("FxZone/ShadowWisps") is CPUParticles3D and shadow_zone.get_node_or_null("FxZone/ShadowMotes") is CPUParticles3D, "a shadow zone adds creeping wisps and violet motes")
+	var shadow_wisps := shadow_zone.get_node_or_null("FxZone/ShadowWisps") as CPUParticles3D
+	verify(shadow_wisps != null and shadow_zone.get_node_or_null("FxZone/ShadowMotes") is CPUParticles3D, "a shadow zone adds creeping wisps and violet motes")
+	verify(shadow_wisps != null and shadow_wisps.mesh.material == Fx.particle_material(Fx.WISP), "shadow wisps are soft alpha smoke rather than additive light")
+	var lifted := 0
+	var far := 0.0
+	if shadow_wisps != null:
+		for point in shadow_wisps.emission_points:
+			if point.y >= 0.4:
+				lifted += 1
+			far = maxf(far, Vector2(point.x, point.z).length())
+	verify(shadow_wisps != null and shadow_wisps.emission_points.size() >= 30 and lifted >= 10, "shadow wisps start lifted off the deck so they rise above the pool")
+	verify(shadow_wisps != null and far >= BleedZone.RADIUS * 0.65, "shadow wisps start across the whole pool rather than one spot")
+	verify(shadow_wisps != null and shadow_wisps.initial_velocity_min >= 0.5 and is_equal_approx(shadow_wisps.lifetime, 1.5), "shadow wisps climb fast and live long enough to clear the smear")
 	shadow_zone.queue_free()
 	var void_zone := VoidZone.new()
 	host.add_child(void_zone)
@@ -270,17 +296,13 @@ func check_after() -> void:
 	if arcs_node != null and arcs_node.get_child_count() > 0:
 		spawned_arc = arcs_node.get_child(0) as MeshInstance3D
 	verify(spawned_arc != null and spawned_arc.mesh is ImmediateMesh and spawned_arc.mesh.get_surface_count() >= 2, "each spawned arc is a glow and core bolt mesh that frees itself")
-	var long_bolts := 0
-	if arcs_node != null:
-		for child in arcs_node.get_children():
-			if child.has_meta(&"anchor") and child.mesh is ImmediateMesh and child.get_aabb().size.length() >= 2.4:
-				long_bolts += 1
-	verify(long_bolts >= 1, "an arc field always keeps a long bright bolt alive across it")
+	verify(long_anchors(arcs_node) >= 1, "an arc field always keeps a long bright bolt alive across it")
 	verify(arcs_node != null and float(arcs_node.get("anchor_life")) > float(arcs_node.get("anchor_overlap")) and float(arcs_node.get("anchor_overlap")) > 0.0, "the long bolt carries over before it fades so the field never goes without one")
 	if arcs_node != null:
 		for child in arcs_node.get_children():
 			if child.has_meta(&"anchor"):
 				long_anchor = child as MeshInstance3D
+				long_anchor_seen = true
 				break
 	zone_host.free()
 	verify(not is_instance_valid(zone_particles), "zone motes die with their host")
@@ -292,13 +314,8 @@ func check_after() -> void:
 
 
 func check_handover() -> void:
-	verify(not is_instance_valid(long_anchor), "a long bolt frees itself when its life ends")
-	var live := 0
-	if arcs_node != null:
-		for child in arcs_node.get_children():
-			if child.has_meta(&"anchor") and child.mesh is ImmediateMesh:
-				live += 1
-	verify(live >= 1, "a new long bolt takes over when the last one ends so one is always alive")
+	verify(long_anchor_seen and not is_instance_valid(long_anchor), "a long bolt frees itself when its life ends")
+	verify(long_anchors(arcs_node) >= 1, "a new long bolt takes over when the last one ends so one is always alive")
 	if arcs_host != null:
 		arcs_host.free()
 

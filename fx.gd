@@ -384,7 +384,7 @@ static func bolt(parent: Node, element: StringName, from: Vector3, to: Vector3, 
 	points.append(span)
 	var view := _view_dir(parent, from)
 	var mesh := ImmediateMesh.new()
-	_add_bolt_strip(mesh, points, width, Color(main, 0.45 * alpha), 3.0, true, view)
+	_add_bolt_strip(mesh, points, width, Color(main, 0.58 * alpha), 3.0, true, view, true)
 	_add_bolt_strip(mesh, points, width, Color(hot.lerp(Color.WHITE, 0.55), alpha), 1.0, true, view)
 	var branches := clampi(int(o.branches), 0, 4)
 	for b in branches:
@@ -398,7 +398,7 @@ static func bolt(parent: Node, element: StringName, from: Vector3, to: Vector3, 
 			var t := float(j) / float(steps)
 			var p := origin + bdir * blen * t + side * rng.randf_range(-jitter, jitter) * 0.6 + up * rng.randf_range(-jitter * 0.2, jitter * 0.2)
 			branch_points.append(p)
-		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(main, 0.3 * alpha), 3.0, true, view)
+		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(main, 0.4 * alpha), 3.0, true, view, true)
 		_add_bolt_strip(mesh, branch_points, width * 0.65, Color(hot.lerp(Color.WHITE, 0.55), 0.9 * alpha), 1.0, true, view)
 	var node := MeshInstance3D.new()
 	node.name = "FxBolt"
@@ -867,12 +867,14 @@ static func _view_dir(parent: Node, at: Vector3) -> Vector3:
 	return view.normalized() if view.length() > 0.05 else Vector3.ZERO
 
 
-## Draws one ribbon strip of a bolt: a band around `points` that narrows to a
-## point at both ends when `taper` is on, so a bolt never ends in a blunt cut.
-## It lies on the side that faces `view` (the direction to the camera), so the
-## strip shows its full width; it falls back to the horizontal side when `view`
-## is zero or end-on. Used twice per path for the glow and the core.
-static func _add_bolt_strip(mesh: ImmediateMesh, points: Array[Vector3], width: float, color: Color, width_scale: float, taper: bool, view: Vector3 = Vector3.ZERO) -> void:
+## Draws one ribbon strip of a bolt: a band around `points` that narrows at
+## both ends to about a fifth of its width when `taper` is on, so a bolt never
+## ends in a blunt cut. With `soft` the colour fades to clear at both edges, so
+## a wide glow reads as a halo instead of a flat band. The strip lies on the
+## side that faces `view` (the direction to the camera), so it shows its full
+## width; it falls back to the horizontal side when `view` is zero or end-on.
+## Used twice per path for the glow and the core.
+static func _add_bolt_strip(mesh: ImmediateMesh, points: Array[Vector3], width: float, color: Color, width_scale: float, taper: bool, view: Vector3 = Vector3.ZERO, soft: bool = false) -> void:
 	if points.size() < 2:
 		return
 	var last := points.size() - 1
@@ -883,14 +885,27 @@ static func _add_bolt_strip(mesh: ImmediateMesh, points: Array[Vector3], width: 
 	if side.length() < 0.05:
 		side = Vector3.RIGHT
 	side = side.normalized()
+	var half := width * width_scale * 0.5
+	if soft:
+		var clear := Color(color, 0.0)
+		_bolt_band(mesh, points, side, half, clear, color, taper)
+		_bolt_band(mesh, points, side, half, color, clear, taper)
+	else:
+		_bolt_band(mesh, points, side, half, color, color, taper)
+
+
+## One triangle strip of a bolt between the edge `inner` and the opposite edge
+## `outer` of the band, along `side` from each path point.
+static func _bolt_band(mesh: ImmediateMesh, points: Array[Vector3], side: Vector3, half_width: float, inner: Color, outer: Color, taper: bool) -> void:
+	var last := points.size() - 1
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, glow_ribbon_material())
 	for i in points.size():
 		var t := float(i) / float(last)
 		var shape := (0.22 + 0.78 * sin(t * PI)) if taper else 1.0
-		var half := width * width_scale * 0.5 * shape
-		mesh.surface_set_color(color)
+		var half := half_width * shape
+		mesh.surface_set_color(inner)
 		mesh.surface_add_vertex(points[i] - side * half)
-		mesh.surface_set_color(color)
+		mesh.surface_set_color(outer)
 		mesh.surface_add_vertex(points[i] + side * half)
 	mesh.surface_end()
 
