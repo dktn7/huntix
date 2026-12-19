@@ -17,6 +17,18 @@ yours.
 | Layout pipeline (the Ruin Den has it) | **not done** |
 | Art matching between props and the painted street | **not done** |
 
+### The camera lens
+
+`city.gd` now has `@export var perspective := true` with `LENS_FOV`/`LENS_PITCH`, and
+`lens_target()` converts the rig's orthographic framing into a perspective camera:
+same aim, distance derived from the framing height the rig already asks for. It is
+applied in `follow_hunter` and `_duel_frame`, so the duel keeps its framing.
+
+Set `perspective = false` in `city_breach.tscn` to get the original orthographic
+camera back exactly. `tests/district.gd` now asserts the camera is behind the hunter
+and travels with him rather than testing a literal orthographic z, because that
+literal is lens-specific.
+
 ### What I added and how to remove it
 
 `city_breach.tscn` has one extra node:

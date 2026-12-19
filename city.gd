@@ -10,6 +10,13 @@ var surfaces := {}
 @onready var normal_lens: float = camera.size
 var breakaway: Array[Node3D] = []
 
+## The lens the Ruin Den proved: perspective instead of orthographic, framed at the
+## height the rig already asks for, so the street has depth without the follow logic
+## being rewritten. Set false to go back to the orthographic camera exactly as it was.
+@export var perspective := true
+const LENS_FOV := 32.0
+const LENS_PITCH := 24.0
+
 func block(pos: Vector3, dims: Vector3, paint: String, luminous := false):
 	var obj := MeshInstance3D.new()
 	var box := BoxMesh.new()
@@ -31,6 +38,9 @@ func _ready():
 	hunter.ground_contact.connect(surface_contact)
 	hunter.get_node("Attack").hit_landed.connect(impact_fx)
 	rng.seed = 17
+	if perspective:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = LENS_FOV
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("211d2c")
@@ -134,7 +144,8 @@ func _duel_frame(boss_at: Vector3, weight: float):
 	var center := (high+low)*.5+.035*camera.size
 	var y := lerpf(camera.position.dot(up),center,weight)
 	y = clampf(y,high-.37*camera.size,low+.43*camera.size)
-	camera.position = Vector3(x,13.92,(y-13.92*up.y)/up.z)
+	var framed := Vector3(x,13.92,(y-13.92*up.y)/up.z)
+	camera.position = lens_target(framed, camera.size) if weight >= 1.0 else camera.position.lerp(lens_target(framed, camera.size), weight)
 	_sync_skyline()
 
 func _frame_entrance(boss: Boss):
@@ -153,6 +164,22 @@ func arrival_view(t: float, shake: Vector3):
 func _process(dt):
 	follow_hunter(1-exp(-6*dt))
 
+## Where a perspective camera has to sit to frame what the orthographic rig framed:
+## keep its aim, and move the distance back until that framing is the same size.
+func lens_target(ortho_position: Vector3, size: float) -> Vector3:
+	if not perspective:
+		return ortho_position
+	var fwd := Vector3(0.0, -sin(deg_to_rad(LENS_PITCH)), -cos(deg_to_rad(LENS_PITCH)))
+	if absf(fwd.y) < 0.001:
+		return ortho_position
+	var t := (2.1 - ortho_position.y) / fwd.y
+	if t <= 0.0:
+		return ortho_position
+	var focus := ortho_position + fwd * t
+	var distance := maxf(size, 1.0) / (2.0 * tan(deg_to_rad(LENS_FOV) * 0.5))
+	return focus - fwd * distance
+
+
 func follow_hunter(weight: float):
 	var p: Vector3 = hunter.position
 	shade.position = Vector3(p.x,0.017,p.z)
@@ -168,7 +195,7 @@ func follow_hunter(weight: float):
 	var half_width := camera.size * get_viewport().get_visible_rect().size.aspect() / 2
 	var bound := maxf(0,17.8-half_width)
 	var target := Vector3(clampf(p.x,-bound,3*Stage.BLOCK+bound),13.92 + p.y*0.32,27.406+p.z*0.49+maxf(0,p.z-2)*0.51)
-	camera.position = camera.position.lerp(target,weight)
+	camera.position = camera.position.lerp(lens_target(target, camera.size),weight)
 	_sync_skyline()
 
 func _sync_skyline():
