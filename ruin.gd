@@ -25,6 +25,28 @@ const FISSURE_DEEP := "d94b1e"
 const SHUTTER := "26211d"
 const WORK_LIGHT := "dbe6f0"
 
+## The zone is not one corridor with things put in it: it is six spaces in a row,
+## and the layout is what tells the player where he is. Each one has its own width
+## and its own wall line, so the tunnel pinches at the seal and opens again past it.
+## The walkable band stays inside every section, so the hunter never steps into a
+## wall that moved.
+const SECTIONS := [
+	{"name": "mouth", "x0": -18.0, "x1": 2.0, "north": -10.5, "south": 15.0},
+	{"name": "run", "x0": 2.0, "x1": 20.0, "north": -10.5, "south": 16.0},
+	{"name": "seal", "x0": 20.0, "x1": 34.0, "north": -6.2, "south": 12.6},
+	{"name": "collapse", "x0": 34.0, "x1": 62.0, "north": -12.6, "south": 18.4},
+	{"name": "gallery", "x0": 62.0, "x1": 96.0, "north": -9.6, "south": 14.2},
+	{"name": "arena", "x0": 96.0, "x1": 132.0, "north": -13.2, "south": 20.4},
+]
+
+
+## The section a point belongs to.
+func section_at(x: float) -> Dictionary:
+	for section in SECTIONS:
+		if x >= float(section.x0) and x < float(section.x1):
+			return section
+	return SECTIONS[SECTIONS.size() - 1]
+
 var dust: CPUParticles3D
 var work_light: OmniLight3D
 ## True while a scripted shot owns the camera, so the follow does not fight it.
@@ -91,9 +113,17 @@ func _build_tunnel() -> void:
 	# where the far wall stops being a wall.
 	# The slab reaches past SOUTH, which runs to 18.1 in the first chamber: the
 	# hunter and the shot that spawns behind him both stand on that floor.
-	var floor_slab = block(Vector3(54, -0.18, 3.0), Vector3(146, 0.36, 30.5), EARTH)
-	floor_slab.set_meta("packed_earth", true)
-	block(Vector3(54, -0.02, 3.0), Vector3(146, 0.04, 28.5), EARTH_DARK)
+	# A floor per section, so the width of the place changes with the place.
+	for section in SECTIONS:
+		var x0 := float(section.x0)
+		var x1 := float(section.x1)
+		var north := float(section.north)
+		var south := float(section.south)
+		var slab = block(Vector3((x0 + x1) * 0.5, -0.18, (north + south) * 0.5),
+			Vector3(x1 - x0, 0.36, south - north + 2.4), EARTH)
+		slab.set_meta("packed_earth", true)
+		block(Vector3((x0 + x1) * 0.5, -0.02, (north + south) * 0.5),
+			Vector3(x1 - x0, 0.04, south - north + 1.6), EARTH_DARK)
 	# Cracked stone plates on top, so the floor is not one flat colour.
 	for i in 70:
 		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
@@ -172,7 +202,8 @@ func _build_tunnel() -> void:
 	var x := -19.0
 	while x < 127.0:
 		var wide := 5.4 + rng.randf_range(-1.6, 2.4)
-		var depth := -11.2 - rng.randf_range(0.0, 1.5)
+		var wall_line := float(section_at(x + wide * 0.5).north)
+		var depth := wall_line - rng.randf_range(0.2, 1.3)
 		block(Vector3(x + wide * 0.5, 4.2, depth), Vector3(wide - 0.12, 8.4, 0.7), SHUTTER)
 		# A recess between panels: the wall's own shadow line.
 		block(Vector3(x + wide, 4.2, depth - 0.35), Vector3(0.16, 8.4, 0.5), "100d0b")
