@@ -423,7 +423,7 @@ func _build_history() -> void:
 		shaft_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		shaft_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		shaft_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		shaft_mat.albedo_color = Color(0.62, 0.72, 0.82, 0.038 + 0.026 * i)
+		shaft_mat.albedo_color = Color(0.62, 0.72, 0.82, 0.09 - 0.026 * i)
 		var beam := MeshInstance3D.new()
 		beam.name = "DaylightShaft%d" % i
 		var cone := CylinderMesh.new()
