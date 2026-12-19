@@ -53,10 +53,13 @@ func _ready() -> void:
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
 	env.fog_density = 0.03
-	# Post. The project runs the Compatibility renderer on desktop and mobile, so
-	# only the settings that renderer honours belong here: glow's intensity and
-	# bloom, tonemapping and the colour grade. SSAO, glow strength and the glow
-	# blend mode are Forward+ only and would be dead settings on this build.
+	# Post. The project runs the Compatibility renderer on desktop and mobile. Glow's
+	# intensity and bloom, SSAO, tonemapping and the colour grade all render there;
+	# glow strength and the glow blend mode are Forward+ only and are left out
+	# rather than set and silently ignored.
+	env.ssao_enabled = true
+	env.ssao_radius = 1.8
+	env.ssao_intensity = 2.6
 	env.glow_enabled = true
 	env.glow_intensity = 1.0
 	env.glow_bloom = 0.14

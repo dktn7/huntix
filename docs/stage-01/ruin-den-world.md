@@ -129,10 +129,12 @@ camera environment rather than by modelled detail:
   one extra pass, no extra nodes.
 - The camera environment adds glow, an ACES tonemap and a small colour grade.
 
-The project renders with `gl_compatibility` on desktop and mobile. Only the post
-settings that renderer honours are set: glow intensity and bloom, tonemapping and
-the grade. SSAO, glow strength and the glow blend mode are Forward+ only, so they
-are deliberately absent rather than silently doing nothing.
+The project renders with `gl_compatibility` on desktop and mobile. Glow intensity
+and bloom, SSAO, tonemapping and the grade all render there — an A/B capture of the
+same frame with SSAO on and off differs, and two captures of the same settings are
+identical, so the difference is the effect and not capture noise. Glow strength and
+the glow blend mode are Forward+ only, so they are left out rather than set and
+silently ignored.
 
 ## Honest limits
 
