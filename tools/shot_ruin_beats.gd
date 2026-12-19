@@ -9,7 +9,8 @@ extends SceneTree
 
 const BEATS := [
 	{"name": "run", "x": 6.0},
-	{"name": "seal", "x": 22.0},
+	{"name": "seal", "x": 25.5},
+	{"name": "gap", "x": 28.5},
 	{"name": "after", "x": 56.0},
 	{"name": "rescue", "x": -4.0},
 	{"name": "city", "x": 64.0},

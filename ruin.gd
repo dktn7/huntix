@@ -57,7 +57,7 @@ func _ready() -> void:
 	env.background_color = Color("0a0908")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("4a5064")
-	env.ambient_light_energy = 0.15
+	env.ambient_light_energy = 0.22
 	env.fog_enabled = true
 	env.fog_light_color = Color("241d1a")
 	env.fog_light_energy = 0.7
@@ -308,21 +308,54 @@ func _build_history() -> void:
 	var plug := Node3D.new()
 	plug.name = "SealingPlug"
 	add_child(plug)
-	block_mesh(plug, Vector3(28.0, 1.9, 0.0), Vector3(2.2, 3.8, 20.0), "6d6a61")
-	block_mesh(plug, Vector3(28.0, 3.86, 0.0), Vector3(2.4, 0.24, 20.0), "7b776c")
+	# Two masses and a lintel over the gap between them. It is a plug they got most
+	# of the way across and then left: the north side is poured to the roof, the
+	# south side is only waist high, and the lane passes through the opening they
+	# were still closing when the ground answered. A wall across the walk would be
+	# one the hunter walked through, which is worse than one he walks past.
+	block_mesh(plug, Vector3(28.0, 1.9, -5.5), Vector3(2.2, 3.8, 9.0), "575247")
+	block_mesh(plug, Vector3(28.0, 0.75, 7.5), Vector3(2.2, 1.5, 5.0), "575247")
+	block_mesh(plug, Vector3(28.0, 3.45, 2.0), Vector3(2.2, 1.1, 6.0), "575247")
+	block_mesh(plug, Vector3(28.0, 3.86, -5.5), Vector3(2.4, 0.24, 9.2), "635e52")
+	block_mesh(plug, Vector3(28.0, 1.56, 7.5), Vector3(2.4, 0.2, 5.1), "635e52")
 	# Formwork boards still nailed to the face, and the gap they never closed.
 	for i in 6:
-		var plank = block_mesh(plug, Vector3(26.82, 0.5 + i * 0.62, -7.0 + i * 3.2),
-			Vector3(0.12, 0.5, 2.6), "4a3f31")
+		var board_z := -9.0 + i * 2.6
+		if board_z > -1.6 and board_z < 4.4:
+			continue
+		var plank = block_mesh(plug, Vector3(26.82, 0.5 + (i % 5) * 0.62, board_z),
+			Vector3(0.12, 0.5, 2.4), "4a3f31")
 		plank.rotation.x = rng.randf_range(-0.03, 0.03)
 	for i in 3:
-		block_mesh(plug, Vector3(26.8, 4.2 + i * 0.34, 0.0), Vector3(0.16, 0.3, 14.0 - i * 2.4), "3a3228")
+		block_mesh(plug, Vector3(26.8, 4.2 + i * 0.34, -5.5), Vector3(0.16, 0.3, 8.0 - i * 1.4), "3a3228")
 	# Hard-set bags of cement, slumped where they were dropped.
 	for i in 4:
 		var bag_at := Vector3(25.4 + i * 0.7, 0.16, 4.4 - i * 0.9)
 		var bag = block(bag_at, Vector3(0.72, 0.32, 0.44), "6f6552")
 		bag.rotation.y = rng.randf_range(0.2, 0.9)
 		bag.name = "CementBag%d" % i
+	# The debris field. The plug is a wall across the tunnel, but walking east the
+	# camera looks north: whatever stands on the wall reads at the edge of frame.
+	# What the player meets is the ground in front of it — planks off the formwork,
+	# spilled bags, the barrows they were moving — laid where he walks, not beside
+	# him.
+	for i in 5:
+		var plank_at := Vector3(24.2 + i * 0.72, 0.09, 1.6 + (i % 3) * 0.85)
+		var board = block(plank_at, Vector3(1.9, 0.07, 0.42), "4a3f31")
+		board.rotation.y = 0.35 * (i % 2) - 0.1
+	for i in 3:
+		var lump = block(Vector3(25.1 + i * 0.62, 0.14, 3.4 - i * 0.5),
+			Vector3(0.7, 0.28, 0.42), "6f6552")
+		lump.rotation.y = 0.4 + i * 0.3
+		lump.name = "LaneCementBag%d" % i
+	# A barrow on its side, wheel still on.
+	var barrow = block(Vector3(26.2, 0.34, 2.4), Vector3(1.2, 0.5, 0.7), "5d5a4e")
+	barrow.rotation.z = 0.9
+	barrow.rotation.y = 0.4
+	barrow.name = "Barrow"
+	block(Vector3(26.9, 0.22, 2.2), Vector3(0.36, 0.36, 0.12), "2b2a26")
+	# The mix they were pouring when they stopped, set in the barrow's tray.
+	block(Vector3(25.9, 0.42, 2.5), Vector3(0.8, 0.12, 0.5), "7b776c")
 	# A scaffold, a plank, and the hand pump the last shift left on it.
 	for side in [-1.0, 0.0, 1.0]:
 		block(Vector3(23.6 + side * 0.8, 1.5, -3.2 + side * 2.4), Vector3(0.12, 3.0, 0.12), "4c4238")
