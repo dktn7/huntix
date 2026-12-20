@@ -1,5 +1,7 @@
 # City Breach service passages
 
+[Updated plaza and station approach](concourse.md)
+
 ![Dabik at the clinic, east passage, the lab crossing and the clinic threshold](passages.jpg)
 
 The clinic and substation each have a 4.5-unit opening with 3.62 units of overhead clearance. Walk north from the plaza through the gap between the two piers, then back from the road. The upper floor cuts away for fighters. The four pier bases remain visible and solid. These are public passages. The upper rooms have no playable interior.

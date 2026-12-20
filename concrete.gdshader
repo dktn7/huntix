@@ -20,11 +20,24 @@ float noise(vec2 p) {
 
 void fragment() {
 	vec2 p = ground - vec2(0,5.55);
-	float tile = grain(floor(p*.5));
-	float wear = noise(p*.76)*.35 + noise(p*3.)*.19 + noise(p*13.)*.1;
-	float stain = smoothstep(.20,.52,wear);
-	vec2 edge = abs(fract(p*.5)-.5);
-	float seam = smoothstep(.452,.50,max(edge.x,edge.y));
-	ALBEDO = vec3(.265,.274,.355) * (.51+.24*tile+.39*stain-.19*seam+.14*grain(floor(p*55.)));
-	ROUGHNESS = .45+.43*stain;
+	// Travertine bands follow the walk from the road to the station stairs.
+	float path = min(abs(ground.y-12.), min(max(abs(ground.x+5.),ground.y-12.),
+		max(abs(ground.x),12.-ground.y)));
+	path = min(path,max(abs(abs(ground.x)-12.65),ground.y-12.));
+	float walk = 1.-smoothstep(1.62,1.67,path);
+	float border = 1.-smoothstep(.04,.075,abs(path-1.77));
+	vec2 joint = p*vec2(.77,1.37);
+	joint.x += .5*mod(floor(joint.y),2.);
+	float tile = grain(floor(joint));
+	vec2 dist = abs(fract(joint)-.5);
+	float seam = smoothstep(.464,.5,max(dist.x,dist.y));
+	float wear = noise(p*.72)*.5+noise(p*3.)*.32+noise(p*13.)*.18;
+	float wall = smoothstep(13.5,16.6,abs(ground.x));
+	float shade = smoothstep(7.9,10.,abs(ground.x))*(1.-smoothstep(7.45,9.8,ground.y));
+	float base = length((ground-vec2(-14.,12.))*vec2(.7,1.));
+	float ao = 1.-.45*wall-.38*shade-.45*(1.-smoothstep(.26,1.,base));
+	vec3 stone = mix(vec3(.14,.147,.19),vec3(.26,.236,.23),walk);
+	stone = mix(stone,vec3(.49,.33,.18),border);
+	ALBEDO = stone*ao*(.28+.23*tile+.77*wear-.26*seam+.13*grain(floor(p*60.)));
+	ROUGHNESS = .48+.42*wear;
 }
