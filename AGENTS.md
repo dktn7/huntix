@@ -24,6 +24,10 @@ Read the [Huntix world-building skill](.agents/skills/huntix-world-building/SKIL
 
 Read [Huntix game technology](.agents/skills/huntix-game-tech/SKILL.md) before choosing or evaluating gameplay technology, animation, VFX, environment tools or dependencies. It is a reference, not permission to install anything. Keep following the branch and verification rules above.
 
+## Particles and visual effects
+
+Read [docs/systems/fx.md](docs/systems/fx.md) before building particles or VFX. Build effects with the shared `Fx` system (`fx.gd`, `fx_projectile.gd`) and the `Elements` table (`elements.gd`). Do not add another particle stack or a new dependency. Effects are presentation only: they never change health, movement, input or game state. One-shot effects free themselves; looping effects belong to their owner. Add a check in `tests/fx.gd` for every new option, shape or form, and run `tests/elements.gd` after touching the element table.
+
 ## Preserve the game
 
 For every zone build follow the [world checklist](docs/world-building.md). Collision and contact feedback, hunter-scale entrances and a rendered walkthrough are mandatory. Update the remaining work and evidence before handoff.
