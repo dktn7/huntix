@@ -35,9 +35,15 @@ const LOST := "lost"
 ## notes: grunts pressure, the ranged unit holds distance, the bruiser tanks.
 const WAVES := [
 	[&"grunt", &"grunt", &"grunt", &"grunt"],
-	[&"grunt", &"grunt", &"grunt", &"ranged"],
+	[&"ranged", &"grunt", &"grunt", &"grunt"],
 	[&"grunt", &"grunt", &"bruiser"],
 ]
+## Spawn pacing per wave, as a multiplier on `spawn_gap`. The opening wave
+## keeps the base gap so its first contact lands quickly; from the second
+## wave on, bodies arrive far enough apart that each new arrival can be read
+## against the fight already running, and the pressure climbs with the wave
+## instead of starting at its ceiling.
+const SPAWN_WAVE_MULT := [1.0, 1.4, 1.0]
 ## Family a wave arrives as, by zone. Zone 1 is the set the design notes
 ## authored and stays the authored bodies; every later zone is that same set
 ## wearing the zone. See `EnemyBreed`.
@@ -85,7 +91,8 @@ const HUSK_SCENE := preload("res://husk.tscn")
 @export var autostart := true
 ## Downs that end the run in a loss.
 @export var max_deaths := 3
-## Seconds between two spawns in the same wave.
+## Seconds between two spawns in the same wave. Each wave multiplies this by
+## its row in `SPAWN_WAVE_MULT`.
 @export var spawn_gap := 0.6
 ## City Breach connects arenas. Standalone combat scenes can use timed waves.
 @export var walk_between_waves := false
@@ -94,8 +101,10 @@ const BLOCK := 36.0
 const SOUTH := [18.1, 14.0, 11.5, 17.5]
 var block_x := 0.0
 var route_open := false
-## Delay between waves for single-arena stages.
-@export var wave_gap := 1.2
+## Delay between waves for single-arena stages. The breather a fight needs
+## between rounds: long enough to spend essence and take a breath, short
+## enough that the pause never stalls the run.
+@export var wave_gap := 2.4
 ## Delay before the entrance once the final approach is crossed.
 @export var boss_gap := 1.2
 ## Enemies allowed to attack at the same time.
@@ -345,7 +354,7 @@ func _physics_process(dt: float) -> void:
 		_spawn_timer -= dt
 		if _spawn_timer <= 0.0:
 			_spawn(_queue.pop_front())
-			_spawn_timer = spawn_gap
+			_spawn_timer = spawn_gap * _wave_gap_mult()
 
 
 func _next_wave() -> void:
@@ -369,6 +378,14 @@ func _next_wave() -> void:
 	_spawn_timer = 0.0
 	wave_started.emit(wave, WAVES.size(), kinds.size())
 	changed.emit()
+
+
+## Spawn pacing multiplier for the wave now entering. Later waves than the
+## table covers run at the base gap.
+func _wave_gap_mult() -> float:
+	if wave <= 0 or wave > SPAWN_WAVE_MULT.size():
+		return 1.0
+	return float(SPAWN_WAVE_MULT[wave - 1])
 
 
 func _spawn(entry: Dictionary) -> void:

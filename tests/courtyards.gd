@@ -1,7 +1,8 @@
 extends SceneTree
 
 # Move south across the old road limit in each arena. Isolate one pursuer
-# so a hit reaction cannot mask the boundary being tested.
+# so a hit reaction cannot mask the boundary being tested. The yard window
+# runs long enough for the slower first approach a wave arrives with.
 var tick := 0
 var failed := false
 
@@ -20,8 +21,8 @@ func _physics_process(_dt):
 		current_scene.get_node("HUD/Title").begin()
 		s._queue.clear()
 		p.health.set_max_health(5000,true)
-	var index := 1+tick/270
-	var frame := tick%270
+	var index := 1+tick/330
+	var frame := tick%330
 	tick += 1
 	var x := Stage.BLOCK*index
 	var south: float = Stage.SOUTH[index]
@@ -53,7 +54,7 @@ func _physics_process(_dt):
 					check(root.get_visible_rect().has_point(camera.unproject_position(point)),"opposite corners framed")
 				s.boss._move_flat(Vector3(x,0,30))
 				check(s.boss.position.z > 16 and s.boss.position.z < south,"boss reaches safety ring perimeter")
-		252:
+		318:
 			if index < 3:
 				check(s.enemies[0].position.z > 4.1,"pursuit into yard "+str(index))
 				s._clear_enemies()

@@ -47,6 +47,17 @@ const BREATH_DEPTH := 0.02
 const REACTION_TIME := 0.25
 ## How far a body's temper may move its reaction time, as a share.
 const REACTION_SPREAD := 0.45
+## Share of walking speed a body uses on the way to a player it has never
+## been close to. A wave that pours in at full speed the frame it spawns is
+## what made the fights press harder than they are fun to read: an arriving
+## body walks in, and the run only starts once it has been joined once or its
+## arrival beat runs out. A re-engaged body keeps its full speed, so a runner
+## cannot walk away forever.
+const APPROACH_SPEED := 0.7
+## Seconds the arrival beat lasts, measured from the first notice. Long
+## enough to read as someone walking up to a fight rather than spawning
+## into one, short enough that the body still commits to the fight.
+const APPROACH_WALK := 1.2
 ## The straight round of a body's temper: how quickly it decides and how often it
 ## fills a wait with something of its own. A wave is never one crowd doing one
 ## thing. Neither field touches the scene's own numbers or its walking speed, so
@@ -146,7 +157,9 @@ const HEAVY_PUSH := 6.0
 @export var preferred_distance := 1.25
 ## Length of the wind-up. Every attack is telegraphed.
 @export var telegraph_time := 0.4
-## Seconds spent backing off after the attack.
+## Seconds spent backing off after the attack. The beat between swings is what
+## gives a fight its rhythm, so this stays a scene's own number rather than
+## something the wave presses shorter.
 @export var recover_time := 0.3
 ## Which way this body leans: an empty temper is rolled from where it spawned,
 ## which archetype it is and which slot of its wave it filled, so a wave spreads
@@ -261,6 +274,12 @@ var _reaction_left := 0.0
 ## True once this body has taken the player's measure, which is what earns the
 ## shorter re-engagement beat.
 var _spotted_once := false
+## True once this body has been in engagement distance of the player. The walk
+## in before it reads as an arrival; everything after it runs at full speed.
+var _joined_once := false
+## Seconds left of the arrival beat. The beat starts at the first notice and
+## ends early once the body has actually joined the fight.
+var _approach_left := 0.0
 ## The idle pose it is holding and how long is left of it.
 var _idle_act: StringName = &""
 var _idle_left := 0.0
@@ -451,6 +470,11 @@ func idle_act() -> StringName:
 
 func _tick_timers(dt: float) -> void:
 	state_time += dt
+	if target and not _joined_once:
+		var join_range := fire_range if role == Role.RANGED else attack_range
+		if _gap() <= join_range + 1.0:
+			_joined_once = true
+	_approach_left = maxf(0.0, _approach_left - dt)
 	if target and _gap() <= EnemyAttack.CAMP_RANGE:
 		_camping += dt
 	else:
@@ -698,6 +722,10 @@ func notice() -> void:
 	_reaction_left = reaction_time() * (1.0 if _spotted_once else 0.35)
 	if not _spotted_once:
 		barked.emit(&"spotted")
+		# The first approach is a walk-in. The beat starts here and ends early
+		# once the body has been in reach, so a body that arrives while the
+		# player stands close still commits at once.
+		_approach_left = APPROACH_WALK
 	_spotted_once = true
 
 
@@ -754,7 +782,9 @@ func _circle(mult: float) -> void:
 
 
 func _move_to(point: Vector3, mult: float) -> void:
-	var desired := _steering.arrive(global_position, point, speed * mult, )
+	var slow := not _joined_once and _approach_left > 0.0
+	var pace := mult * (APPROACH_SPEED if slow else 1.0)
+	var desired := _steering.arrive(global_position, point, speed * pace, )
 	desired += _neighbour_push()
 	desired = _stay_on_road(desired)
 	if desired.length() < 0.08:
