@@ -31,5 +31,10 @@ void fragment() {
 	vec3 base = texture(paint,UV).rgb;
 	ALBEDO = mix(base*tint,vec3(.024,.016,.027),scorch*.85)*(.55+.45*edge);
 	EMISSION = texture(lamps,UV).rgb*tint*.42*(1.-scorch);
+	// Warm skylight on exposed masonry, strongest toward containment.
+	vec3 n = normalize((INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz);
+	float rim = max(dot(n,normalize(vec3(.85,.58,.24))),0.);
+	float sky = smoothstep(.7,5.,world.y)*(.32+.68*smoothstep(0.,120.,world.x));
+	EMISSION += vec3(.36,.092,.028)*sky*(.14+rim)*(.45+dust)*(1.-scorch*.55);
 	ROUGHNESS = .85;
 }
