@@ -35,7 +35,7 @@ const FRAGMENT_AREA := 0.20
 const STRIP_PARTS := ["", "-b", "-c"]
 ## Kinds drawn entirely as strips, with no legacy atlas to fall back on. The
 ## value is the cell size their strips are cut to, in pixels.
-const STRIP_ONLY := {"vrael": 320, "husk": 224, "zarth": 384}
+const STRIP_ONLY := {"vrael": 320, "husk": 224, "zarth": 384, "kibad": 384}
 ## Rows a kind may carry beyond ORDER, in the order they are laid out.
 const EXTRA_ROWS := ["run", "charge_windup", "charge_active", "pool_spawn"]
 ## Rows that have been drawn again as their own strip, art/enemies/<kind>-<anim>.png:
