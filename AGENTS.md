@@ -16,6 +16,10 @@ These instructions apply to everyone working in `dktn7/huntix`, including Codex 
 - Cut `release/<version>` from dev when a milestone enters testing. Limit changes to fixes, optimisation and release preparation. Propose the tested release for main and carry fixes back to dev. Tag the approved main commit as `v<version>` with owner authorisation.
 - For urgent production fixes, branch `hotfix/<topic>` from main and propose the fix for main and dev.
 
+## Building or reviewing a zone
+
+Read the [Huntix world-building skill](.agents/skills/huntix-world-building/SKILL.md) and [zone guide](docs/zones/README.md) before any environment build, review or handoff. Agents without skill discovery should open the files directly. Update the zone record with evidence and unresolved work. Every zone requires collision, contact feedback and a rendered check at hunter scale.
+
 ## Shared development skill
 
 Read [Huntix game technology](.agents/skills/huntix-game-tech/SKILL.md) before choosing or evaluating gameplay technology, animation, VFX, environment tools or dependencies. It is a reference, not permission to install anything. Keep following the branch and verification rules above.
