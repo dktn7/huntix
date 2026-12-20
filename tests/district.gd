@@ -37,7 +37,9 @@ func _physics_process(_delta):
 		175:
 			Input.action_release("down")
 			verify(is_equal_approx(actor.position.z,18.1) and actor.is_on_floor(),"walk to south boundary")
-			verify(current_scene.camera.position.z > 42,"camera reaches concourse")
+				# The camera has to be behind the hunter and travel with him, whichever
+			# lens it uses: an orthographic rig sits further back than a perspective one.
+			verify(current_scene.camera.position.z > actor.position.z + 6.0,"camera reaches concourse")
 			verify(stage.enemies[0].position.z > 4.1,"enemy follows across road")
 			actor.position = Vector3(-12.6,0,12)
 			actor.health.reset()

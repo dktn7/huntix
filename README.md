@@ -118,6 +118,10 @@ godot --headless --fixed-fps 60 --script tests/elements.gd
 godot --headless --fixed-fps 60 --script tests/fx.gd
 godot --headless --fixed-fps 60 --script tests/hazard_look.gd
 godot --headless --fixed-fps 60 --script tests/world_fx.gd
+godot --headless --fixed-fps 60 --script tests/zone_content.gd
+godot --headless --fixed-fps 60 --script tests/ruin_den.gd
+godot --headless --fixed-fps 60 --script tests/zarth.gd
+godot --path . --fixed-fps 60 --audio-driver Dummy --script tools/capture_ruin_world.gd
 python3 tools/build_audio.py
 godot --headless --fixed-fps 60 --script tools/playtest_bot.gd -- --profile=aggressive
 tests/cloud.sh
@@ -135,3 +139,18 @@ Source revision [b02d573](https://github.com/dktn7/huntix-legacy/tree/b02d573976
 Dabik's in-game presentation now uses the animation kit from `origin/feat/dabik-animation-kit`, merged under [tools/dabik](tools/dabik/README.md). Its weaponless movement base, combat atlas and skill atlas are copied to `base/`; `dabik.gd` draws from those sheets and plays clips from the existing gameplay signals without changing the movement, attack, spell, health or respawn rules. Movement and [directional melee](docs/stage-01/strikes.md) use weaponless artwork. Shadow Step, Shadow Clone, hurt, downed and revive clips come from the kit. Some spell art still contains the original daggers. The kit also holds the generation pipeline, combat studies and a standalone sparring lab that is not used by the root game. See [docs/stage-01/animation.md](docs/stage-01/animation.md) and the frames in `docs/stage-01/anim-*.png`.
 
 The older gallery frames below were captured with the previous sheets: [Eight directions](docs/stage-01/directional/eight-directions.png) · [Directional gameplay replay](docs/stage-01/directional/directions.mp4) · [Derived cycles](docs/stage-01/directional/depth-cycle.png) · [Front and back comparison](docs/stage-01/front-back.png)
+
+## Running on a cloud machine
+
+The build pins its Godot in `.godot-version`. To put that exact build on a Linux box
+(the cloud machines this project runs on), with a virtual display so captures work:
+
+```sh
+bash tools/cloud_godot.sh
+```
+
+It installs Godot 4.8, the X/GL/audio libraries Godot expects on a bare image, imports
+the project, and prints the two commands that matter: a headless test run, and an
+`xvfb-run` capture through a zone's own camera. Idempotent, so it is safe on every
+new machine.
+

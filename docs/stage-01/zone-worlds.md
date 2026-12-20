@@ -1,9 +1,11 @@
 # What a zone is, and how its world gets built
 
-Status: zone 1 is a built place. Zones 2 to 4 are **numbers only** — rosters, curve,
-element and boss differ, the street does not. This file is the interface between
-the three layers that make a zone, so a new zone is built once rather than
-invented three times.
+Status: zones 1 and 2 are built places. Zones 3 and 4 are **numbers only** —
+rosters, curve, element and boss differ, the street does not. This file is the
+interface between the three layers that make a zone, so a new zone is built once
+rather than invented three times. The Ruin Den is `ruin_den.tscn`: its own
+scene, its own builders and its own chambers, documented in
+[ruin-den.md](ruin-den.md).
 
 Written after checking the code rather than the plans: everything named here is in
 the tree, with the file that owns it, and the zone designs were read out of the
@@ -24,13 +26,33 @@ builds each one from parts, not from a modelled scene:
 - and a `match index` block of bespoke landmarks: freight hoist, loading doors,
   dock stops, marked pad.
 
-**Zone is data.** `Stage.zone` (`@export_range(1, 4)`) drives `WAVES`,
-`ZONE_BREED`, `CORRUPTED_BY_ZONE`, `HUSKS_BY_ZONE`, `ELEMENT_BY_ZONE`,
-`ZONE_HAZARD`, `ZoneCurve` multipliers, the boss scene and `BOSS_SPAWN`. Change
-the number and the fighters change; the world does not.
+**Zone is data.** `Stage.zone` (`@export_range(1, 4)`) drives `ZONE_BREED`,
+`CORRUPTED_BY_ZONE`, `HUSKS_BY_ZONE`, `ELEMENT_BY_ZONE`, `ZONE_HAZARD` and the
+`ZoneCurve` multipliers, and since `zone_content.gd` it also selects the zone's
+own waves, boss scene and boss spawn. What it still does not select is the world:
+every zone fights in the same four courtyards, and the three later bosses are
+KIBAD and THYXIS designed but not built, so a zone with no boss of its own ends
+on VRAEL. ZARTH is built and the Ruin Den ends on him.
 
 **Enemy identity per zone is art, not world.** `enemy.gd::set_zone_look()` plus
 `tools/zone_sheets.gd` recolour and reframe the bodies per zone.
+
+## What a zone selects now
+
+`zone_content.gd` holds one row per zone: name, waves, boss scene, boss spawn.
+`Stage.waves()`, `Stage.boss_scene()`, `Stage.boss_spawn()` and
+`Stage.kill_total()` read it, and the HUD and the playtest bot count kills from
+`kill_total()` instead of a constant, so a zone reports its own numbers.
+
+- Zone 1's row is the authored set and a test pins it to `Stage.WAVES` so it
+  cannot drift.
+- Zones 2 to 4 carry the legacy rosters with the bodies this build has. The
+  mapping is written in `zone_content.gd`, including where a legacy body has no
+  equivalent yet: the Shadow Core's Lumen Hound and Null Choir are carried by the
+grunt and ranged bodies until real ones exist.
+- A zone whose boss is empty falls back to `Stage.BOSS_SCENE`. KIBAD and THYXIS
+  need scenes and art before zones 3 and 4 stop ending on VRAEL; ZARTH is built
+  and the Ruin Den ends on him.
 
 ## What a zone still needs before it plays as its own place
 
@@ -72,7 +94,7 @@ follows is only what those files specify.
 | Zone | Legacy name | Boss | Tone and palette | Ground |
 | --- | --- | --- | --- | --- |
 | 1 | City Breach | VRAEL | broken street, charcoal and orange fire glow, cracked asphalt with gate fissures | fire pools from the boss |
-| 2 | Ruin Den | ZARTH, earth tank | collapsed utility tunnels, grey and brown with faint green gate glow, dust haze | rubble columns narrow the fighting floor at the edges; no elemental ground |
+| 2 | Ruin Den | ZARTH, earth tank | collapse site the city was built over: dark grey and deep brown, red-gold fissures as the primary light, one cold work light, dust haze (`ZONES.md` says a faint green gate glow; the zone sheet, which the build follows, says red-gold) | rubble columns narrow the fighting floor at the edges; no elemental ground |
 | 3 | Shadow Core | KIBAD, rogue angel | the void between worlds, black and deep purple with white cracks and silver light; floating debris that orients toward the boss, shadow tendrils that do not block movement, silver cracks that brighten with his bursts | shadow pools, visual only in the legacy MVP |
 | 4 | Thunder Spire | THYXIS, thunder beast | a storm ridge above the city, dark navy and electric blue with white lightning; paw prints pressed into fused stone, scorched resting circles, wind-blown debris | storm charge |
 
@@ -82,8 +104,9 @@ and Foundation Blocks. Both later bosses restructure their arena rather than
 standing in it: ZARTH closes the walls in his second phase, KIBAD's entry floods
 the zone with white-gold light.
 
-What is missing is not design, it is build: no courtyards, landmarks or light for
-zones 2 to 4, no ZARTH, KIBAD or THYXIS scene, and no art for any of it.
+What is missing is not design, it is build: the Ruin Den is a built place now,
+but zones 3 and 4 still fight in zone 1's courtyards, KIBAD and THYXIS have no
+scenes, and none of the later bosses has final art.
 
 ## An element mapping that fights the design
 

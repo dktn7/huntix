@@ -105,7 +105,16 @@ func _physics_process(_delta):
 	return false
 
 func check_skyline(description):
+	# What matters is that the top of the frame is backdrop rather than void. With
+	# the perspective lens that backdrop is the graded sky with the painted strip
+	# sitting on its horizon; with the orthographic one it is the strip alone.
 	var camera: Camera3D = current_scene.camera
+	var grade: MeshInstance3D = current_scene.get("sky_grade")
+	if grade != null:
+		var quad := grade.mesh as QuadMesh
+		var top_edge := grade.position + camera.basis.y * quad.size.y * 0.5
+		check(camera.unproject_position(top_edge).y <= 0,description)
+		return
 	var sky: Sprite3D = current_scene.skyline
 	var top := sky.position + camera.basis.y * sky.pixel_size * sky.texture.get_height() / 2.0
 	check(camera.unproject_position(top).y <= 0,description)

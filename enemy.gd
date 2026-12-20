@@ -1058,7 +1058,12 @@ func _play_for_state() -> void:
 				return
 	# A move can carry its own row: the bruiser's shove is a thrust, not the
 	# overhead slam its attack row draws.
+	# Walking is not one thing. A body crossing the lane reads differently from
+	# one stepping around the hunter and from one giving ground, and the sheets
+	# already carry those rows where the kind has them.
 	var row := str(STATE_ANIM.get(state, "idle"))
+	if state == State.AGGRO or state == State.WAIT:
+		row = _locomotion_row()
 	if state == State.ATTACK and _move_data.has("anim"):
 		row = str(_move_data["anim"])
 	var anim := _resolve_anim(row)
@@ -1076,6 +1081,27 @@ func _play_for_state() -> void:
 
 ## The row to play for a state, borrowing a neighbour when the sheet cannot
 ## support its own row.
+## The rows that are ground contact rather than action: their playback follows
+## the body's actual speed so the feet do not slide.
+const LOCOMOTION := ["walk", "strafe", "retreat"]
+
+
+## Which row a body moving under its own steam should be drawing. Depthwise
+## movement is stepping around; horizontal movement away from the hunter is giving
+## ground. Rows a kind does not carry fall back to the walk.
+func _locomotion_row() -> String:
+	if velocity.length() < 0.12:
+		return "idle"
+	if not is_instance_valid(target):
+		return "walk"
+	var away := signf(global_position.x - target.global_position.x)
+	if absf(velocity.z) > absf(velocity.x) * 1.3:
+		return "strafe"
+	if velocity.x * away > 0.12:
+		return "retreat"
+	return "walk"
+
+
 func _resolve_anim(anim: String) -> String:
 	if _sprite.sprite_frames.has_animation(anim):
 		return anim
@@ -1358,6 +1384,13 @@ func _apply_body(dt: float) -> void:
 	body.scale = _base_scale * grow
 	if _sprite:
 		_sprite.position.y = _base_height * grow
+	# The ground under the sprite moves at its own speed, so the legs have to as
+	# well: a body crossing at half pace plays its walk at half rate instead of
+	# skating, and a body that stops stops animating through it.
+	if _sprite:
+		var ground := Vector2(velocity.x, velocity.z).length()
+		var moving := _sprite.animation in LOCOMOTION
+		_sprite.speed_scale = clampf(ground / maxf(speed, 0.01), 0.4, 1.8) if moving else 1.0
 	_match_sway(dt)
 
 

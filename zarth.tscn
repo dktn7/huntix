@@ -1,0 +1,36 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://zarth.gd" id="1"]
+[ext_resource type="Script" path="res://health.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/enemies/zarth-sheet.png" id="sheet"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 1.15
+height = 4.6
+
+[node name="Zarth" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1")
+essence_reward = 240
+xp_reward = 600
+display_name = "ZARTH"
+display_title = "EARTH TANK"
+sheet_texture = ExtResource("sheet")
+sheet_data = "res://art/enemies/zarth-sheet.json"
+
+[node name="Body" type="AnimatedSprite3D" parent="."]
+position = Vector3(0, 2.8, 0)
+pixel_size = 0.0145833
+billboard = 1
+alpha_cut = 2
+texture_filter = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.3, 0)
+shape = SubResource("Body")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2")
+max_health = 720.0
+invulnerability_time = 0.0
