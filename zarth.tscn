@@ -20,8 +20,10 @@ sheet_texture = ExtResource("sheet")
 sheet_data = "res://art/enemies/zarth-sheet.json"
 
 [node name="Body" type="AnimatedSprite3D" parent="."]
-pixel_size = 0.0145833
 position = Vector3(0, 2.8, 0)
+pixel_size = 0.0145833
+billboard = 1
+alpha_cut = 2
 texture_filter = 2
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

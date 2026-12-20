@@ -92,6 +92,16 @@ func _physics_process(_delta):
 				if child is MeshInstance3D and child.visible:
 					built_hidden = false
 		verify(built_hidden, "the built body stands down instead of drawing through the sheet")
+		# He has to read the same from both sides of the lane: the sheet is drawn
+		# once and mirrored, so the billboard and the flip are what make him
+		# bi-directional.
+		verify(drawn != null and drawn.billboard == BaseMaterial3D.BILLBOARD_ENABLED,
+			"his sprite turns with the lens instead of standing flat")
+		drawn.flip_h = false
+		SpriteSheet.face(drawn, -1.0)
+		verify(drawn.flip_h, "he faces the hunter when the hunter is behind him")
+		SpriteSheet.face(drawn, 1.0)
+		verify(not drawn.flip_h, "and turns back when the hunter crosses him")
 		return false
 	if boss == null or not is_instance_valid(boss):
 		return false
