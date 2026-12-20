@@ -20,6 +20,8 @@
 ---
 
 ## 🎮 City Breach
+[World building workflow and open work](docs/world-building.md)
+
 [Walk the three City Breach crossings](docs/stage-01/crossings.md)
 
 [Watch Dabik strike in eight directions](docs/stage-01/strikes.md)

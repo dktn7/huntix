@@ -20,10 +20,10 @@ func _ready():
 	silhouette(RUBBLE,-12.8,-4.83,8.6,2.6,.4)
 	silhouette(RUBBLE,-9.8,20.25,15.6,4.1,.4)
 	silhouette(RUBBLE,10.25,20.1,15.1,3.7,.4)
-	var sign_board = district.slab(2.3,3.18,-5.35,3.76,.6,.09,"251e24")
-	sign_board.rotation.z = -.15
-	var letters = district.sign_at(Vector3(2.3,3.18,-5.26),"—EARCH FA—","fdb16d",.39)
-	letters.rotation.z = -.15
+	# A scorched mounting rail and two torn brackets survive the lab fire.
+	district.slab(2.3,3.18,-5.35,3.76,.09,.09,"251e24").rotation.z = -.15
+	for side in [-1,1]:
+		district.slab(2.3+side*1.52,3.28-side*.23,-5.39,.095,.53,.16,"43383b")
 	district.light(Vector3(-12,2,-4),"8dceff",2.8)
 	heat = district.light(Vector3(4.7,1.35,-3.8),"ff641d",4)
 	plume(Vector3(3.8,1.25,-5),false)

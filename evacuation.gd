@@ -79,6 +79,3 @@ func build_shuttle():
 	bus.rotation = Vector3(.07,-.13,.028)
 	district.get_node("Ruins/Firefront").burn(Vector3(-11.35,.4,24.85),3.55,3.52)
 	district.light(Vector3(-11.45,1.6,24),"ff5816",4.1)
-
-func _process(_delta):
-	signals.visible = not district.used.has(1)

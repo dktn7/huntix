@@ -41,13 +41,6 @@ func _physics_process(_dt):
 		145:
 			district.stage.enemies[0].position = Vector3(-10,0,0)
 			check(scene.signals.visible,"warning lights powered")
-			district.activate(1)
-		147:
-			check(scene.signals.visible and not district.used.has(1),"empty pulse preserves roadside lights")
-			district.stage.enemies[0].position = Vector3(10,0,12)
-			district.activate(1)
-		152:
-			check(not scene.signals.visible,"successful pulse cuts warning lights")
 			district.stage.stop()
 			district.stage.start()
 		160:

@@ -782,6 +782,7 @@ func _circle(mult: float) -> void:
 
 
 func _move_to(point: Vector3, mult: float) -> void:
+	point = preload("res://street_obstacle.gd").approach(self, point, _body_radius())
 	var slow := not _joined_once and _approach_left > 0.0
 	var pace := mult * (APPROACH_SPEED if slow else 1.0)
 	var desired := _steering.arrive(global_position, point, speed * pace, )
