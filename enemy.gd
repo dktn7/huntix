@@ -1034,6 +1034,11 @@ func _play_for_state() -> void:
 
 ## The row to play for a state, borrowing a neighbour when the sheet cannot
 ## support its own row.
+## The rows that are ground contact rather than action: their playback follows
+## the body's actual speed so the feet do not slide.
+const LOCOMOTION := ["walk", "strafe", "retreat"]
+
+
 ## Which row a body moving under its own steam should be drawing. Depthwise
 ## movement is stepping around; horizontal movement away from the hunter is giving
 ## ground. Rows a kind does not carry fall back to the walk.
@@ -1238,6 +1243,13 @@ func _apply_body(dt: float) -> void:
 	body.scale = _base_scale * grow
 	if _sprite:
 		_sprite.position.y = _base_height * grow
+	# The ground under the sprite moves at its own speed, so the legs have to as
+	# well: a body crossing at half pace plays its walk at half rate instead of
+	# skating, and a body that stops stops animating through it.
+	if _sprite:
+		var ground := Vector2(velocity.x, velocity.z).length()
+		var moving := _sprite.animation in LOCOMOTION
+		_sprite.speed_scale = clampf(ground / maxf(speed, 0.01), 0.4, 1.8) if moving else 1.0
 	_match_sway(dt)
 
 
