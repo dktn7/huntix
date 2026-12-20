@@ -565,9 +565,54 @@ func _strip(kind: String, anim: String, cell: Vector2i) -> Array:
 		var count := maxi(1, strip.get_width() / side)
 		for index in count:
 			var piece := strip.get_region(Rect2i(index * side, 0, side, side))
+			piece = _clear_screen(piece)
 			piece.resize(cell.x, cell.y, Image.INTERPOLATE_BILINEAR)
 			frames.append(piece)
 	return frames
+
+
+## Rubs out a green screen behind a redrawn frame. Strips are drawn on a flat
+## backdrop the character never wears; a stone body is grey, brown and red, so
+## keying on green separates the two cleanly where keying on "not the panel
+## colour" could not. Only the screen connected to the border goes, which keeps a
+## green-lit fissure inside the silhouette.
+static func _clear_screen(image: Image) -> Image:
+	var out := image.duplicate() as Image
+	out.convert(Image.FORMAT_RGBA8)
+	var width := out.get_width()
+	var height := out.get_height()
+	if width < 3 or height < 3:
+		return out
+	var screen := _is_screen(out.get_pixel(1, 1))
+	if not screen:
+		return out
+	var stack: Array[Vector2i] = []
+	for x in width:
+		stack.append(Vector2i(x, 1))
+		stack.append(Vector2i(x, height - 2))
+	for y in height:
+		stack.append(Vector2i(1, y))
+		stack.append(Vector2i(width - 2, y))
+	while not stack.is_empty():
+		var at: Vector2i = stack.pop_back()
+		if at.x < 0 or at.y < 0 or at.x >= width or at.y >= height:
+			continue
+		if out.get_pixelv(at).a <= 0.04:
+			continue
+		if not _is_screen(out.get_pixelv(at)):
+			continue
+		out.set_pixelv(at, Color(0.0, 0.0, 0.0, 0.0))
+		stack.append(at + Vector2i(1, 0))
+		stack.append(at + Vector2i(-1, 0))
+		stack.append(at + Vector2i(0, 1))
+		stack.append(at + Vector2i(0, -1))
+	return out
+
+
+## True for the greens a generated strip uses as its screen: green well clear of
+## both other channels.
+static func _is_screen(colour: Color) -> bool:
+	return colour.g > 0.30 and colour.g - maxf(colour.r, colour.b) > 0.14
 
 
 ## Scales the content of `box` up about its bottom centre, so the grown pose
