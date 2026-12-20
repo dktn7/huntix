@@ -108,6 +108,7 @@ func _ready() -> void:
 	# The rubble stays; the hunters walk out through what used to be him.
 	stays_on_death = true
 	_build_body()
+	_build_frames()
 	if health:
 		health.damaged.connect(_on_damaged)
 		health.died.connect(_on_died)
@@ -229,6 +230,13 @@ func _build_body() -> void:
 		_fissures.append(bar)
 	# His own light: what he is made of leaks out around him, so a body the same
 	# value as the wall behind it still reads as a presence.
+	# Once he has a drawn body, the built one steps out of the way: the rig still
+	# holds his light, his dust and the seams that flare, and the sprite rides on
+	# it, so the motion he already had is not thrown away.
+	if sheet_texture != null:
+		for child in _rig.get_children():
+			if child is MeshInstance3D:
+				child.visible = false
 	var rim := OmniLight3D.new()
 	rim.name = "SeamGlow"
 	rim.light_color = Color("ff6a2a")

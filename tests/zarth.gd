@@ -79,7 +79,19 @@ func _physics_process(_delta):
 		verify(boss.scene_file_path.ends_with("zarth.tscn"), "zone 2's boss is ZARTH, not VRAEL")
 		verify(boss.display_name == "ZARTH" and boss.display_title == "EARTH TANK", "he brings his own name and title")
 		verify(boss_health.max_health >= 700.0, "the earth tank carries more health than the fire bruiser")
-		verify(boss.get_node_or_null("Body") == null, "he is built from the ruin, not a borrowed sprite sheet")
+		# He wears a drawn sheet now — Flow strips, six rows, built by the sheet
+		# tool — and the box body steps out of the way so the two never overlap.
+		var drawn: AnimatedSprite3D = boss.get_node_or_null("Body") as AnimatedSprite3D
+		verify(drawn != null, "his body is the drawn sheet")
+		verify(drawn != null and drawn.sprite_frames != null and drawn.sprite_frames.has_animation("attack"),
+			"the sheet carries the rows he fights with")
+		var built_hidden := true
+		var rig: Node3D = boss.get_node_or_null("Rig") as Node3D
+		if rig != null:
+			for child in rig.get_children():
+				if child is MeshInstance3D and child.visible:
+					built_hidden = false
+		verify(built_hidden, "the built body stands down instead of drawing through the sheet")
 		return false
 	if boss == null or not is_instance_valid(boss):
 		return false

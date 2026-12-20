@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://zarth.gd" id="1"]
 [ext_resource type="Script" path="res://health.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/enemies/zarth-sheet.png" id="sheet"]
 
 [sub_resource type="CapsuleShape3D" id="Body"]
 radius = 1.15
@@ -15,6 +16,13 @@ essence_reward = 240
 xp_reward = 600
 display_name = "ZARTH"
 display_title = "EARTH TANK"
+sheet_texture = ExtResource("sheet")
+sheet_data = "res://art/enemies/zarth-sheet.json"
+
+[node name="Body" type="AnimatedSprite3D" parent="."]
+pixel_size = 0.0145833
+position = Vector3(0, 2.8, 0)
+texture_filter = 2
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 2.3, 0)
