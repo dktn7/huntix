@@ -130,11 +130,15 @@ func _build_tunnel() -> void:
 		body.name = "Floor_%s" % section.name
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(section.x1 - section.x0, 0.4, section.south - section.north + 2.4)
+		# The south edge is the stage's, not the section's: Stage._set_block lets the
+		# hunter reach 18.1 in the first chamber, so a collider that stops at the
+		# section's own south leaves him standing inside the stone past it.
+		var south_edge := maxf(float(section.south), 19.0)
+		box.size = Vector3(section.x1 - section.x0, 0.4, south_edge - float(section.north) + 2.4)
 		shape.shape = box
 		body.add_child(shape)
 		body.position = Vector3((section.x0 + section.x1) * 0.5, section.threshold - 0.2,
-			(section.north + section.south) * 0.5)
+			(float(section.north) + south_edge) * 0.5)
 		add_child(body)
 	# The ledges: separate plates of fused stone, each one its own piece, with a
 	# seam of charge between them. They are what the storm built, so they are not
