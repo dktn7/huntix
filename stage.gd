@@ -201,10 +201,17 @@ var _last_heavy := false
 
 @onready var entrance = get_node_or_null("../HUD/BossEntrance")
 
+
+## A zone may stage its boss behind a reveal panel or simply have him walk in.
+## The panel is optional, so every call into it is gated on it being scripted:
+## a plain Control in that slot must fall through to the direct spawn.
+func _has_entrance() -> bool:
+	return entrance != null and entrance.has_method("begin") and entrance.has_signal("finished")
+
 func _ready() -> void:
 	# A zone whose boss has no entrance sequence of its own still has to be able
 	# to spawn him: the panel is only a stage for the reveal when it carries one.
-	if entrance and entrance.has_signal("finished"):
+	if _has_entrance():
 		entrance.finished.connect(_spawn_boss)
 	player = get_node_or_null("../Dabik") as Node3D
 	stats = get_node_or_null("Stats") as RunStats
@@ -295,7 +302,7 @@ func start() -> void:
 
 ## Stops the stage and removes its enemies, with no result. For tests.
 func stop() -> void:
-	if entrance:
+	if _has_entrance():
 		entrance.cancel()
 	for child in get_children():
 		if child is AnimatedSprite3D and child.animation == &"dead":
@@ -370,7 +377,7 @@ func _physics_process(dt: float) -> void:
 		_boss_timer -= dt
 		if _boss_timer <= 0.0001:
 			_waiting_for_boss = false
-			if entrance:
+			if _has_entrance():
 				entrance.begin()
 			else:
 				_spawn_boss()

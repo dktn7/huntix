@@ -188,10 +188,10 @@ func _build_tunnel() -> void:
 	# a third of the frame as it goes by, and then there is tunnel again.
 	for i in 9:
 		var sx := -12.0 + i * 16.0
-		var stub = block(Vector3(sx, 1.9, 15.6 + float(i % 3) * 0.4),
+		var stub = block(Vector3(sx, 1.9, 19.6 + float(i % 3) * 0.4),
 			Vector3(1.5 + float(i % 3) * 0.5, 3.8 + float(i % 4) * 0.3, 1.1), "120f0c")
 		stub.rotation.z = 0.05 * float(i % 3)
-		var cap = block(Vector3(sx + 0.2, 4.1 + float(i % 4) * 0.3, 15.6),
+		var cap = block(Vector3(sx + 0.2, 4.1 + float(i % 4) * 0.3, 19.6),
 			Vector3(1.9, 0.5, 1.3), "0d0b09")
 		cap.rotation.z = 0.03 * float(i % 2)
 	# Hanging from the roof into the top of frame: cable bundles, a stalled pipe and
@@ -360,6 +360,10 @@ func _on_run_finished(won: bool) -> void:
 	if not won or exit_open:
 		return
 	exit_open = true
+	# The arena's east boundary is the stage's, not the zone's: winning has to
+	# release the hunter as well, or the portal sits past where he can walk.
+	if hunter:
+		hunter.set("exit_open", true)
 	for child in exit_portal.get_children():
 		if child is OmniLight3D:
 			(child as OmniLight3D).light_energy = 2.6
@@ -376,7 +380,9 @@ func _leave_through_portal() -> void:
 		return
 	leaving = true
 	World.record_clear($Stage.zone)
-	var state := get_node_or_null("/root/GameState")
+	var state := get_node_or_null("GameState")
+	if state == null:
+		state = get_node_or_null("/root/GameState")
 	if state != null and state.has_method("quit_to_title"):
 		state.quit_to_title()
 

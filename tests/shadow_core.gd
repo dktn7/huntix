@@ -35,6 +35,16 @@ func _physics_process(_delta: float) -> bool:
 	verify(city.exit_open == false, "the way out is shut until the zone is cleared")
 	var stage = city.get_node_or_null("Stage")
 	verify(stage != null and int(stage.zone) == 3, "the stage runs zone 3")
+	# This zone stages no reveal panel, so the stage has to fall through to the
+	# direct spawn instead of calling begin() on a Control that has no script.
+	verify(not stage._has_entrance(), "the zone supplies no entrance panel, and the stage knows it")
+	stage.state = Stage.RUNNING
+	stage._spawn_boss()
+	verify(stage.boss != null, "the boss still arrives without an entrance sequence")
+	# Winning has to release the hunter as well as open the portal: the arena's
+	# east boundary is the stage's, and the portal sits past it.
+	city._on_run_finished(true)
+	verify(city.exit_open and city.hunter.exit_open, "clearing the zone releases the hunter to the way out")
 	print("TOTAL pass=%d fail=%d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 	return true
