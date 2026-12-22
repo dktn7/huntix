@@ -182,30 +182,13 @@ func _build_tunnel() -> void:
 		var rock = block(Vector3(near.x, size.y * 0.5 - 0.05, near.z), size, "191512")
 		rock.rotation.y = rng.randf_range(0.0, TAU)
 		rock.rotation.x = rng.randf_range(-0.12, 0.12)
-	# Near silhouettes: the things the camera passes. Standing beams and hanging
-	# stone between the lens and the fight, so the tunnel keeps crossing in front of
-	# the hunter instead of lying flat behind him. Big and sparse: one of these takes
-	# a third of the frame as it goes by, and then there is tunnel again.
-	for i in 9:
-		var sx := -12.0 + i * 16.0
-		var stub = block(Vector3(sx, 1.9, 19.6 + float(i % 3) * 0.4),
-			Vector3(1.5 + float(i % 3) * 0.5, 3.8 + float(i % 4) * 0.3, 1.1), "120f0c")
-		stub.rotation.z = 0.05 * float(i % 3)
-		var cap = block(Vector3(sx + 0.2, 4.1 + float(i % 4) * 0.3, 19.6),
-			Vector3(1.9, 0.5, 1.3), "0d0b09")
-		cap.rotation.z = 0.03 * float(i % 2)
-	# Hanging from the roof into the top of frame: cable bundles, a stalled pipe and
-	# timber, close enough that they pass over the hunter's head as he runs.
-	for i in 8:
-		var hx := -10.0 + i * 17.0
-		var drop: MeshInstance3D = block(Vector3(hx, 7.4 - float(i % 3) * 0.4, 10.6 + float(i % 2) * 0.8),
-			Vector3(0.16, 2.6, 0.16), "141110")
-		drop.name = "Hanging%d" % i
-		if i % 3 == 0:
-			var pipe = block(Vector3(hx + 0.5, 6.6, 10.4), Vector3(0.34, 0.34, 2.2), "3a332b")
-			pipe.rotation.x = 0.12
-		if i % 4 == 1:
-			block(Vector3(hx - 0.6, 6.9, 10.2), Vector3(1.6, 0.14, 0.2), "3a2f24")
+	# No near silhouettes in this zone. The Ruin Den passes beams and hanging stone
+	# between the lens and the fight; here the foreground is crystal, and a dark
+	# slab that close to the camera reads as a wall in the frame rather than as
+	# depth.
+	# Nothing hangs over the lane. The Ruin Den drops cables and timber into the
+	# top of frame; here the charge grew upward, not down, and anything suspended
+	# this close to the lens reads as a slab in front of the fight.
 	# The roof itself, close to the camera, so the top of the frame is ceiling and
 	# not void.
 	block(Vector3(54.0, 9.2, 10.5), Vector3(150.0, 0.5, 7.0), "0c0a08")
@@ -240,17 +223,17 @@ func _build_tunnel() -> void:
 		block(Vector3(beam_x, 6.9, -9.6), Vector3(0.5, 1.4, 1.0), EARTH_DARK)
 	for i in 26:
 		block(Vector3(-16.0 + i * 5.6, 7.4, -10.6), Vector3(5.4, 0.4, 1.6), EARTH_DARK)
-	# Rusted conduit along the north wall, with the brackets that held it.
+	# Charge veins running along the north wall: the storm's own wiring, fused into
+	# the stone where the current found a path and stayed.
 	for i in 60:
 		var cx := -17.0 + i * 2.4
-		block(Vector3(cx, 3.1, -9.9), Vector3(2.4, 0.16, 0.16), "5d4a38")
+		block(Vector3(cx, 3.1, -9.9), Vector3(2.4, 0.16, 0.16), FISSURE_DEEP, true)
 		if i % 4 == 0:
-			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), "3d3228")
-	# The shaft the hunters come down through, above the entrance.
-	block(Vector3(-14.0, 7.2, 1.0), Vector3(3.6, 1.4, 3.6), SHUTTER)
-	block(Vector3(-14.0, 8.1, 1.0), Vector3(2.6, 0.9, 2.6), "0d0b0a", true)
-	for i in 6:
-		block(Vector3(-15.4 + i * 0.55, 6.4, -0.5), Vector3(0.18, 2.4, 0.18), STONE)
+			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), STONE_DARK)
+	# No shaft and no lift: the ridge is climbed, not descended into. What stands
+	# over the entrance instead is the first of the Spire's fused columns.
+	block(Vector3(-14.0, 4.2, -2.4), Vector3(1.6, 8.4, 1.6), STONE_DARK)
+	block(Vector3(-14.0, 8.6, -2.4), Vector3(1.0, 1.6, 1.0), STONE)
 	# Far red glow: the depth the fight keeps pushing into.
 	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -396,12 +379,18 @@ func _build_void() -> void:
 	# storm charge compressed into jutting blue crystal along the edges of the
 	# walkable band, leaning in over it. They hum rather than drift.
 	for i in 46:
+		# Out of the hunter's reach on both sides: north of the walkable band on
+		# one side, south of the widest arena limit on the other, so a structural
+		# outgrowth is never something he can walk through.
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var at := Vector3(rng.randf_range(-16.0, 128.0), rng.randf_range(0.6, 3.4),
-			side * rng.randf_range(9.5, 14.5))
-		var size := Vector3(rng.randf_range(0.35, 1.1), rng.randf_range(1.2, 4.6),
-			rng.randf_range(0.35, 1.1))
-		var crystal: MeshInstance3D = block(at, size, FISSURE_DEEP, true)
+		var z := rng.randf_range(-18.0, -13.0) if side < 0.0 else rng.randf_range(19.5, 23.0)
+		var at := Vector3(rng.randf_range(-16.0, 128.0), rng.randf_range(0.6, 3.4), z)
+		# The near side is silhouette only: dark stone between the lens and the
+		# fight, never a lit crystal in the middle of the frame.
+		var size := Vector3(rng.randf_range(0.3, 0.8), rng.randf_range(0.9, 2.6),
+			rng.randf_range(0.3, 0.8)) if side < 0.0 else Vector3(rng.randf_range(0.3, 0.7),
+			rng.randf_range(0.9, 2.4), rng.randf_range(0.3, 0.7))
+		var crystal: MeshInstance3D = block(at, size, FISSURE_DEEP, true) if side < 0.0 			else block(at, size, STONE_DARK, true)
 		crystal.name = "Crystal%d" % i
 		crystal.rotation = Vector3(rng.randf_range(-0.28, 0.28), rng.randf_range(0.0, TAU),
 			side * rng.randf_range(0.12, 0.42))
@@ -463,10 +452,9 @@ func _drift_debris(dt: float) -> void:
 
 
 func _build_light() -> void:
-	block(Vector3(30.0, 7.4, 0.0), Vector3(0.5, 0.3, 0.5), "1a1714")
-	var housing = block(Vector3(30.0, 7.1, 0.0), Vector3(1.1, 0.18, 0.6), STONE)
-	housing.rotation.z = 0.04
-	block(Vector3(30.0, 7.0, 0.0), Vector3(0.9, 0.05, 0.44), WORK_LIGHT, true)
+	var crown = block(Vector3(30.0, 7.1, 0.0), Vector3(1.1, 0.5, 0.6), FISSURE_DEEP, true)
+	crown.rotation.z = 0.04
+	block(Vector3(30.0, 6.9, 0.0), Vector3(0.9, 0.16, 0.44), WORK_LIGHT, true)
 	work_light = OmniLight3D.new()
 	work_light.position = Vector3(30.0, 6.6, 0.0)
 	work_light.light_color = Color("cfe0f2")
@@ -495,12 +483,11 @@ func _build_light() -> void:
 		wash.omni_range = 26.0
 		wash.omni_attenuation = 1.1
 		add_child(wash)
-	# The mouth of the run is the one place with city light in it: the entrance
-	# they cut still opens onto the surface, and the lamp over it was never taken
-	# down. Without it the first stretch reads as a black screen.
-	block(Vector3(-13.0, 3.5, -9.4), Vector3(0.5, 0.2, 0.5), "1a1714")
+	# The mouth of the run is where the ridge opens onto the storm, so the first
+	# stretch is lit by the sky rather than by anything anyone left behind.
+	block(Vector3(-13.0, 3.5, -9.4), Vector3(0.5, 0.2, 0.5), STONE_DARK)
 	block(Vector3(-13.0, 3.2, -9.2), Vector3(0.9, 0.16, 0.5), STONE)
-	block(Vector3(-13.0, 3.1, -9.1), Vector3(0.7, 0.05, 0.4), "ffe6c2", true)
+	block(Vector3(-13.0, 3.1, -9.1), Vector3(0.7, 0.05, 0.4), WORK_LIGHT, true)
 	var mouth := OmniLight3D.new()
 	mouth.name = "MouthLamp"
 	mouth.light_color = Color("cdd8f0")
