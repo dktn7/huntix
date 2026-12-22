@@ -3,7 +3,7 @@
 - **Scope and status** — playable fixture. The zone runs its own waves, its own layout and its own dressing; it has no boss of its own yet, so the stage falls back to VRAEL.
 - **Author and dates** — built 2026-12-22. Branch `feat/zone-docs`, base `4f44c87a`, tested `45b396b8`, PR #28 (earlier passes: #26, #27).
 - **Sources** — `huntix-legacy/docs/zones/THUNDER-SPIRE.md` (zone brief), `huntix-legacy/docs/bosses/THYXIS.md` (boss, not yet built). No owner decisions have changed the brief.
-- **Entry** — `godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 1280x720 --script tools/shot_zone.gd -- --scene=res://thunder_spire.tscn --out=thunder-spire.png` for a still; `tools/walk_zone.gd` with the same arguments for the walkthrough. Zone selection is `Stage.zone = 4` in `thunder_spire.tscn`. Spawn is the threshold section at x -18, camera is the zone's own perspective rig (fov 32, pitch 20, frame 12.4).
+- **Entry** — `godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 1280x720 --script tools/shot_zone.gd -- --scene=res://thunder_spire.tscn --out=thunder-spire.png` for a still; `tools/walk_zone.gd` with the same arguments for the walkthrough (add `--seconds=10` to reproduce the committed clip). Zone selection is `Stage.zone = 4` in `thunder_spire.tscn`. Spawn is the threshold section at x -18, camera is the zone's own perspective rig (fov 32, pitch 20, frame 12.4).
 - **Ownership** — `thunder_spire.gd`, `thunder_spire.tscn`, `zones/thunder-spire.layout.json`, `tests/thunder_spire.gd`. Shared dependencies: `city.gd` (base class, codex's work — additive changes only), `zone_layout.gd`, `stage.gd`, `zone_content.gd`. Missing asset: THYXIS's scene, so the zone ends on VRAEL.
 
 ## What happened here
@@ -31,14 +31,14 @@
 | Crystal outgrowths along the lane edges | Scenery | No collider; they stand outside the walkable band on both sides | Not reachable, so not walkable-through |
 | The Spire's columns in the middle distance | Scenery | No collider; all outside the walkable band | Not reachable |
 | Scorched circles, paw prints, the fur tuft | Scenery | Flat dressing on the stone; no collider | — |
-| Entry and exit portals | Traversable | Distance check under 2 units; exit shut until the zone is cleared | Walked into the exit in `tests/thunder_spire.gd` |
+| Entry and exit portals | Traversable | Distance check under 2 units; exit shut until the zone is cleared | The win handler releases the exit; the 2-unit portal entry check is not exercised by the test |
 
 ## Evidence for the next pass
 
 - Godot `4.8.stable.official.6b1d9928d`, Compatibility renderer, Windows x86_64, keyboard input, `--fixed-fps 60 --audio-driver Dummy`.
 - `tests/thunder_spire.gd` 11/11; `tests/stage.gd` 54/54; `tests/zone_content.gd` 31/31.
 - Walkthrough: `docs/stage-01/thunder-spire-walk.mp4` (10 s, 30 fps, HUD visible, normal speed with a jump and a blink). Still: `docs/stage-01/thunder-spire.png`.
-- Missing coverage: no chamber crossings; no boss, so the reveal and phase beats are unrecorded; the brief's "silence at the top" beat before the boss is an audio cue and is not implemented.
+- Missing coverage: the 2-unit portal entry check is not exercised by the test, only the win handler that opens it; no chamber crossings; no boss, so the reveal and phase beats are unrecorded; the brief's "silence at the top" beat before the boss is an audio cue and is not implemented.
 
 | Priority | Defect and exact reproduction | Expected result | File and next owner | Retest evidence |
 | --- | --- | --- | --- | --- |
