@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+
+[ext_resource type="Script" path="res://thunder_spire.gd" id="1"]
+[ext_resource type="Script" path="res://dabik.gd" id="2"]
+[ext_resource type="Texture2D" path="res://art/dabik.png" id="4"]
+[ext_resource type="Script" path="res://hud.gd" id="3"]
+[ext_resource type="Shader" path="res://hunter.gdshader" id="5"]
+[ext_resource type="Script" path="res://health.gd" id="6"]
+[ext_resource type="Script" path="res://respawn.gd" id="7"]
+[ext_resource type="Script" path="res://game_state.gd" id="8"]
+[ext_resource type="Script" path="res://attack.gd" id="9"]
+[ext_resource type="Script" path="res://enemy.gd" id="10"]
+[ext_resource type="Script" path="res://stage.gd" id="11"]
+[ext_resource type="Script" path="res://run_stats.gd" id="13"]
+[ext_resource type="Script" path="res://essence.gd" id="14"]
+[ext_resource type="Script" path="res://upgrades.gd" id="15"]
+[ext_resource type="Script" path="res://audio.gd" id="16"]
+[ext_resource type="Script" path="res://title.gd" id="17"]
+[ext_resource type="Script" path="res://wave_banner.gd" id="18"]
+[ext_resource type="Script" path="res://pause_menu.gd" id="19"]
+[ext_resource type="Script" path="res://settings_menu.gd" id="20"]
+[ext_resource type="Script" path="res://magic.gd" id="21"]
+[ext_resource type="Script" path="res://levels.gd" id="22"]
+[ext_resource type="Script" path="res://cards.gd" id="23"]
+[ext_resource type="Script" path="res://card_screen.gd" id="24"]
+[sub_resource type="ShaderMaterial" id="Rim"]
+shader = ExtResource("5")
+shader_parameter/sheet = ExtResource("4")
+shader_parameter/rim_color = Color(0.98, 0.42, 0.16, 1)
+shader_parameter/bounce_color = Color(0.28, 0.38, 0.55, 1)
+shader_parameter/rim_strength = 0.85
+shader_parameter/bounce_strength = 0.6
+shader_parameter/exposure = 1.02
+shader_parameter/ink_width = 4.0
+shader_parameter/tint = Color(1.08, 0.94, 0.84, 1)
+shader_parameter/ink_color = Color(0.06, 0.045, 0.035, 1)
+[sub_resource type="BoxShape3D" id="Deck"]
+size = Vector3(144, 0.4, 25)
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.36
+height = 2.1
+
+[node name="ThunderSpire" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Deck" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Deck"]
+position = Vector3(54, -0.62, 7)
+shape = SubResource("Deck")
+
+[node name="Dabik" type="CharacterBody3D" parent="."]
+script = ExtResource("2")
+south_limit = 18.1
+metadata/qa_id = "hunter"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Dabik"]
+position = Vector3(0, 1.05, 0)
+shape = SubResource("Body")
+
+[node name="Health" type="Node" parent="Dabik"]
+script = ExtResource("6")
+max_health = 100.0
+invulnerability_time = 0.55
+
+[node name="Respawn" type="Node" parent="Dabik"]
+script = ExtResource("7")
+respawn_delay = 2.0
+
+[node name="Attack" type="Node" parent="Dabik"]
+script = ExtResource("9")
+
+[node name="Magic" type="Node" parent="Dabik"]
+script = ExtResource("21")
+
+[node name="Hunter" type="Sprite3D" parent="Dabik"]
+texture = ExtResource("4")
+hframes = 6
+vframes = 5
+frame = 24
+material_override = SubResource("Rim")
+pixel_size = 0.0078
+billboard = 1
+alpha_cut = 2
+cast_shadow = 1
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+size = 11.2
+rotation_degrees = Vector3(-24, 0, 0)
+position = Vector3(0, 13.92, 27.406)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-38, 151, 0)
+light_color = Color(0.62, 0.68, 0.8, 1)
+light_energy = 0.34
+shadow_enabled = true
+directional_shadow_max_distance = 52.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-12, 176, 0)
+light_color = Color(0.58, 0.64, 0.78, 1)
+light_energy = 0.55
+light_specular = 0.0
+shadow_enabled = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Overlay" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+process_mode = 3
+
+[node name="WaveBanner" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("18")
+
+[node name="BossEntrance" type="Control" parent="HUD"]
+process_mode = 1
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="PauseMenu" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("19")
+process_mode = 3
+
+[node name="CardScreen" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("24")
+process_mode = 3
+
+[node name="Title" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("17")
+process_mode = 3
+
+[node name="SettingsMenu" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("20")
+process_mode = 3
+
+[node name="GameState" type="Node" parent="."]
+script = ExtResource("8")
+process_mode = 3
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("16")
+
+[node name="Stage" type="Node" parent="."]
+script = ExtResource("11")
+walk_between_waves = true
+zone = 4
+slot_bounds = Rect2(-15, -3.6, 30, 21.6)
+
+[node name="Stats" type="Node" parent="Stage"]
+script = ExtResource("13")
+
+[node name="Essence" type="Node" parent="Stage"]
+script = ExtResource("14")
+
+[node name="Upgrades" type="Node" parent="Stage"]
+script = ExtResource("15")
+
+[node name="Levels" type="Node" parent="Stage"]
+script = ExtResource("22")
+
+[node name="Cards" type="Node" parent="Stage"]
+script = ExtResource("23")
+
+[node name="SpawnLeft" type="Marker3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0.2, 1.6)
+
+[node name="SpawnRight" type="Marker3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.2, 0.6)
+
+[node name="SpawnFarLeft" type="Marker3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0.2, -2.4)
+
+[node name="SpawnFarRight" type="Marker3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.2, -1.8)
