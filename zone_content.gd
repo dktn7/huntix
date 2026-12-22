@@ -36,7 +36,7 @@ const ZONES := {
 		"name": "City Breach",
 		"waves": [
 			[&"grunt", &"grunt", &"grunt", &"grunt"],
-			[&"grunt", &"grunt", &"grunt", &"ranged"],
+			[&"ranged", &"grunt", &"grunt", &"grunt"],
 			[&"grunt", &"grunt", &"bruiser"],
 		],
 		"boss": "res://vrael.tscn",
