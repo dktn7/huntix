@@ -13,8 +13,8 @@ extends "res://city.gd"
 ## The layout is data: `res://zones/thunder-spire.layout.json`.
 
 ## Palette, from the zone sheet in the legacy doc.
-const EARTH := "2b3038"
-const EARTH_DARK := "1a1e24"
+const EARTH := "353b45"
+const EARTH_DARK := "20252c"
 const STONE := "4a5260"
 const STONE_DARK := "232830"
 const FISSURE := "bfe4ff"
@@ -62,8 +62,8 @@ var leaving := false
 ## perspective instead — same pitch, same framing height, real depth — and the
 ## distance is derived from that height so the size the rig asks for is preserved.
 const TUNNEL_FOV := 32.0
-const TUNNEL_PITCH := 24.0
-const LENS_FRAME := 10.6
+const TUNNEL_PITCH := 20.0
+const LENS_FRAME := 12.4
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -84,8 +84,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("0a0e16")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("4a5a72")
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color("5d6d86")
+	env.ambient_light_energy = 0.9
 	env.fog_enabled = true
 	env.fog_light_color = Color("101620")
 	env.fog_light_energy = 0.5
@@ -118,15 +118,12 @@ func _ready() -> void:
 	add_child(dust)
 
 func _build_tunnel() -> void:
-	# One continuous floor of packed earth, from the shaft mouth to the chamber
-	# where the far wall stops being a wall.
-	# The slab reaches past SOUTH, which runs to 18.1 in the first chamber: the
-	# hunter and the shot that spawns behind him both stand on that floor.
-	# The shell is the layout's: one floor, one wall line and one roof per section.
-	ZoneLayout.shell(layout, block, {"earth": EARTH, "earth_dark": EARTH_DARK, "stone": STONE})
-	# ...and so is the ground he stands on. One collider per section at that
-	# section's own level, so a step down into the wet stretch is a step and not a
-	# hunter standing above his own feet.
+	# There is no tunnel here either. The Spire is vertical mass and open platforms:
+	# the hunter climbs a run of fused ledges with the storm over him and nothing
+	# holding them up, and the structure he walks between is taller than the frame.
+	#
+	# The collision is one continuous band: the ledges are the picture, the band is
+	# the ground, and the seams between them are where the charge fused them.
 	for section in sections:
 		var body := StaticBody3D.new()
 		body.name = "Floor_%s" % section.name
@@ -138,107 +135,48 @@ func _build_tunnel() -> void:
 		body.position = Vector3((section.x0 + section.x1) * 0.5, section.threshold - 0.2,
 			(section.north + section.south) * 0.5)
 		add_child(body)
-	# Cracked stone plates on top, so the floor is not one flat colour.
-	for i in 70:
-		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
-		var plate = block(at, Vector3(rng.randf_range(1.2, 2.8), 0.012, rng.randf_range(0.9, 2.2)), "332d26")
-		plate.rotation.y = rng.randf_range(-0.4, 0.4)
-	# Red-gold fissures running like veins through the floor: the zone's only
-	# real light, and the thing the boss is made of.
-	for i in 14:
-		var x := rng.randf_range(-16.0, 124.0)
-		var z := rng.randf_range(-8.0, 16.0)
-		var run := rng.randf_range(3.0, 11.0)
-		for step in int(run / 0.9):
-			var wobble := rng.randf_range(-0.16, 0.16)
-			var strip = block(Vector3(x + step * 0.9, 0.035, z + wobble),
-				Vector3(1.02, 0.012, rng.randf_range(0.05, 0.11)),
-				FISSURE if step % 5 else FISSURE_DEEP, true)
-			strip.rotation.y = rng.randf_range(-0.12, 0.12)
-	# The lane itself: a worn, flatter path where everything walks, with grit
-	# kicked to its edges. It is the only part of the floor that is not random.
-	var path = block(Vector3(54, 0.03, 1.4), Vector3(146, 0.02, 3.6), "241e19")
-	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 120:
+	# The ledges: separate plates of fused stone, each one its own piece, with a
+	# seam of charge between them. They are what the storm built, so they are not
+	# square and they are not the same size.
+	var x := -18.0
+	while x < 126.0:
+		var width := rng.randf_range(4.0, 9.0)
+		var depth := rng.randf_range(9.0, 14.0)
+		var z := rng.randf_range(-1.0, 4.0)
+		var ledge = block(Vector3(x + width * 0.5, -0.14, z), Vector3(width, 0.3, depth), EARTH)
+		ledge.rotation.y = rng.randf_range(-0.04, 0.04)
+		# The seam: the charge that fused this plate to the next one.
+		block(Vector3(x + width + 0.12, 0.03, z), Vector3(0.07, 0.03, depth * 0.35), FISSURE_DEEP, true)
+		x += width + 0.24
+	# The underside: the ledges are thick, and their edges are broken where the
+	# storm tore them, so the run reads as mass rather than as a floor.
+	for i in 80:
 		var side := -1.0 if i % 2 == 0 else 1.0
-		var grit := Vector3(rng.randf_range(-18.0, 126.0), 0.05, 1.4 + side * rng.randf_range(1.8, 3.0))
-		block(grit, Vector3(rng.randf_range(0.14, 0.5), 0.05, rng.randf_range(0.12, 0.42)), "1b1713")
-	# Midground: broken columns standing in the lane's shoulders, close enough to
-	# pass between the camera and the wall. This is what makes the tunnel have a
-	# middle distance instead of a floor and a backdrop. They stay behind z -4.1,
-	# the hunter's own north limit, so no one walks through a column.
-	for i in 40:
-		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(-7.0, -4.7))
-		var tall := rng.randf_range(1.4, 5.2)
-		block(Vector3(at.x, tall * 0.5, at.z), Vector3(rng.randf_range(0.5, 1.1), tall, rng.randf_range(0.5, 1.1)), STONE_DARK)
-		if i % 4 == 0:
-			var cap: MeshInstance3D = block(Vector3(at.x, tall + 0.18, at.z), Vector3(1.3, 0.3, 1.3), EARTH)
-			cap.rotation.y = rng.randf_range(0.0, TAU)
-	# Foreground: the shoulder nearest the camera, low and ragged, which gives the
-	# frame a near edge to look past.
-	for i in 54:
-		var near := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(11.6, 16.4))
-		var size := Vector3(rng.randf_range(0.7, 2.4), rng.randf_range(0.22, 0.66), rng.randf_range(0.6, 1.8))
-		var rock = block(Vector3(near.x, size.y * 0.5 - 0.05, near.z), size, "191512")
-		rock.rotation.y = rng.randf_range(0.0, TAU)
-		rock.rotation.x = rng.randf_range(-0.12, 0.12)
-	# No near silhouettes in this zone. The Ruin Den passes beams and hanging stone
-	# between the lens and the fight; here the foreground is crystal, and a dark
-	# slab that close to the camera reads as a wall in the frame rather than as
-	# depth.
-	# Nothing hangs over the lane. The Ruin Den drops cables and timber into the
-	# top of frame; here the charge grew upward, not down, and anything suspended
-	# this close to the lens reads as a slab in front of the fight.
-	# The roof itself, close to the camera, so the top of the frame is ceiling and
-	# not void.
-	block(Vector3(54.0, 9.2, 10.5), Vector3(150.0, 0.5, 7.0), "0c0a08")
-	block(Vector3(54.0, 8.6, 8.0), Vector3(150.0, 0.4, 0.6), "100d0a")
-	# North wall of the tunnel: panels at slightly different depths rather than one
-	# plane, so the light has something to catch and the side of the tunnel recedes.
-	var panel := 0
-	var x := -19.0
-	while x < 127.0:
-		var wide := 5.4 + rng.randf_range(-1.6, 2.4)
-		var wall_line := float(section_at(x + wide * 0.5).north)
-		var depth := wall_line - rng.randf_range(0.2, 1.3)
-		block(Vector3(x + wide * 0.5, 4.2, depth), Vector3(wide - 0.12, 8.4, 0.7), SHUTTER)
-		# A recess between panels: the wall's own shadow line.
-		block(Vector3(x + wide, 4.2, depth - 0.35), Vector3(0.16, 8.4, 0.5), "100d0b")
-		if panel % 3 == 0:
-			block(Vector3(x + wide * 0.5, 0.5, depth + 0.5), Vector3(wide - 0.6, 1.0, 0.5), EARTH_DARK)
-			block(Vector3(x + wide * 0.5, 2.1, depth + 0.42), Vector3(wide * 0.4, 0.12, 0.2), "241d18")
-		x += wide
-		panel += 1
-	# The wall gives onto the lane with a skirting of fallen stone, so the join
-	# between wall and floor is not a straight line.
-	for i in 60:
-		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.12, rng.randf_range(-9.6, -7.2))
-		block(at, Vector3(rng.randf_range(0.5, 1.6), rng.randf_range(0.18, 0.62), rng.randf_range(0.4, 1.1)), STONE)
-	# The roof stays out of frame: the camera looks into the tunnel from the
-	# south, so a ceiling slab would fill the top of the screen. What reads as a
-	# roof is the dark above the wall and the beams hanging off it.
-	for i in 40:
-		var beam_x := -16.0 + i * 3.6
-		block(Vector3(beam_x, 6.2, -8.6), Vector3(0.34, 1.2, 4.2), STONE)
-		block(Vector3(beam_x, 6.9, -9.6), Vector3(0.5, 1.4, 1.0), EARTH_DARK)
+		var bx := rng.randf_range(-18.0, 126.0)
+		var bz := 1.6 + side * rng.randf_range(5.4, 7.0)
+		var drop := rng.randf_range(0.8, 5.0)
+		var tooth = block(Vector3(bx, -0.3 - drop * 0.5, bz),
+			Vector3(rng.randf_range(0.8, 3.0), drop, rng.randf_range(0.6, 1.8)), STONE_DARK)
+		tooth.rotation.z = rng.randf_range(-0.1, 0.1)
+	# The lane: worn flat where everything walks.
+	var path = block(Vector3(54.0, 0.02, 1.4), Vector3(146.0, 0.02, 3.6), "22262c")
+	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The Spire's own mass, standing in the middle distance on both sides: fused
+	# columns that go up past the top of the frame. They stay outside the walkable
+	# band, so nothing here is something the hunter can walk through.
 	for i in 26:
-		block(Vector3(-16.0 + i * 5.6, 7.4, -10.6), Vector3(5.4, 0.4, 1.6), EARTH_DARK)
-	# Charge veins running along the north wall: the storm's own wiring, fused into
-	# the stone where the current found a path and stayed.
-	for i in 60:
-		var cx := -17.0 + i * 2.4
-		block(Vector3(cx, 3.1, -9.9), Vector3(2.4, 0.16, 0.16), FISSURE_DEEP, true)
-		if i % 4 == 0:
-			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), STONE_DARK)
-	# No shaft and no lift: the ridge is climbed, not descended into. What stands
-	# over the entrance instead is the first of the Spire's fused columns.
-	block(Vector3(-14.0, 4.2, -5.8), Vector3(1.6, 8.4, 1.6), STONE_DARK)
-	block(Vector3(-14.0, 8.6, -5.8), Vector3(1.0, 1.6, 1.0), STONE)
-	# Far red glow: the depth the fight keeps pushing into.
-	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_build_void()
-	_build_light()
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var cx := rng.randf_range(-18.0, 126.0)
+		var cz := -6.2 - rng.randf_range(0.0, 9.0) if side < 0.0 else 19.0 + rng.randf_range(0.0, 7.0)
+		var h := rng.randf_range(9.0, 22.0)
+		var col = block(Vector3(cx, h * 0.5 - 0.4, cz),
+			Vector3(rng.randf_range(1.2, 3.2), h, rng.randf_range(1.2, 3.2)), STONE_DARK)
+		col.rotation.z = rng.randf_range(-0.05, 0.05)
+		if i % 3 == 0:
+			var spur = block(Vector3(cx + rng.randf_range(-1.2, 1.2), h * 0.7, cz),
+				Vector3(rng.randf_range(0.6, 1.4), h * 0.45, rng.randf_range(0.6, 1.4)), STONE)
+			spur.rotation.z = rng.randf_range(-0.2, 0.2)
+
 
 ## The painted backdrop, if the zone has one. Art comes from Flow, so the zone
 ## never invents it: the spec names the file, and until that file is in the project
@@ -473,6 +411,16 @@ func _build_light() -> void:
 		pool.omni_range = 13.0
 		pool.omni_attenuation = 1.5
 		add_child(pool)
+	# A broad fill down the length of the run: the ledges have to read as stone
+	# rather than as a black band with bright seams on it.
+	for i in 6:
+		var fill := OmniLight3D.new()
+		fill.position = Vector3(-8.0 + i * 26.0, 3.6, 2.0)
+		fill.light_color = Color("9fb0c8")
+		fill.light_energy = 3.6
+		fill.omni_range = 30.0
+		fill.omni_attenuation = 1.0
+		add_child(fill)
 	# A high, wide wash so the slabs read as stone rather than as holes in the
 	# frame. It is deliberately weak: the void has to stay darker than the floor.
 	for i in 4:
