@@ -164,6 +164,18 @@ func _build_tunnel() -> void:
 		var tooth = block(Vector3(bx, -0.3 - drop * 0.5, bz),
 			Vector3(rng.randf_range(0.8, 3.0), drop, rng.randf_range(0.6, 1.8)), STONE_DARK)
 		tooth.rotation.z = rng.randf_range(-0.1, 0.1)
+	# The one thing in the zone that is not stone, charge or storm: a tuft of
+	# grey-brown fur caught in a split in the rock near the entrance. Natural
+	# colour, not electric, not blue-white — just an animal's fur, from before the
+	# Spire was this tall.
+	block(Vector3(-12.4, 0.9, -5.2), Vector3(0.5, 1.8, 0.4), STONE_DARK)
+	for i in 7:
+		var fur = block(Vector3(-12.4 + rng.randf_range(-0.16, 0.16), 1.5 + rng.randf_range(-0.1, 0.1),
+			-5.0 + rng.randf_range(-0.08, 0.08)),
+			Vector3(rng.randf_range(0.03, 0.07), rng.randf_range(0.12, 0.3), rng.randf_range(0.03, 0.06)),
+			"6b5a48", true)
+		fur.rotation.z = rng.randf_range(-0.5, 0.5)
+		fur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The lane: worn flat where everything walks.
 	var path = block(Vector3(54.0, 0.02, 1.4), Vector3(146.0, 0.02, 3.6), "22262c")
 	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

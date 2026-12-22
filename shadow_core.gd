@@ -42,6 +42,9 @@ func section_at(x: float) -> Dictionary:
 var debris: Array = []
 ## The silver cracks in the floor, so a burst of his light can run through them.
 var cracks: Array = []
+## The shadow tendrils: thin black shapes at the edge of vision. They are not solid
+## enough to block anything, and they lean toward whatever is bright.
+var shade_tendrils: Array = []
 ## Seconds the void has been drifting, for the shards' slow breathing.
 var _void_time := 0.0
 
@@ -320,21 +323,38 @@ func _leave_through_portal() -> void:
 ## held up by nothing, broken arches from a world it swallowed, and the silver
 ## cracks in the floor that run with light when Kibad burns.
 func _build_void() -> void:
-	# Floating debris. It does not drift at random: it leans toward the light in
-	# the middle of the zone, which is what makes the void feel aware.
+	# From the zone doc: "The edges of the lane are swallowed by void, then given
+	# just enough detail to suggest depth without ever resolving into it." So the
+	# void is built in layers that never quite close: debris close in, lost
+	# architecture further back, and the dark past both of them.
+	#
+	# Floating debris. Three kinds, because the doc names three: rock shards,
+	# broken platform fragments and gate-energy splinters. None of them drift at
+	# random — they lean toward Kibad, which is what makes the void feel aware.
 	for i in 70:
 		var at := Vector3(rng.randf_range(-16.0, 128.0), rng.randf_range(1.2, 9.5),
 			rng.randf_range(-13.0, 9.0))
-		var size := Vector3(rng.randf_range(0.4, 2.0), rng.randf_range(0.3, 1.4),
-			rng.randf_range(0.4, 1.6))
-		var shard: MeshInstance3D = block(at, size, STONE)
-		shard.name = "Shard%d" % i
+		var kind := i % 3
+		var size: Vector3
+		var paint: String
+		if kind == 0:
+			size = Vector3(rng.randf_range(0.4, 1.6), rng.randf_range(0.3, 1.2), rng.randf_range(0.4, 1.4))
+			paint = STONE
+		elif kind == 1:
+			size = Vector3(rng.randf_range(1.6, 3.4), rng.randf_range(0.18, 0.4), rng.randf_range(1.2, 2.6))
+			paint = EARTH
+		else:
+			size = Vector3(rng.randf_range(0.12, 0.3), rng.randf_range(0.8, 2.6), rng.randf_range(0.12, 0.3))
+			paint = FISSURE_DEEP
+		var shard: MeshInstance3D = block(at, size, paint, kind == 2)
+		shard.name = "Debris%d" % i
 		shard.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0.0, TAU),
 			rng.randf_range(-0.4, 0.4))
 		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		debris.append({"node": shard, "base": at, "phase": rng.randf_range(0.0, TAU)})
-	# Broken arches, far back and out of reach: the void swallowed a world and
-	# these are the parts still standing in it.
+	# Lost architecture: broken arches and platform remnants, further back and out
+	# of reach. They are not functional, only symbolic — they are what makes the
+	# void read as a place that swallowed a world rather than as emptiness.
 	for i in 7:
 		var x := -10.0 + i * 20.0
 		var z := rng.randf_range(-17.0, -9.0)
@@ -343,17 +363,69 @@ func _build_void() -> void:
 		block(Vector3(x + 5.4, h * 0.5, z), Vector3(1.1, h, 1.1), STONE_DARK)
 		var span: MeshInstance3D = block(Vector3(x + 2.7, h, z), Vector3(6.5, 0.9, 1.2), STONE)
 		span.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The platform the arch used to stand on, still hanging under it.
+		var remnant: MeshInstance3D = block(Vector3(x + 2.7, h * 0.5 - 1.2, z + 0.6),
+			Vector3(rng.randf_range(4.0, 7.0), 0.4, rng.randf_range(2.4, 4.0)), EARTH_DARK)
+		remnant.rotation.z = rng.randf_range(-0.12, 0.12)
+		remnant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Distant walls: the doc puts silver cracks in the floor *and* the distant
+	# walls, so there are wall fragments out there to carry them. They are far
+	# enough back that they never resolve into a room.
+	for i in 9:
+		var x := -14.0 + i * 16.0
+		var z := rng.randf_range(-30.0, -22.0)
+		var h := rng.randf_range(7.0, 14.0)
+		var wall: MeshInstance3D = block(Vector3(x, h * 0.5, z),
+			Vector3(rng.randf_range(5.0, 9.0), h, 0.6), STONE_DARK)
+		wall.rotation.y = rng.randf_range(-0.2, 0.2)
+		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for j in 3:
+			var seam: MeshInstance3D = block(
+				Vector3(x + rng.randf_range(-2.0, 2.0), rng.randf_range(1.0, h - 1.0), z + 0.34),
+				Vector3(rng.randf_range(0.6, 2.4), 0.06, 0.02), FISSURE, true)
+			seam.rotation.z = rng.randf_range(-0.9, 0.9)
+			seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The silver cracks: thin lines in the floor, bright enough to read as light
 	# under the stone rather than as paint on it.
-	for i in 26:
+	for i in 20:
 		var x := rng.randf_range(-16.0, 128.0)
 		var z := rng.randf_range(-6.0, 12.0)
-		var length := rng.randf_range(1.4, 5.5)
-		var crack = block(Vector3(x, 0.08, z), Vector3(length, 0.02, 0.16), FISSURE, true)
+		var length := rng.randf_range(1.2, 4.0)
+		var crack = block(Vector3(x, 0.08, z), Vector3(length, 0.02, 0.07), FISSURE_DEEP, true)
 		crack.name = "Crack%d" % i
 		crack.rotation.y = rng.randf_range(-0.5, 0.5)
 		crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cracks.append(crack)
+	# Shadow tendrils: thin black shapes at the edge of vision. They are not solid
+	# enough to block movement, so they carry no collider — they are there to be
+	# caught out of the corner of the eye and then not be there.
+	for i in 34:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := rng.randf_range(-16.0, 128.0)
+		var z := 6.25 + side * rng.randf_range(9.0, 13.0)
+		var h := rng.randf_range(2.4, 7.5)
+		var tendril: MeshInstance3D = block(Vector3(x, h * 0.5, z),
+			Vector3(rng.randf_range(0.08, 0.22), h, rng.randf_range(0.08, 0.22)), "07060b")
+		tendril.name = "Tendril%d" % i
+		tendril.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shade_tendrils.append({"node": tendril, "base": tendril.position,
+			"phase": rng.randf_range(0.0, TAU), "lean": side})
+
+
+## The tendrils sway, and lean toward whatever is bright. They are the dark
+## reacting to the light, which is the whole idea of the zone.
+func _sway_tendrils(dt: float) -> void:
+	if shade_tendrils.is_empty():
+		return
+	for item in shade_tendrils:
+		var node: MeshInstance3D = item["node"]
+		if not is_instance_valid(node):
+			continue
+		var base: Vector3 = item["base"]
+		var phase: float = item["phase"]
+		var lean: float = item["lean"]
+		node.position = base + Vector3(sin(_void_time * 0.7 + phase) * 0.35, 0.0, 0.0)
+		node.rotation.z = lean * (0.12 + sin(_void_time * 0.9 + phase) * 0.1)
 
 
 ## The shards breathe, slowly, and lean a little toward the middle of the zone.
@@ -565,6 +637,8 @@ func _process(dt):
 	_sync_backdrop()
 	_void_time += dt
 	_drift_debris(dt)
+	_sway_tendrils(dt)
+	_sway_tendrils(dt)
 	if entry_portal != null:
 		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt
 	if exit_portal != null:
