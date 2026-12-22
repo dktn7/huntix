@@ -113,6 +113,7 @@ func _ready() -> void:
 	_build_portals()
 	_build_backdrop_layer()
 	_build_void()
+	_build_light()
 	$Stage.finished.connect(_on_run_finished)
 	contact_shadow()
 	add_child(dust)
@@ -141,8 +142,9 @@ func _build_tunnel() -> void:
 	var x := -18.0
 	while x < 126.0:
 		var width := rng.randf_range(4.0, 9.0)
-		var depth := rng.randf_range(9.0, 14.0)
-		var z := rng.randf_range(-1.0, 4.0)
+		# Deep enough to cover the whole band the stage lets the hunter reach.
+		var depth := 24.5
+		var z := 6.25
 		var ledge = block(Vector3(x + width * 0.5, -0.14, z), Vector3(width, 0.3, depth), EARTH)
 		ledge.rotation.y = rng.randf_range(-0.04, 0.04)
 		# The seam: the charge that fused this plate to the next one.
@@ -153,7 +155,7 @@ func _build_tunnel() -> void:
 	for i in 80:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var bx := rng.randf_range(-18.0, 126.0)
-		var bz := 1.6 + side * rng.randf_range(5.4, 7.0)
+		var bz := 6.25 + side * rng.randf_range(11.2, 12.4)
 		var drop := rng.randf_range(0.8, 5.0)
 		var tooth = block(Vector3(bx, -0.3 - drop * 0.5, bz),
 			Vector3(rng.randf_range(0.8, 3.0), drop, rng.randf_range(0.6, 1.8)), STONE_DARK)

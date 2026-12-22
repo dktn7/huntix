@@ -113,9 +113,9 @@ func _ready() -> void:
 	_build_portals()
 	_build_backdrop_layer()
 	_build_void()
+	_build_light()
 	$Stage.finished.connect(_on_run_finished)
 	contact_shadow()
-	add_child(dust)
 
 func _build_tunnel() -> void:
 	# There is no tunnel here and no room. The Shadow Core is the space between
@@ -139,14 +139,17 @@ func _build_tunnel() -> void:
 		add_child(body)
 	# The ribbon: one run of stone from the threshold to the arena, narrow enough
 	# that both of its edges are always in frame.
-	var ribbon = block(Vector3(54.0, -0.16, 1.6), Vector3(148.0, 0.32, 11.6), EARTH)
+	# It spans the whole band the stage lets the hunter reach — 18.1 in the first
+	# chamber, 17.5 in the arena — because a floor that stops short of the bounds
+	# leaves him standing on nothing.
+	var ribbon = block(Vector3(54.0, -0.16, 6.25), Vector3(148.0, 0.32, 24.5), EARTH)
 	ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Its underside: broken teeth hanging below the edges, so the ribbon reads as
 	# something torn out of a world rather than as a floor with a black skirt.
 	for i in 90:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := rng.randf_range(-18.0, 126.0)
-		var z := 1.6 + side * rng.randf_range(5.0, 6.4)
+		var z := 6.25 + side * rng.randf_range(11.2, 12.4)
 		var drop := rng.randf_range(0.6, 4.2)
 		var tooth = block(Vector3(x, -0.32 - drop * 0.5, z),
 			Vector3(rng.randf_range(0.6, 2.6), drop, rng.randf_range(0.5, 1.6)), EARTH_DARK)
@@ -155,14 +158,14 @@ func _build_tunnel() -> void:
 	for i in 60:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := rng.randf_range(-18.0, 126.0)
-		var z := 1.6 + side * rng.randf_range(5.2, 6.2)
+		var z := 6.25 + side * rng.randf_range(11.4, 12.3)
 		var chip = block(Vector3(x, 0.02, z), Vector3(rng.randf_range(0.8, 3.0), 0.06, rng.randf_range(0.4, 1.2)), "0a0910")
 		chip.rotation.y = rng.randf_range(-0.3, 0.3)
 	# The north edge is the drop. It is broken rather than cut, so the eye can see
 	# where the stone stops and the void starts.
 	for i in 70:
 		var x := rng.randf_range(-18.0, 126.0)
-		var z := -4.4 - rng.randf_range(0.0, 1.1)
+		var z := -6.0 - rng.randf_range(0.0, 1.1)
 		var bite = block(Vector3(x, 0.0, z), Vector3(rng.randf_range(0.7, 2.8), 0.34, rng.randf_range(0.5, 1.4)), EARTH_DARK)
 		bite.rotation.y = rng.randf_range(-0.25, 0.25)
 	# The lane: worn flat where everything walks, and the only part of the ribbon
