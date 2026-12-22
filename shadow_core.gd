@@ -13,8 +13,8 @@ extends "res://city.gd"
 ## The layout is data: `res://zones/shadow-core.layout.json`.
 
 ## Palette, from the zone sheet in the legacy doc.
-const EARTH := "232030"
-const EARTH_DARK := "15131c"
+const EARTH := "2f2c40"
+const EARTH_DARK := "1b1926"
 const STONE := "3b3750"
 const STONE_DARK := "1a1822"
 const FISSURE := "d8e2ff"
@@ -62,8 +62,8 @@ var leaving := false
 ## perspective instead — same pitch, same framing height, real depth — and the
 ## distance is derived from that height so the size the rig asks for is preserved.
 const TUNNEL_FOV := 32.0
-const TUNNEL_PITCH := 24.0
-const LENS_FRAME := 10.6
+const TUNNEL_PITCH := 18.0
+const LENS_FRAME := 13.2
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -84,8 +84,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("05050a")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("3a4258")
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color("55617e")
+	env.ambient_light_energy = 0.95
 	env.fog_enabled = true
 	env.fog_light_color = Color("0b0c14")
 	env.fog_light_energy = 0.5
@@ -113,149 +113,75 @@ func _ready() -> void:
 	_build_portals()
 	_build_backdrop_layer()
 	_build_void()
+	_build_light()
 	$Stage.finished.connect(_on_run_finished)
 	contact_shadow()
-	add_child(dust)
 
 func _build_tunnel() -> void:
-	# One continuous floor of packed earth, from the shaft mouth to the chamber
-	# where the far wall stops being a wall.
-	# The slab reaches past SOUTH, which runs to 18.1 in the first chamber: the
-	# hunter and the shot that spawns behind him both stand on that floor.
-	# The shell is the layout's: one floor, one wall line and one roof per section.
-	ZoneLayout.shell(layout, block, {"earth": EARTH, "earth_dark": EARTH_DARK, "stone": STONE})
-	# ...and so is the ground he stands on. One collider per section at that
-	# section's own level, so a step down into the wet stretch is a step and not a
-	# hunter standing above his own feet.
+	# There is no tunnel here and no room. The Shadow Core is the space between
+	# dimensional edges: a ribbon of stone that holds itself up over nothing, with
+	# the void already past both of its edges. Nothing stands on either side of it,
+	# because there is no either side.
+	#
+	# The collision is one continuous band even though the stone is not: the hunter
+	# has to be able to run the whole lane, and it is the broken edge that sells the
+	# drop, not a hole he can fall through.
 	for section in sections:
 		var body := StaticBody3D.new()
 		body.name = "Floor_%s" % section.name
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(section.x1 - section.x0, 0.4, section.south - section.north + 2.4)
+		# The south edge is the stage's, not the section's: Stage._set_block lets the
+		# hunter reach 18.1 in the first chamber, so a collider that stops at the
+		# section's own south leaves him standing inside the stone past it.
+		var south_edge := maxf(float(section.south), 19.0)
+		box.size = Vector3(section.x1 - section.x0, 0.4, south_edge - float(section.north) + 2.4)
 		shape.shape = box
 		body.add_child(shape)
 		body.position = Vector3((section.x0 + section.x1) * 0.5, section.threshold - 0.2,
-			(section.north + section.south) * 0.5)
+			(float(section.north) + south_edge) * 0.5)
 		add_child(body)
-	# Cracked stone plates on top, so the floor is not one flat colour.
+	# The ribbon: one run of stone from the threshold to the arena, narrow enough
+	# that both of its edges are always in frame.
+	# It spans the whole band the stage lets the hunter reach — 18.1 in the first
+	# chamber, 17.5 in the arena — because a floor that stops short of the bounds
+	# leaves him standing on nothing.
+	var ribbon = block(Vector3(54.0, -0.16, 6.25), Vector3(148.0, 0.32, 24.5), EARTH)
+	ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Its underside: broken teeth hanging below the edges, so the ribbon reads as
+	# something torn out of a world rather than as a floor with a black skirt.
+	for i in 90:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := rng.randf_range(-18.0, 126.0)
+		var z := 6.25 + side * rng.randf_range(11.2, 12.4)
+		var drop := rng.randf_range(0.6, 4.2)
+		var tooth = block(Vector3(x, -0.32 - drop * 0.5, z),
+			Vector3(rng.randf_range(0.6, 2.6), drop, rng.randf_range(0.5, 1.6)), EARTH_DARK)
+		tooth.rotation.z = rng.randf_range(-0.08, 0.08)
+	# The edges themselves: chunks taken out of the line, so it is never straight.
+	for i in 60:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := rng.randf_range(-18.0, 126.0)
+		var z := 6.25 + side * rng.randf_range(11.4, 12.3)
+		var chip = block(Vector3(x, 0.02, z), Vector3(rng.randf_range(0.8, 3.0), 0.06, rng.randf_range(0.4, 1.2)), "0a0910")
+		chip.rotation.y = rng.randf_range(-0.3, 0.3)
+	# The north edge is the drop. It is broken rather than cut, so the eye can see
+	# where the stone stops and the void starts.
 	for i in 70:
-		var at := Vector3(rng.randf_range(-17.5, 125.5), 0.004, rng.randf_range(-9.4, 17.4))
-		var plate = block(at, Vector3(rng.randf_range(1.2, 2.8), 0.012, rng.randf_range(0.9, 2.2)), "332d26")
-		plate.rotation.y = rng.randf_range(-0.4, 0.4)
-	# Red-gold fissures running like veins through the floor: the zone's only
-	# real light, and the thing the boss is made of.
-	for i in 14:
-		var x := rng.randf_range(-16.0, 124.0)
-		var z := rng.randf_range(-8.0, 16.0)
-		var run := rng.randf_range(3.0, 11.0)
-		for step in int(run / 0.9):
-			var wobble := rng.randf_range(-0.16, 0.16)
-			var strip = block(Vector3(x + step * 0.9, 0.035, z + wobble),
-				Vector3(1.02, 0.012, rng.randf_range(0.05, 0.11)),
-				FISSURE if step % 5 else FISSURE_DEEP, true)
-			strip.rotation.y = rng.randf_range(-0.12, 0.12)
-	# The lane itself: a worn, flatter path where everything walks, with grit
-	# kicked to its edges. It is the only part of the floor that is not random.
-	var path = block(Vector3(54, 0.03, 1.4), Vector3(146, 0.02, 3.6), "241e19")
+		var x := rng.randf_range(-18.0, 126.0)
+		var z := -6.0 - rng.randf_range(0.0, 1.1)
+		var bite = block(Vector3(x, 0.0, z), Vector3(rng.randf_range(0.7, 2.8), 0.34, rng.randf_range(0.5, 1.4)), EARTH_DARK)
+		bite.rotation.y = rng.randf_range(-0.25, 0.25)
+	# The lane: worn flat where everything walks, and the only part of the ribbon
+	# that is not random.
+	var path = block(Vector3(54.0, 0.02, 1.4), Vector3(146.0, 0.02, 3.6), "1d1b26")
 	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Grit kicked to the edges of the path, so the worn line has a border.
 	for i in 120:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var grit := Vector3(rng.randf_range(-18.0, 126.0), 0.05, 1.4 + side * rng.randf_range(1.8, 3.0))
-		block(grit, Vector3(rng.randf_range(0.14, 0.5), 0.05, rng.randf_range(0.12, 0.42)), "1b1713")
-	# Midground: broken columns standing in the lane's shoulders, close enough to
-	# pass between the camera and the wall. This is what makes the tunnel have a
-	# middle distance instead of a floor and a backdrop. They stay behind z -4.1,
-	# the hunter's own north limit, so no one walks through a column.
-	for i in 40:
-		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(-7.0, -4.7))
-		var tall := rng.randf_range(1.4, 5.2)
-		block(Vector3(at.x, tall * 0.5, at.z), Vector3(rng.randf_range(0.5, 1.1), tall, rng.randf_range(0.5, 1.1)), STONE_DARK)
-		if i % 4 == 0:
-			var cap: MeshInstance3D = block(Vector3(at.x, tall + 0.18, at.z), Vector3(1.3, 0.3, 1.3), EARTH)
-			cap.rotation.y = rng.randf_range(0.0, TAU)
-	# Foreground: the shoulder nearest the camera, low and ragged, which gives the
-	# frame a near edge to look past.
-	for i in 54:
-		var near := Vector3(rng.randf_range(-18.0, 126.0), 0.0, rng.randf_range(11.6, 16.4))
-		var size := Vector3(rng.randf_range(0.7, 2.4), rng.randf_range(0.22, 0.66), rng.randf_range(0.6, 1.8))
-		var rock = block(Vector3(near.x, size.y * 0.5 - 0.05, near.z), size, "191512")
-		rock.rotation.y = rng.randf_range(0.0, TAU)
-		rock.rotation.x = rng.randf_range(-0.12, 0.12)
-	# Near silhouettes: the things the camera passes. Standing beams and hanging
-	# stone between the lens and the fight, so the tunnel keeps crossing in front of
-	# the hunter instead of lying flat behind him. Big and sparse: one of these takes
-	# a third of the frame as it goes by, and then there is tunnel again.
-	for i in 9:
-		var sx := -12.0 + i * 16.0
-		var stub = block(Vector3(sx, 1.9, 19.6 + float(i % 3) * 0.4),
-			Vector3(1.5 + float(i % 3) * 0.5, 3.8 + float(i % 4) * 0.3, 1.1), "120f0c")
-		stub.rotation.z = 0.05 * float(i % 3)
-		var cap = block(Vector3(sx + 0.2, 4.1 + float(i % 4) * 0.3, 19.6),
-			Vector3(1.9, 0.5, 1.3), "0d0b09")
-		cap.rotation.z = 0.03 * float(i % 2)
-	# Hanging from the roof into the top of frame: cable bundles, a stalled pipe and
-	# timber, close enough that they pass over the hunter's head as he runs.
-	for i in 8:
-		var hx := -10.0 + i * 17.0
-		var drop: MeshInstance3D = block(Vector3(hx, 7.4 - float(i % 3) * 0.4, 10.6 + float(i % 2) * 0.8),
-			Vector3(0.16, 2.6, 0.16), "141110")
-		drop.name = "Hanging%d" % i
-		if i % 3 == 0:
-			var pipe = block(Vector3(hx + 0.5, 6.6, 10.4), Vector3(0.34, 0.34, 2.2), "3a332b")
-			pipe.rotation.x = 0.12
-		if i % 4 == 1:
-			block(Vector3(hx - 0.6, 6.9, 10.2), Vector3(1.6, 0.14, 0.2), "3a2f24")
-	# The roof itself, close to the camera, so the top of the frame is ceiling and
-	# not void.
-	block(Vector3(54.0, 9.2, 10.5), Vector3(150.0, 0.5, 7.0), "0c0a08")
-	block(Vector3(54.0, 8.6, 8.0), Vector3(150.0, 0.4, 0.6), "100d0a")
-	# North wall of the tunnel: panels at slightly different depths rather than one
-	# plane, so the light has something to catch and the side of the tunnel recedes.
-	var panel := 0
-	var x := -19.0
-	while x < 127.0:
-		var wide := 5.4 + rng.randf_range(-1.6, 2.4)
-		var wall_line := float(section_at(x + wide * 0.5).north)
-		var depth := wall_line - rng.randf_range(0.2, 1.3)
-		block(Vector3(x + wide * 0.5, 4.2, depth), Vector3(wide - 0.12, 8.4, 0.7), SHUTTER)
-		# A recess between panels: the wall's own shadow line.
-		block(Vector3(x + wide, 4.2, depth - 0.35), Vector3(0.16, 8.4, 0.5), "100d0b")
-		if panel % 3 == 0:
-			block(Vector3(x + wide * 0.5, 0.5, depth + 0.5), Vector3(wide - 0.6, 1.0, 0.5), EARTH_DARK)
-			block(Vector3(x + wide * 0.5, 2.1, depth + 0.42), Vector3(wide * 0.4, 0.12, 0.2), "241d18")
-		x += wide
-		panel += 1
-	# The wall gives onto the lane with a skirting of fallen stone, so the join
-	# between wall and floor is not a straight line.
-	for i in 60:
-		var at := Vector3(rng.randf_range(-18.0, 126.0), 0.12, rng.randf_range(-9.6, -7.2))
-		block(at, Vector3(rng.randf_range(0.5, 1.6), rng.randf_range(0.18, 0.62), rng.randf_range(0.4, 1.1)), STONE)
-	# The roof stays out of frame: the camera looks into the tunnel from the
-	# south, so a ceiling slab would fill the top of the screen. What reads as a
-	# roof is the dark above the wall and the beams hanging off it.
-	for i in 40:
-		var beam_x := -16.0 + i * 3.6
-		block(Vector3(beam_x, 6.2, -8.6), Vector3(0.34, 1.2, 4.2), STONE)
-		block(Vector3(beam_x, 6.9, -9.6), Vector3(0.5, 1.4, 1.0), EARTH_DARK)
-	for i in 26:
-		block(Vector3(-16.0 + i * 5.6, 7.4, -10.6), Vector3(5.4, 0.4, 1.6), EARTH_DARK)
-	# Rusted conduit along the north wall, with the brackets that held it.
-	for i in 60:
-		var cx := -17.0 + i * 2.4
-		block(Vector3(cx, 3.1, -9.9), Vector3(2.4, 0.16, 0.16), "5d4a38")
-		if i % 4 == 0:
-			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), "3d3228")
-	# The shaft the hunters come down through, above the entrance.
-	block(Vector3(-14.0, 7.2, 1.0), Vector3(3.6, 1.4, 3.6), SHUTTER)
-	block(Vector3(-14.0, 8.1, 1.0), Vector3(2.6, 0.9, 2.6), "0d0b0a", true)
-	for i in 6:
-		block(Vector3(-15.4 + i * 0.55, 6.4, -0.5), Vector3(0.18, 2.4, 0.18), STONE)
-	# Far red glow: the depth the fight keeps pushing into.
-	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_build_void()
-	_build_light()
+		block(grit, Vector3(rng.randf_range(0.14, 0.5), 0.05, rng.randf_range(0.12, 0.42)), "15131c")
+
 
 ## The painted backdrop, if the zone has one. Art comes from Flow, so the zone
 ## never invents it: the spec names the file, and until that file is in the project
@@ -396,12 +322,12 @@ func _leave_through_portal() -> void:
 func _build_void() -> void:
 	# Floating debris. It does not drift at random: it leans toward the light in
 	# the middle of the zone, which is what makes the void feel aware.
-	for i in 46:
+	for i in 70:
 		var at := Vector3(rng.randf_range(-16.0, 128.0), rng.randf_range(1.2, 9.5),
-			rng.randf_range(-7.0, 13.0))
-		var size := Vector3(rng.randf_range(0.3, 1.5), rng.randf_range(0.25, 1.1),
-			rng.randf_range(0.3, 1.3))
-		var shard: MeshInstance3D = block(at, size, STONE_DARK)
+			rng.randf_range(-13.0, 9.0))
+		var size := Vector3(rng.randf_range(0.4, 2.0), rng.randf_range(0.3, 1.4),
+			rng.randf_range(0.4, 1.6))
+		var shard: MeshInstance3D = block(at, size, STONE)
 		shard.name = "Shard%d" % i
 		shard.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0.0, TAU),
 			rng.randf_range(-0.4, 0.4))
@@ -411,8 +337,8 @@ func _build_void() -> void:
 	# these are the parts still standing in it.
 	for i in 7:
 		var x := -10.0 + i * 20.0
-		var z := rng.randf_range(-26.0, -18.0)
-		var h := rng.randf_range(6.0, 11.0)
+		var z := rng.randf_range(-17.0, -9.0)
+		var h := rng.randf_range(5.0, 10.0)
 		block(Vector3(x, h * 0.5, z), Vector3(1.1, h, 1.1), STONE_DARK)
 		block(Vector3(x + 5.4, h * 0.5, z), Vector3(1.1, h, 1.1), STONE_DARK)
 		var span: MeshInstance3D = block(Vector3(x + 2.7, h, z), Vector3(6.5, 0.9, 1.2), STONE)
@@ -423,7 +349,7 @@ func _build_void() -> void:
 		var x := rng.randf_range(-16.0, 128.0)
 		var z := rng.randf_range(-6.0, 12.0)
 		var length := rng.randf_range(1.4, 5.5)
-		var crack = block(Vector3(x, 0.03, z), Vector3(length, 0.02, 0.09), FISSURE, true)
+		var crack = block(Vector3(x, 0.08, z), Vector3(length, 0.02, 0.16), FISSURE, true)
 		crack.name = "Crack%d" % i
 		crack.rotation.y = rng.randf_range(-0.5, 0.5)
 		crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -444,125 +370,45 @@ func _drift_debris(dt: float) -> void:
 
 
 func _build_light() -> void:
-	block(Vector3(30.0, 7.4, 0.0), Vector3(0.5, 0.3, 0.5), "1a1714")
-	var housing = block(Vector3(30.0, 7.1, 0.0), Vector3(1.1, 0.18, 0.6), STONE)
-	housing.rotation.z = 0.04
-	block(Vector3(30.0, 7.0, 0.0), Vector3(0.9, 0.05, 0.44), WORK_LIGHT, true)
-	work_light = OmniLight3D.new()
-	work_light.position = Vector3(30.0, 6.6, 0.0)
-	work_light.light_color = Color("cfe0f2")
-	work_light.light_energy = 2.1
-	work_light.omni_range = 16.0
-	work_light.omni_attenuation = 1.4
-	add_child(work_light)
-	# The Shadow Core has no walls to catch a seam glow and no fire: what light
-	# there is comes up out of the cracks. Cold pools spaced down the lane, wide
-	# enough to walk through and short enough that the dark stays between them.
-	for i in 6:
+	# No torches, no lamps, no work light. There is nothing here to hang one on and
+	# nobody left to hang it: the light is the cracks in the ribbon, and the cold
+	# wash of the void above it.
+	for i in 8:
 		var pool := OmniLight3D.new()
-		pool.position = Vector3(-6.0 + i * 24.0, 1.1, 0.6)
+		pool.position = Vector3(-14.0 + i * 18.0, 0.9, 1.2)
 		pool.light_color = Color("9fb4e8")
-		pool.light_energy = 5.2
-		pool.omni_range = 13.0
+		pool.light_energy = 7.0
+		pool.omni_range = 16.0
 		pool.omni_attenuation = 1.5
 		add_child(pool)
-	# A high, wide wash so the slabs read as stone rather than as holes in the
-	# frame. It is deliberately weak: the void has to stay darker than the floor.
-	for i in 4:
+	for i in 5:
 		var wash := OmniLight3D.new()
-		wash.position = Vector3(4.0 + i * 34.0, 9.0, 2.0)
+		wash.position = Vector3(0.0 + i * 30.0, 10.0, 2.0)
 		wash.light_color = Color("b9c6e6")
-		wash.light_energy = 2.4
-		wash.omni_range = 26.0
+		wash.light_energy = 2.2
+		wash.omni_range = 30.0
 		wash.omni_attenuation = 1.1
 		add_child(wash)
-	# The mouth of the run is the one place with city light in it: the entrance
-	# they cut still opens onto the surface, and the lamp over it was never taken
-	# down. Without it the first stretch reads as a black screen.
-	block(Vector3(-13.0, 3.5, -9.4), Vector3(0.5, 0.2, 0.5), "1a1714")
-	block(Vector3(-13.0, 3.2, -9.2), Vector3(0.9, 0.16, 0.5), STONE)
-	block(Vector3(-13.0, 3.1, -9.1), Vector3(0.7, 0.05, 0.4), "ffe6c2", true)
-	var mouth := OmniLight3D.new()
-	mouth.name = "MouthLamp"
-	mouth.light_color = Color("cdd8f0")
-	mouth.light_energy = 2.6
-	mouth.omni_range = 13.0
-	mouth.omni_attenuation = 1.6
-	mouth.position = Vector3(-12.6, 2.9, -7.6)
-	add_child(mouth)
-	# Torches on the wall. A place people worked and then stopped working is lit by
-	# what they left burning: iron brackets every dozen paces, each with a flame and
-	# its own smoke mark above it. This is the zone's light rather than a cheat — the
-	# pools are where torches were hung, and the dark between them is what makes the
-	# pools mean anything.
-	var torch_gap := float(layout.get("lights", {}).get("torch_spacing", 15.5))
-	var torch_h := float(layout.get("lights", {}).get("torch_height", 2.55))
-	var torch_inset := float(layout.get("lights", {}).get("torch_offset_from_wall", 1.1))
-	for section in sections:
-		var wall := float(section.north)
-		var ty: float = torch_h + float(section.threshold)
-		var s_x := float(section.x0) + 6.0
-		while s_x < float(section.x1) - 3.0:
-			var i := torches.size()
-			var tx := s_x
-			var plate = block(Vector3(tx, ty, wall + 0.12), Vector3(0.5, 0.62, 0.12), "2a2620")
-			plate.name = "TorchBracket%d" % i
-			var arm = block(Vector3(tx, ty - 0.15, wall + torch_inset * 0.5),
-				Vector3(0.14, 0.14, torch_inset * 0.6), "2a2620")
-			arm.rotation.x = 0.3
-			block(Vector3(tx, ty + 0.17, wall + torch_inset), Vector3(0.26, 0.1, 0.26), "6b5a2e")
-			var flame := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.02
-			cone.bottom_radius = 0.16
-			cone.height = 0.44
-			var flame_mat := StandardMaterial3D.new()
-			flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			flame_mat.albedo_color = Color("ffb057")
-			cone.material = flame_mat
-			flame.mesh = cone
-			flame.position = Vector3(tx, ty + 0.43, wall + torch_inset)
-			flame.name = "TorchFlame%d" % i
-			flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(flame)
-			var torch := OmniLight3D.new()
-			torch.name = "Torch%d" % i
-			torch.position = Vector3(tx, ty + 0.45, wall + torch_inset)
-			torch.light_color = Color("ff9a3c")
-			torch.light_energy = 3.4
-			torch.omni_range = 10.5
-			torch.omni_attenuation = 1.7
-			add_child(torch)
-			torches.append({"light": torch, "flame": flame, "seed": 1.7 * i})
-			block(Vector3(tx, ty + 1.85, wall - 0.05), Vector3(0.7, 2.4, 0.06), "17140f")
-			s_x += torch_gap
-	dust = CPUParticles3D.new()
-	dust.name = "Dust"
-	dust.amount = 20
-	dust.lifetime = 9.0
-	dust.preprocess = 9.0
-	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(72.0, 3.2, 10.0)
-	dust.position = Vector3(54.0, 1.6, 0.0)
-	dust.direction = Vector3(0.4, 1.0, 0.0)
-	dust.spread = 180.0
-	dust.gravity = Vector3(-0.02, 0.03, 0.0)
-	dust.initial_velocity_min = 0.03
-	dust.initial_velocity_max = 0.16
-	dust.scale_amount_min = 0.4
-	dust.scale_amount_max = 1.4
-	dust.use_fixed_seed = true
-	dust.seed = 29
-	var mote := QuadMesh.new()
-	mote.size = Vector2(0.07, 0.07)
-	var haze := StandardMaterial3D.new()
-	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	haze.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	haze.albedo_color = Color(0.72, 0.62, 0.52, 0.24)
-	mote.material = haze
-	dust.mesh = mote
-	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A broad, weak fill down the length of the ribbon: without it the stone is a
+	# black band with bright lines on it rather than a floor.
+	for i in 6:
+		var fill := OmniLight3D.new()
+		fill.position = Vector3(-8.0 + i * 26.0, 3.4, 2.0)
+		fill.light_color = Color("8fa2c8")
+		fill.light_energy = 3.2
+		fill.omni_range = 30.0
+		fill.omni_attenuation = 1.0
+		add_child(fill)
+	# The far end is lighter than the near end: the arena is where the light in the
+	# middle of the zone stands, and the lane runs toward it.
+	var far := OmniLight3D.new()
+	far.position = Vector3(120.0, 4.0, 0.0)
+	far.light_color = Color("cfd8f2")
+	far.light_energy = 3.4
+	far.omni_range = 26.0
+	far.omni_attenuation = 1.2
+	add_child(far)
+
 
 func _paint(colour: String, lit := false) -> StandardMaterial3D:
 	var key := colour if not lit else colour + "|lit"
