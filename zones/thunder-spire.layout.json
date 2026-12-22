@@ -1,0 +1,19 @@
+{
+  "zone": "thunder-spire",
+  "name": "Thunder Spire",
+  "note": "The storm that grew a home. No rooms and no floors a human would recognise: fused stone and compressed charge, open platforms, and a sound that has never once been quiet.",
+  "walkable": {"north": -4.1, "south": 11.5},
+  "sections": [
+    {"name": "threshold", "x0": -18.0, "x1": 6.0, "north": -9.0, "south": 14.0, "ceiling": 9.0, "threshold": 0.0,
+     "note": "The ridge the hunter climbs onto: exposed stone, the storm already overhead, a tuft of grey-brown fur in a rock split."},
+    {"name": "ascent", "x0": 6.0, "x1": 34.0, "north": -10.5, "south": 15.0, "ceiling": 10.5, "threshold": 0.0,
+     "note": "The first climb, crystal outgrowths leaning in over the lane on both sides."},
+    {"name": "ridge", "x0": 34.0, "x1": 62.0, "north": -8.0, "south": 13.0, "ceiling": 8.0, "threshold": 0.0,
+     "note": "Where the Spire narrows: the lane pinches between fused columns and the charge is loudest."},
+    {"name": "charge", "x0": 62.0, "x1": 96.0, "north": -11.5, "south": 16.0, "ceiling": 11.0, "threshold": 0.0,
+     "note": "The long approach, lightning scars running under the stone and scorched circles where the wolf rested."},
+    {"name": "arena", "x0": 96.0, "x1": 132.0, "north": -13.0, "south": 20.0, "ceiling": 12.0, "threshold": 0.0,
+     "note": "The top: open platform, no ceiling worth the name, and the one beat of total silence before the wind resumes."}
+  ],
+  "lights": {"torch_spacing": 17.0, "torch_first_x": -12.0, "torch_height": 2.4, "torch_offset_from_wall": 1.2}
+}
