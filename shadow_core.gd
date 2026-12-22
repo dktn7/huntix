@@ -13,14 +13,14 @@ extends "res://city.gd"
 ## The layout is data: `res://zones/shadow-core.layout.json`.
 
 ## Palette, from the zone sheet in the legacy doc.
-const EARTH := "2f2c40"
-const EARTH_DARK := "1b1926"
-const STONE := "3b3750"
-const STONE_DARK := "1a1822"
-const FISSURE := "d8e2ff"
-const FISSURE_DEEP := "8fa4d8"
+const EARTH := "2e2742"
+const EARTH_DARK := "1a1428"
+const STONE := "443a5e"
+const STONE_DARK := "241c36"
+const FISSURE := "e6dcff"
+const FISSURE_DEEP := "a98ce0"
 const SHUTTER := "26211d"
-const WORK_LIGHT := "f2f6ff"
+const WORK_LIGHT := "f4eeff"
 
 ## The layout comes from the zone's own spec, so the shape of the place is data:
 ## `res://zones/ruin-den.layout.json`. Everything in this file is placed against
@@ -67,6 +67,12 @@ var leaving := false
 const TUNNEL_FOV := 32.0
 const TUNNEL_PITCH := 18.0
 const LENS_FRAME := 13.2
+var env: Environment
+## The ambient lightning: a full-scene brightness spike, instant and gone. The
+## zone art is lit by it, so it is not decoration — it is how the place is seen.
+var _flash := 0.0
+var _next_flash := 6.0
+const AMBIENT_BASE := 0.95
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -80,17 +86,17 @@ func _ready() -> void:
 	rng.seed = 41
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = TUNNEL_FOV
-	var env := Environment.new()
+	env = Environment.new()
 	# "The dark itself learned to move here." The void is the light source's
 	# opposite: almost nothing in the air, and what is there is cold and blue, so
 	# Kibad's white-gold reads as the only warm thing in the zone.
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("05050a")
+	env.background_color = Color("1a0f2e")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("55617e")
+	env.ambient_light_color = Color("6a4a8a")
 	env.ambient_light_energy = 0.95
 	env.fog_enabled = true
-	env.fog_light_color = Color("0b0c14")
+	env.fog_light_color = Color("2a1a3e")
 	env.fog_light_energy = 0.5
 	env.fog_density = 0.03
 	# Post. The project runs the Compatibility renderer on desktop and mobile. Glow's
@@ -221,8 +227,14 @@ func _sync_backdrop() -> void:
 	var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
 	var horizon := camera.position + fwd * travel
 	var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(TUNNEL_FOV) * 0.5)
+	# Sized from both axes, not just the height: the paintings are wide and the
+	# lane is long, so a frame that fits vertically can still run off the right
+	# edge of the texture by the arena.
+	var view := get_viewport().get_visible_rect().size
+	var visible_w := visible_h * (float(view.x) / maxf(float(view.y), 1.0))
 	var tex_h := float(maxi(backdrop_layer.texture.get_height(), 1))
-	backdrop_layer.pixel_size = maxf(visible_h * 1.15 / tex_h, 0.001)
+	var tex_w := float(maxi(backdrop_layer.texture.get_width(), 1))
+	backdrop_layer.pixel_size = maxf(maxf(visible_h * 1.15 / tex_h, visible_w * 1.15 / tex_w), 0.001)
 	backdrop_layer.position = Vector3(camera.position.x * parallax, horizon.y, plane_z)
 
 
@@ -410,6 +422,25 @@ func _build_void() -> void:
 		tendril.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		shade_tendrils.append({"node": tendril, "base": tendril.position,
 			"phase": rng.randf_range(0.0, TAU), "lean": side})
+
+
+## The lightning. One spike of white across the whole void, then gone: the art
+## has the sky split open every few seconds and the zone is lit by that, not by
+## a sun.
+func _storm_flash(dt: float) -> void:
+	if env == null:
+		return
+	_next_flash -= dt
+	if _next_flash <= 0.0:
+		_flash = 0.14
+		_next_flash = rng.randf_range(8.0, 15.0)
+	if _flash > 0.0:
+		_flash -= dt
+		env.ambient_light_energy = AMBIENT_BASE + 2.6
+		env.ambient_light_color = Color("e8e0ff")
+	else:
+		env.ambient_light_energy = AMBIENT_BASE
+		env.ambient_light_color = Color("6a4a8a")
 
 
 ## The tendrils sway, and lean toward whatever is bright. They are the dark
@@ -638,6 +669,7 @@ func _process(dt):
 	_void_time += dt
 	_drift_debris(dt)
 	_sway_tendrils(dt)
+	_storm_flash(dt)
 	_sway_tendrils(dt)
 	if entry_portal != null:
 		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt
