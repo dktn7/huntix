@@ -13,14 +13,14 @@ extends "res://city.gd"
 ## The layout is data: `res://zones/shadow-core.layout.json`.
 
 ## Palette, from the zone sheet in the legacy doc.
-const EARTH := "2f2c40"
-const EARTH_DARK := "1b1926"
-const STONE := "3b3750"
-const STONE_DARK := "1a1822"
-const FISSURE := "d8e2ff"
-const FISSURE_DEEP := "8fa4d8"
+const EARTH := "2e2742"
+const EARTH_DARK := "1a1428"
+const STONE := "443a5e"
+const STONE_DARK := "241c36"
+const FISSURE := "e6dcff"
+const FISSURE_DEEP := "a98ce0"
 const SHUTTER := "26211d"
-const WORK_LIGHT := "f2f6ff"
+const WORK_LIGHT := "f4eeff"
 
 ## The layout comes from the zone's own spec, so the shape of the place is data:
 ## `res://zones/ruin-den.layout.json`. Everything in this file is placed against
@@ -67,6 +67,12 @@ var leaving := false
 const TUNNEL_FOV := 32.0
 const TUNNEL_PITCH := 18.0
 const LENS_FRAME := 13.2
+var env: Environment
+## The ambient lightning: a full-scene brightness spike, instant and gone. The
+## zone art is lit by it, so it is not decoration — it is how the place is seen.
+var _flash := 0.0
+var _next_flash := 6.0
+const AMBIENT_BASE := 0.95
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -80,17 +86,17 @@ func _ready() -> void:
 	rng.seed = 41
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = TUNNEL_FOV
-	var env := Environment.new()
+	env = Environment.new()
 	# "The dark itself learned to move here." The void is the light source's
 	# opposite: almost nothing in the air, and what is there is cold and blue, so
 	# Kibad's white-gold reads as the only warm thing in the zone.
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("05050a")
+	env.background_color = Color("1a0f2e")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("55617e")
+	env.ambient_light_color = Color("6a4a8a")
 	env.ambient_light_energy = 0.95
 	env.fog_enabled = true
-	env.fog_light_color = Color("0b0c14")
+	env.fog_light_color = Color("2a1a3e")
 	env.fog_light_energy = 0.5
 	env.fog_density = 0.03
 	# Post. The project runs the Compatibility renderer on desktop and mobile. Glow's
@@ -412,6 +418,25 @@ func _build_void() -> void:
 			"phase": rng.randf_range(0.0, TAU), "lean": side})
 
 
+## The lightning. One spike of white across the whole void, then gone: the art
+## has the sky split open every few seconds and the zone is lit by that, not by
+## a sun.
+func _storm_flash(dt: float) -> void:
+	if env == null:
+		return
+	_next_flash -= dt
+	if _next_flash <= 0.0:
+		_flash = 0.14
+		_next_flash = rng.randf_range(8.0, 15.0)
+	if _flash > 0.0:
+		_flash -= dt
+		env.ambient_light_energy = AMBIENT_BASE + 2.6
+		env.ambient_light_color = Color("e8e0ff")
+	else:
+		env.ambient_light_energy = AMBIENT_BASE
+		env.ambient_light_color = Color("6a4a8a")
+
+
 ## The tendrils sway, and lean toward whatever is bright. They are the dark
 ## reacting to the light, which is the whole idea of the zone.
 func _sway_tendrils(dt: float) -> void:
@@ -638,6 +663,7 @@ func _process(dt):
 	_void_time += dt
 	_drift_debris(dt)
 	_sway_tendrils(dt)
+	_storm_flash(dt)
 	_sway_tendrils(dt)
 	if entry_portal != null:
 		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt

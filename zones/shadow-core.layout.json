@@ -15,5 +15,6 @@
     {"name": "arena", "x0": 96.0, "x1": 132.0, "north": -13.0, "south": 20.0, "ceiling": 12.0, "threshold": 0.0,
      "note": "The chamber where the light stands: Kibad's prison, and the only place in the zone with a horizon."}
   ],
+  "backdrop": {"texture": "res://art/zones/shadow-core-bg.webp", "plane_z": -58.0, "parallax": 0.1},
   "lights": {"torch_spacing": 17.0, "torch_first_x": -12.0, "torch_height": 2.4, "torch_offset_from_wall": 1.2}
 }

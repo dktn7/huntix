@@ -13,12 +13,12 @@ extends "res://city.gd"
 ## The layout is data: `res://zones/thunder-spire.layout.json`.
 
 ## Palette, from the zone sheet in the legacy doc.
-const EARTH := "353b45"
-const EARTH_DARK := "20252c"
-const STONE := "4a5260"
-const STONE_DARK := "232830"
-const FISSURE := "bfe4ff"
-const FISSURE_DEEP := "6fa8e0"
+const EARTH := "2a3444"
+const EARTH_DARK := "1a2230"
+const STONE := "3d4a5e"
+const STONE_DARK := "1e2836"
+const FISSURE := "cfeaff"
+const FISSURE_DEEP := "5fa8e8"
 const SHUTTER := "2a2f36"
 const WORK_LIGHT := "eaf4ff"
 
@@ -64,6 +64,12 @@ var leaving := false
 const TUNNEL_FOV := 32.0
 const TUNNEL_PITCH := 20.0
 const LENS_FRAME := 12.4
+var env: Environment
+## The ambient lightning: a full-scene brightness spike every 8 to 15 seconds,
+## instant and gone. The brief calls for it by name.
+var _flash := 0.0
+var _next_flash := 6.0
+const AMBIENT_BASE := 0.9
 var _flicker := 0.0
 var _flicker_seed := 3.7
 
@@ -77,17 +83,17 @@ func _ready() -> void:
 	rng.seed = 41
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov = TUNNEL_FOV
-	var env := Environment.new()
+	env = Environment.new()
 	# "The dark itself learned to move here." The void is the light source's
 	# opposite: almost nothing in the air, and what is there is cold and blue, so
 	# Kibad's white-gold reads as the only warm thing in the zone.
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("0a0e16")
+	env.background_color = Color("0d1626")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("5d6d86")
+	env.ambient_light_color = Color("4a6a8a")
 	env.ambient_light_energy = 0.9
 	env.fog_enabled = true
-	env.fog_light_color = Color("101620")
+	env.fog_light_color = Color("16243a")
 	env.fog_light_energy = 0.5
 	env.fog_density = 0.022
 	# Post. The project runs the Compatibility renderer on desktop and mobile. Glow's
@@ -194,6 +200,14 @@ func _build_tunnel() -> void:
 			var spur = block(Vector3(cx + rng.randf_range(-1.2, 1.2), h * 0.7, cz),
 				Vector3(rng.randf_range(0.6, 1.4), h * 0.45, rng.randf_range(0.6, 1.4)), STONE)
 			spur.rotation.z = rng.randf_range(-0.2, 0.2)
+		# Lit windows: the towers in the art are dark mass with cold blue light in
+		# them, and that light is the only thing that says anyone ever built here.
+		for w in rng.randi_range(1, 4):
+			var wy := rng.randf_range(1.5, h - 1.5)
+			var win: MeshInstance3D = block(Vector3(cx + rng.randf_range(-0.4, 0.4), wy,
+				cz + (0.62 if side < 0.0 else -0.62)),
+				Vector3(rng.randf_range(0.18, 0.4), rng.randf_range(0.4, 0.9), 0.04), FISSURE, true)
+			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## The painted backdrop, if the zone has one. Art comes from Flow, so the zone
@@ -392,6 +406,24 @@ func _build_void() -> void:
 		crack.rotation.y = rng.randf_range(-0.5, 0.5)
 		crack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cracks.append(crack)
+
+
+## The lightning. The brief asks for a random full-scene brightness spike every
+## 8 to 15 seconds, instant and gone: the zone is lit by the storm, not by a sun.
+func _storm_flash(dt: float) -> void:
+	if env == null:
+		return
+	_next_flash -= dt
+	if _next_flash <= 0.0:
+		_flash = 0.14
+		_next_flash = rng.randf_range(8.0, 15.0)
+	if _flash > 0.0:
+		_flash -= dt
+		env.ambient_light_energy = AMBIENT_BASE + 2.8
+		env.ambient_light_color = Color("dceeff")
+	else:
+		env.ambient_light_energy = AMBIENT_BASE
+		env.ambient_light_color = Color("4a6a8a")
 
 
 ## The shards breathe, slowly, and lean a little toward the middle of the zone.
@@ -681,6 +713,7 @@ func _process(dt):
 	_sync_backdrop()
 	_void_time += dt
 	_drift_debris(dt)
+	_storm_flash(dt)
 	if entry_portal != null:
 		(entry_portal.get_node("Ring") as Node3D).rotation.z += 0.35 * dt
 	if exit_portal != null:

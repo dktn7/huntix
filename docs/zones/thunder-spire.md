@@ -2,6 +2,7 @@
 
 - **Scope and status** — playable fixture. The zone runs its own waves, its own layout and its own dressing; it has no boss of its own yet, so the stage falls back to VRAEL.
 - **Author and dates** — built 2026-12-22. Branch `feat/zone-docs`, base `4f44c87a`, tested `45b396b8`, PR #28 (earlier passes: #26, #27).
+- **Backdrop** — `art/zones/thunder-spire-bg.webp`, the Flow painting for this zone, wired through the layout spec. The palette is taken from it: dark navy, electric blue, storm grey, pale crystal blue, no warm light.
 - **Sources** — `huntix-legacy/docs/zones/THUNDER-SPIRE.md` (zone brief), `huntix-legacy/docs/bosses/THYXIS.md` (boss, not yet built). No owner decisions have changed the brief.
 - **Entry** — `godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 1280x720 --script tools/shot_zone.gd -- --scene=res://thunder_spire.tscn --out=thunder-spire.png` for a still; `tools/walk_zone.gd` with the same arguments for the walkthrough (add `--seconds=10` to reproduce the committed clip). Zone selection is `Stage.zone = 4` in `thunder_spire.tscn`. Spawn is the threshold section at x -18, camera is the zone's own perspective rig (fov 32, pitch 20, frame 12.4).
 - **Ownership** — `thunder_spire.gd`, `thunder_spire.tscn`, `zones/thunder-spire.layout.json`, `tests/thunder_spire.gd`. Shared dependencies: `city.gd` (base class, codex's work — additive changes only), `zone_layout.gd`, `stage.gd`, `zone_content.gd`. Missing asset: THYXIS's scene, so the zone ends on VRAEL.
