@@ -232,8 +232,8 @@ func _build_tunnel() -> void:
 			block(Vector3(cx, 3.1, -9.66), Vector3(0.12, 0.42, 0.3), STONE_DARK)
 	# No shaft and no lift: the ridge is climbed, not descended into. What stands
 	# over the entrance instead is the first of the Spire's fused columns.
-	block(Vector3(-14.0, 4.2, -2.4), Vector3(1.6, 8.4, 1.6), STONE_DARK)
-	block(Vector3(-14.0, 8.6, -2.4), Vector3(1.0, 1.6, 1.0), STONE)
+	block(Vector3(-14.0, 4.2, -5.8), Vector3(1.6, 8.4, 1.6), STONE_DARK)
+	block(Vector3(-14.0, 8.6, -5.8), Vector3(1.0, 1.6, 1.0), STONE)
 	# Far red glow: the depth the fight keeps pushing into.
 	var glow = block(Vector3(126.0, 3.0, 0.0), Vector3(0.4, 5.0, 20.0), FISSURE_DEEP, true)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
