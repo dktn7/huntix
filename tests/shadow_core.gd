@@ -1,0 +1,49 @@
+extends SceneTree
+
+## The Shadow Core is a lane through a void: the floor is real, the edges are not,
+## and what gives it depth is what floats in it. This checks the place exists and
+## that its shape comes from the spec rather than from numbers in the script.
+
+var passed := 0
+var failed := 0
+var city
+var tick := 0
+
+
+func _initialize() -> void:
+	change_scene_to_file("res://shadow_core.tscn")
+
+
+func _physics_process(_delta: float) -> bool:
+	if not current_scene:
+		return false
+	city = current_scene
+	tick += 1
+	if tick < 4:
+		return false
+	verify(city.name == "ShadowCore", "the Shadow Core scene loads")
+	verify(city.sections.size() >= 4, "the lane is built from its own layout spec")
+	var band: Dictionary = city.layout.get("walkable", {})
+	var contained := true
+	for section in city.sections:
+		if float(section.north) > float(band.north) or float(section.south) < float(band.south):
+			contained = false
+	verify(contained, "every section contains the walkable band, so no edge moves into the hunter")
+	verify(city.debris.size() > 20, "the void holds shards up")
+	verify(city.cracks.size() > 10, "the floor carries silver cracks")
+	verify(city.entry_portal != null and city.exit_portal != null, "the run starts and ends at a portal")
+	verify(city.exit_open == false, "the way out is shut until the zone is cleared")
+	var stage = city.get_node_or_null("Stage")
+	verify(stage != null and int(stage.zone) == 3, "the stage runs zone 3")
+	print("TOTAL pass=%d fail=%d" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+	return true
+
+
+func verify(ok: bool, what: String) -> void:
+	if ok:
+		passed += 1
+		print("PASS ", what)
+	else:
+		failed += 1
+		print("FAIL ", what)

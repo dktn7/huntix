@@ -1,0 +1,19 @@
+{
+  "zone": "shadow-core",
+  "name": "Shadow Core",
+  "note": "The leftover space between dimensional edges. A lane through a void: the floor is real, the edges are not, and the only thing that resolves is what floats in it.",
+  "walkable": {"north": -4.1, "south": 11.5},
+  "sections": [
+    {"name": "threshold", "x0": -18.0, "x1": 6.0, "north": -9.0, "south": 14.0, "ceiling": 9.0, "threshold": 0.0,
+     "note": "Where the hunter arrives: a shelf of stone with the void already past its edge."},
+    {"name": "drift", "x0": 6.0, "x1": 34.0, "north": -10.5, "south": 15.0, "ceiling": 10.5, "threshold": 0.0,
+     "note": "The first stretch of open void, shards hanging over the lane."},
+    {"name": "choir", "x0": 34.0, "x1": 62.0, "north": -8.0, "south": 13.0, "ceiling": 8.0, "threshold": 0.0,
+     "note": "Where the shadows cluster: the floor narrows and the arches lean in."},
+    {"name": "reach", "x0": 62.0, "x1": 96.0, "north": -11.5, "south": 16.0, "ceiling": 11.0, "threshold": 0.0,
+     "note": "The long approach, cracks running under the stone."},
+    {"name": "arena", "x0": 96.0, "x1": 132.0, "north": -13.0, "south": 20.0, "ceiling": 12.0, "threshold": 0.0,
+     "note": "The chamber where the light stands: Kibad's prison, and the only place in the zone with a horizon."}
+  ],
+  "lights": {"torch_spacing": 17.0, "torch_first_x": -12.0, "torch_height": 2.4, "torch_offset_from_wall": 1.2}
+}

@@ -202,7 +202,9 @@ var _last_heavy := false
 @onready var entrance = get_node_or_null("../HUD/BossEntrance")
 
 func _ready() -> void:
-	if entrance:
+	# A zone whose boss has no entrance sequence of its own still has to be able
+	# to spawn him: the panel is only a stage for the reveal when it carries one.
+	if entrance and entrance.has_signal("finished"):
 		entrance.finished.connect(_spawn_boss)
 	player = get_node_or_null("../Dabik") as Node3D
 	stats = get_node_or_null("Stats") as RunStats
