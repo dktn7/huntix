@@ -193,8 +193,9 @@ func _build_tunnel() -> void:
 		var cx := rng.randf_range(-18.0, 126.0)
 		var cz := -6.2 - rng.randf_range(0.0, 9.0) if side < 0.0 else 19.0 + rng.randf_range(0.0, 7.0)
 		var h := rng.randf_range(9.0, 22.0)
+		var depth := rng.randf_range(1.2, 3.2)
 		var col = block(Vector3(cx, h * 0.5 - 0.4, cz),
-			Vector3(rng.randf_range(1.2, 3.2), h, rng.randf_range(1.2, 3.2)), STONE_DARK)
+			Vector3(rng.randf_range(1.2, 3.2), h, depth), STONE_DARK)
 		col.rotation.z = rng.randf_range(-0.05, 0.05)
 		if i % 3 == 0:
 			var spur = block(Vector3(cx + rng.randf_range(-1.2, 1.2), h * 0.7, cz),
@@ -204,8 +205,11 @@ func _build_tunnel() -> void:
 		# them, and that light is the only thing that says anyone ever built here.
 		for w in rng.randi_range(1, 4):
 			var wy := rng.randf_range(1.5, h - 1.5)
+			# Just outside the column's own face, whatever depth it drew: a fixed
+			# offset buries the window inside anything deeper than 1.28.
+			var face := depth * 0.5 + 0.05
 			var win: MeshInstance3D = block(Vector3(cx + rng.randf_range(-0.4, 0.4), wy,
-				cz + (0.62 if side < 0.0 else -0.62)),
+				cz + (face if side < 0.0 else -face)),
 				Vector3(rng.randf_range(0.18, 0.4), rng.randf_range(0.4, 0.9), 0.04), FISSURE, true)
 			win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -245,8 +249,14 @@ func _sync_backdrop() -> void:
 	var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
 	var horizon := camera.position + fwd * travel
 	var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(TUNNEL_FOV) * 0.5)
+	# Sized from both axes, not just the height: the paintings are wide and the
+	# lane is long, so a frame that fits vertically can still run off the right
+	# edge of the texture by the arena.
+	var view := get_viewport().get_visible_rect().size
+	var visible_w := visible_h * (float(view.x) / maxf(float(view.y), 1.0))
 	var tex_h := float(maxi(backdrop_layer.texture.get_height(), 1))
-	backdrop_layer.pixel_size = maxf(visible_h * 1.15 / tex_h, 0.001)
+	var tex_w := float(maxi(backdrop_layer.texture.get_width(), 1))
+	backdrop_layer.pixel_size = maxf(maxf(visible_h * 1.15 / tex_h, visible_w * 1.15 / tex_w), 0.001)
 	backdrop_layer.position = Vector3(camera.position.x * parallax, horizon.y, plane_z)
 
 

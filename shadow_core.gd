@@ -227,8 +227,14 @@ func _sync_backdrop() -> void:
 	var travel := (plane_z - camera.position.z) / minf(fwd.z, -0.001)
 	var horizon := camera.position + fwd * travel
 	var visible_h := 2.0 * absf(travel) * tan(deg_to_rad(TUNNEL_FOV) * 0.5)
+	# Sized from both axes, not just the height: the paintings are wide and the
+	# lane is long, so a frame that fits vertically can still run off the right
+	# edge of the texture by the arena.
+	var view := get_viewport().get_visible_rect().size
+	var visible_w := visible_h * (float(view.x) / maxf(float(view.y), 1.0))
 	var tex_h := float(maxi(backdrop_layer.texture.get_height(), 1))
-	backdrop_layer.pixel_size = maxf(visible_h * 1.15 / tex_h, 0.001)
+	var tex_w := float(maxi(backdrop_layer.texture.get_width(), 1))
+	backdrop_layer.pixel_size = maxf(maxf(visible_h * 1.15 / tex_h, visible_w * 1.15 / tex_w), 0.001)
 	backdrop_layer.position = Vector3(camera.position.x * parallax, horizon.y, plane_z)
 
 
