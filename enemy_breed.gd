@@ -95,6 +95,33 @@ static func stats(breed: StringName, zone := 1) -> Dictionary:
 	return base
 
 
+## How a zone's variant moves when it is not standing still.
+##
+## The zone notes give the fast bodies of zones 3 and 4 the same tell: they do
+## not walk, they arrive in short bursts with a pause between them. A Shade Wisp
+## "drifts and lunges in short bursts"; a Surge Runner "moves in short rapid
+## bursts". That is a behaviour, not a number, so it lives here beside the
+## numbers and the enemy reads it while it moves.
+##
+## Zone 1 and zone 2 are absent on purpose: their bodies walk, and zone 1 is the
+## authored set that must not drift.
+const ZONE_MOTION := {
+	3: {"burst_on": 0.50, "burst_off": 0.55, "burst_speed": 1.55},
+	4: {"burst_on": 0.45, "burst_off": 0.40, "burst_speed": 1.70},
+}
+
+
+## The motion a zone lays on its variants, empty when they simply walk.
+##
+## Only the fast body: the notes give the burst to the Shade Wisp and the Surge
+## Runner, which are both the grunt. A Thunder Hulk or a Storm Caster in the same
+## wave still walks.
+static func motion_for(zone := 1, kind: StringName = &"grunt") -> Dictionary:
+	if kind != &"grunt":
+		return {}
+	return ZONE_MOTION.get(int(zone), {})
+
+
 ## Wash the breed lays over its sprite.
 static func tint(breed: StringName, zone := 1) -> Color:
 	if breed == ZONE:

@@ -69,6 +69,16 @@ func _initialize() -> void:
 	verify(Stage.ZONE_BREED.get(3) == EnemyBreed.ZONE, "the shadow core spawns zone variants")
 	verify(int(Stage.CORRUPTED_BY_ZONE.get(1)) == 0, "zone 1 spawns nothing corrupted")
 	verify(int(Stage.CORRUPTED_BY_ZONE.get(3)) == 1, "the shadow core sends one corrupted body a wave")
+
+	# The zone variants of 3 and 4 arrive in bursts; 1 and 2 walk.
+	verify(EnemyBreed.motion_for(1).is_empty() and EnemyBreed.motion_for(2).is_empty(),
+		"the authored bodies and the ruin den walk")
+	verify(not EnemyBreed.motion_for(3).is_empty() and not EnemyBreed.motion_for(4).is_empty(),
+		"the shadow core and the spire arrive in bursts")
+	verify(float(EnemyBreed.motion_for(4).burst_speed) > float(EnemyBreed.motion_for(3).burst_speed),
+		"the spire's burst is faster than the core's")
+	verify(EnemyBreed.motion_for(4, &"bruiser").is_empty() and EnemyBreed.motion_for(4, &"ranged").is_empty(),
+		"the hulks and casters in the same wave still walk")
 	print("CHECKS ", missed, " failed")
 	quit(0 if missed == 0 else 1)
 
