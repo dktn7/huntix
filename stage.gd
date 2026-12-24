@@ -440,6 +440,7 @@ func _spawn(entry: Dictionary) -> void:
 	enemy.spawn_id = int(entry.get("slot", 0))
 	enemy.set_breed(entry.get("breed", EnemyBreed.STANDARD), EnemyBreed.tint(
 		entry.get("breed", EnemyBreed.STANDARD), zone))
+	enemy.zone = zone
 	_scale_enemy(enemy)
 	enemy.global_position = entry.point
 	if block_x > 0:

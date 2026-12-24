@@ -271,6 +271,11 @@ var _base_scale := Vector3.ONE
 var _life := 0.0
 ## Seconds left before this body acts on what it has seen.
 var _reaction_left := 0.0
+## The zone this body arrived in, so its variant can move the way that zone's
+## notes describe. Set by the stage when it spawns the body.
+var zone := 1
+## Seconds this body has been moving, for the burst cycle.
+var _burst_clock := 0.0
 ## True once this body has taken the player's measure, which is what earns the
 ## shorter re-engagement beat.
 var _spotted_once := false
@@ -329,6 +334,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_roll_life()
 	_life += dt
+	_burst_clock += dt
 	if not alive:
 		velocity = Vector3.ZERO
 		return
@@ -785,6 +791,13 @@ func _move_to(point: Vector3, mult: float) -> void:
 	point = preload("res://street_obstacle.gd").approach(self, point, _body_radius())
 	var slow := not _joined_once and _approach_left > 0.0
 	var pace := mult * (APPROACH_SPEED if slow else 1.0)
+	# A zone variant that arrives in bursts: fast while the burst is on, almost
+	# stopped between them. The pause is what makes the next lunge read.
+	var motion := EnemyBreed.motion_for(zone)
+	if not motion.is_empty():
+		var cycle := float(motion.burst_on) + float(motion.burst_off)
+		var phase := fmod(_burst_clock, cycle)
+		pace *= float(motion.burst_speed) if phase < float(motion.burst_on) else 0.12
 	var desired := _steering.arrive(global_position, point, speed * pace, )
 	desired += _neighbour_push()
 	desired = _stay_on_road(desired)
