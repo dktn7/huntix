@@ -112,7 +112,13 @@ const ZONE_MOTION := {
 
 
 ## The motion a zone lays on its variants, empty when they simply walk.
-static func motion_for(zone := 1) -> Dictionary:
+##
+## Only the fast body: the notes give the burst to the Shade Wisp and the Surge
+## Runner, which are both the grunt. A Thunder Hulk or a Storm Caster in the same
+## wave still walks.
+static func motion_for(zone := 1, kind: StringName = &"grunt") -> Dictionary:
+	if kind != &"grunt":
+		return {}
 	return ZONE_MOTION.get(int(zone), {})
 
 

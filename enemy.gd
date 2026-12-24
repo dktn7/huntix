@@ -793,7 +793,7 @@ func _move_to(point: Vector3, mult: float) -> void:
 	var pace := mult * (APPROACH_SPEED if slow else 1.0)
 	# A zone variant that arrives in bursts: fast while the burst is on, almost
 	# stopped between them. The pause is what makes the next lunge read.
-	var motion := EnemyBreed.motion_for(zone)
+	var motion := EnemyBreed.motion_for(zone, kind)
 	if not motion.is_empty():
 		var cycle := float(motion.burst_on) + float(motion.burst_off)
 		var phase := fmod(_burst_clock, cycle)

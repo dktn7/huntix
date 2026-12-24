@@ -77,6 +77,8 @@ func _initialize() -> void:
 		"the shadow core and the spire arrive in bursts")
 	verify(float(EnemyBreed.motion_for(4).burst_speed) > float(EnemyBreed.motion_for(3).burst_speed),
 		"the spire's burst is faster than the core's")
+	verify(EnemyBreed.motion_for(4, &"bruiser").is_empty() and EnemyBreed.motion_for(4, &"ranged").is_empty(),
+		"the hulks and casters in the same wave still walk")
 	print("CHECKS ", missed, " failed")
 	quit(0 if missed == 0 else 1)
 
